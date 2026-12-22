@@ -5,6 +5,7 @@
 # extracted fields are cleared, and the audited step result names each purged document.
 # When the rules can't tell (no employee record, no exit date, no verification date), a document
 # is kept. Rejected candidates' documents are not swept yet (they have no employee record).
+# No step records `validation.verified_at` yet, so Aadhaar documents are always kept for now.
 name: retention_sweeper
 version: 1
 subject: system
