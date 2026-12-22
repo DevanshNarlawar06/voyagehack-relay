@@ -22,7 +22,7 @@ from relay.api.app import create_app
 from relay.api.deps import ApiServices, get_session, issue_token
 from relay.api.ratelimit import SlidingWindowLimiter, login_limiter
 from relay.api.views import definition_graph
-from relay.config import get_config
+from relay.config import get_config, get_settings
 from relay.connectors.faults import HttpFaultControl
 from relay.connectors.http import load_connectors
 from relay.core.audit.verifier import verify_chain
@@ -301,7 +301,12 @@ def test_demo_routes_vanish_outside_demo_mode(db_session: Session) -> None:
     assert api.anonymous.post("/api/v1/auth/demo-login", json={"email": "a@b.c"}).status_code == 404
 
 
-def test_the_dev_jwt_secret_is_refused_outside_demo_mode() -> None:
+@pytest.mark.parametrize("secret", ["dev-only-secret", "change-me"])
+def test_a_public_jwt_secret_is_refused_outside_demo_mode(
+    secret: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = get_settings().model_copy(update={"relay_jwt_secret": secret})
+    monkeypatch.setattr("relay.api.deps.get_settings", lambda: settings)
     config = get_config()
     no_demo = config.model_copy(update={"app": config.app.model_copy(update={"demo_mode": False})})
     with pytest.raises(RuntimeError, match="RELAY_JWT_SECRET"):
@@ -856,7 +861,7 @@ def test_unknown_fault_is_422(api: Api) -> None:
 
 def test_fault_controls_vanish_outside_demo_mode(api: Api, monkeypatch: pytest.MonkeyPatch) -> None:
     client = api.client("hr_admin")
-    monkeypatch.setattr("relay.api.deps._DEV_JWT_SECRET", "not-the-configured-secret")
+    monkeypatch.setattr("relay.api.deps._PUBLIC_JWT_SECRETS", frozenset())
     config = get_config()
     services: ApiServices = api.app.state.services
     services.config = config.model_copy(
