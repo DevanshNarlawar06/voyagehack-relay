@@ -60,7 +60,8 @@ or `DENY`, from four policy packs in `definitions/policies/`:
   `ALLOW` on a reserved action, under any configuration (PRD 6.3).
 - **approvals**: thresholds, such as a laptop over a price going to the IT spend approver.
 - **labour_rules**: decision tables (probation, notice, leave, gratuity) and assertions, each row
-  citing its source clause.
+  citing its source clause. A leave balance is never stored: `relay/rules/leave.py` works it out from
+  an opening figure, what was earned and what was taken, and says so when it is not known.
 
 Policy packs are edited, tested and activated from the console with versioning and rollback, and
 each pack ships with test cases (`relay policy test`). Rules never live in prompts (PRD 6.8).
@@ -128,7 +129,7 @@ estimates. See [cost-projection.md](cost-projection.md).
 
 ## 10. Proof of extensibility: Exit
 
-The Exit vertical (`definitions/workflows/exit.v1.yaml`, now at v2) was added with **zero changes under
+The Exit vertical (`definitions/workflows/exit.v1.yaml`, now at v3) was added with **zero changes under
 `relay/core/`**, which a CI job checks on the PR. It needed a workflow file, policy actions and
 tests, rule functions in `relay/rules/exit.py`, and a table. It reuses the same engine, policy,
 connectors, comms skill, Slack cards and audit. Two reserved decisions stop it for named people:

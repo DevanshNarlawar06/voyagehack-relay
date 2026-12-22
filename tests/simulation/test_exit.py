@@ -25,6 +25,7 @@ from relay.bootstrap import build_engine
 from relay.connectors.faults import HttpFaultControl
 from relay.connectors.http import load_connectors
 from relay.core.audit.verifier import verify_chain
+from relay.core.engine.sealed import unseal
 from relay.db import models as m
 from relay.rules.exit import add_working_days, completed_years, decide_last_day, notice_days
 from relay.seeding.demo import checklist
@@ -179,6 +180,25 @@ def test_gratuity_is_an_input_sealed_in_ctx_and_never_plain(played) -> None:  # 
     assert str(amount) not in blobs and str(ANNUAL_CTC) not in blobs
     short = _ctx(sessions, outcomes["TBO1005"].run_id)["fnf"]["gratuity"]
     assert not short["eligible"] and short["pay_by"] is None
+
+
+def test_unused_leave_is_worked_out_to_the_last_day_and_its_amount_is_sealed(played) -> None:  # type: ignore[no-untyped-def]
+    outcomes, sessions, _ = played
+    # Opening 10 days on 9 Nov; a month of service ends on 4 Dec (+1.5); last day 18 Dec.
+    leave = _ctx(sessions, outcomes["TBO1019"].run_id)["fnf"]["unused_leave"]
+    assert leave["to_pay"] == "11.5 days"
+    assert unseal(leave["amount_inr"]) == 75_000 * 11.5 // 26
+    # Opening 6 days; months end on 29 Nov and 29 Dec (+3); last day 8 Jan, so the year turns.
+    assert _ctx(sessions, outcomes["TBO1005"].run_id)["fnf"]["unused_leave"]["days"] == 9
+    with sessions() as s:
+        task = s.scalar(
+            select(m.HumanTask).where(
+                m.HumanTask.run_id == outcomes["TBO1019"].run_id,
+                m.HumanTask.action == "payroll.fnf.signoff",
+            )
+        )
+    assert task is not None and "11.5 days" in str(task.context_packet)
+    assert "33173" not in str(task.context_packet)
 
 
 def test_relieving_letter_and_survey_reach_every_leaver(played) -> None:  # type: ignore[no-untyped-def]
