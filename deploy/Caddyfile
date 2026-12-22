@@ -1,0 +1,14 @@
+# HTTPS for the API. Caddy gets and renews the certificate for RELAY_API_DOMAIN by itself.
+{$RELAY_API_DOMAIN} {
+	encode zstd gzip
+	# A joiner sends several documents of up to 10 MB each in one request.
+	request_body {
+		max_size 60MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	reverse_proxy api:8000
+}

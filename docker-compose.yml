@@ -28,6 +28,10 @@ services:
       RELAY_ENCRYPTION_KEY: "${RELAY_ENCRYPTION_KEY:-}"
       RELAY_JWT_SECRET: "${RELAY_JWT_SECRET:-dev-only-secret}"
       RELAY_STORAGE_DIR: /app/storage/documents
+      # Blank keeps the offline mock model.
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      RELAY_MODEL_TIER1: "${RELAY_MODEL_TIER1:-}"
+      RELAY_MODEL_TIER2: "${RELAY_MODEL_TIER2:-}"
     volumes: ["documents:/app/storage"]
     ports: ["8000:8000"]
   worker:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
@@ -18,6 +19,7 @@ from relay.api import task_decisions as td
 from relay.api import views
 from relay.api.deps import Auth, CurrentUser, Db, EngineGateway, Services, issue_token
 from relay.api.ratelimit import login_limiter
+from relay.config import get_settings
 from relay.connectors.base import FaultControl, HealthStatus
 from relay.core.audit.verifier import VerifyResult, verify_chain
 from relay.core.audit.writer import AuditEntry, append_event
@@ -57,11 +59,19 @@ def demo_users(session: Db, services: Services) -> list[s.UserOut]:
 
 @router.post("/auth/demo-login", tags=["auth"])
 def demo_login(body: s.LoginIn, request: Request, session: Db, services: Services) -> s.SessionOut:
-    """Sign in as a seeded user. Demo mode only, with no password by design."""
+    """Sign in as a seeded user. Demo mode only, with no password by design.
+
+    A public deployment sets `RELAY_ACCESS_CODE`, and then every sign-in must carry it.
+    """
     if not services.config.app.demo_mode:
         raise _not_found("This page")
     if not login_limiter.allow(request.client.host if request.client else "unknown"):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Try again soon.")
+    code = get_settings().relay_access_code
+    if code and not hmac.compare_digest(body.access_code.encode(), code.encode()):
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED, "Enter the access code you were given for this demo."
+        )
     user = session.scalar(select(m.User).where(m.User.email == body.email))
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown demo user.")

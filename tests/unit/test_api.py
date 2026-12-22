@@ -290,6 +290,23 @@ def test_demo_login_rejects_unknown_users_and_is_rate_limited(api: Api) -> None:
     login_limiter.reset()
 
 
+def test_an_access_code_guards_sign_in_when_configured(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    login_limiter.reset()
+    email = api.user("hr_ops").email
+    monkeypatch.setattr(get_settings(), "relay_access_code", "judges-only-é")
+
+    def sign_in(**extra: str) -> int:
+        body = {"email": email, **extra}
+        return api.anonymous.post("/api/v1/auth/demo-login", json=body).status_code
+
+    assert sign_in() == 401
+    assert sign_in(access_code="wrong") == 401
+    assert sign_in(access_code="judges-only-é") == 200
+    login_limiter.reset()
+
+
 def test_demo_routes_vanish_outside_demo_mode(db_session: Session) -> None:
     api = Api(db_session, None)
     config = get_config()
