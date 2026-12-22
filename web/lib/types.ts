@@ -313,7 +313,7 @@ export interface RelayApi {
   /** True when this client serves fixtures, so the UI can say the numbers are not measured. */
   readonly isDemoData: boolean;
   demoUsers(): Promise<User[]>;
-  login(email: string): Promise<Session>;
+  login(email: string, accessCode?: string): Promise<Session>;
   metrics(workflow?: string): Promise<MetricsSummary>;
   runs(status?: RunStatus, workflow?: string): Promise<RunSummary[]>;
   run(id: string): Promise<RunDetail>;

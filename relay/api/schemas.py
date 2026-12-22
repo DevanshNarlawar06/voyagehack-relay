@@ -21,9 +21,10 @@ class UserOut(BaseModel):
 
 
 class LoginIn(BaseModel):
-    """Demo sign-in picks a seeded user."""
+    """Demo sign-in picks a seeded user. A public demo also asks for its shared access code."""
 
     email: str
+    access_code: str = Field(default="", max_length=200)
 
 
 class SessionOut(BaseModel):

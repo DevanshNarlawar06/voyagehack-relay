@@ -34,7 +34,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const users = useQuery({ queryKey: ["demo-users"], queryFn: () => api.demoUsers() });
   const login = useMutation({
-    mutationFn: (address: string) => api.login(address),
+    mutationFn: (address: string) => api.login(address, password),
     onSuccess: signIn,
   });
 
@@ -101,7 +101,7 @@ export default function LoginPage() {
             </div>
             <div>
               <label htmlFor="password" className="text-sm font-medium">
-                Password
+                {api.isDemoData ? "Password" : "Access code"}
               </label>
               <div className="relative mt-1.5">
                 <Lock className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
@@ -115,7 +115,9 @@ export default function LoginPage() {
                 />
               </div>
               <p className="mt-1.5 text-xs text-muted-foreground">
-                Demo environment: accounts are checked by email only, so any password works.
+                {api.isDemoData
+                  ? "Demo environment: accounts are checked by email only, so any password works."
+                  : "Enter the access code you were given, then sign in or pick a demo account below."}
               </p>
             </div>
             <Button type="submit" variant="primary" className="w-full" disabled={login.isPending || !email.trim()}>
