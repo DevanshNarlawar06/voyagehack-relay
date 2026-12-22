@@ -1,4 +1,4 @@
-"""Play the five seed exits (PRD 22) through exit.v1 on the real engine.
+"""Play the five seed exits (PRD 22) through the active exit version on the real engine.
 
 The player acts as the people the scenario needs: the leaver's own manager accepts (agreeing a
 release date where the scenario says so), finance signs off F&F, and someone in the routed role

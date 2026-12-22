@@ -1,4 +1,4 @@
-"""WP11 acceptance (issue #8): the five seed exits run end to end on exit.v1.yaml.
+"""WP11 acceptance (issue #8): the five seed exits run end to end on the active exit version.
 
 Real engine, real rules, the comms skill on the offline provider, real HttpConnectors to the mock
 service in process, real Postgres. Only the clock is fake. The leavers' laptops, cards, accounts and
@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import httpx
@@ -166,6 +166,10 @@ def test_gratuity_is_an_input_sealed_in_ctx_and_never_plain(played) -> None:  # 
     fnf = _ctx(sessions, outcomes["TBO1019"].run_id)["fnf"]
     assert fnf["completed_years"] == 6 and fnf["gratuity"]["eligible"]
     assert fnf["gratuity"]["paid_only_after"] == "payroll.fnf.signoff"
+    last = date.fromisoformat(
+        _ctx(sessions, outcomes["TBO1019"].run_id)["exit_terms"]["last_working_day"]
+    )
+    assert fnf["gratuity"]["pay_by"] == (last + timedelta(days=30)).isoformat()
     amount = (ANNUAL_CTC // 2 // 12) * 15 * 6 // 26
     with sessions() as s:
         blobs = " ".join(
@@ -173,7 +177,8 @@ def test_gratuity_is_an_input_sealed_in_ctx_and_never_plain(played) -> None:  # 
             + [str(sr.output) for sr in s.scalars(select(m.StepRun))]
         )
     assert str(amount) not in blobs and str(ANNUAL_CTC) not in blobs
-    assert not _ctx(sessions, outcomes["TBO1005"].run_id)["fnf"]["gratuity"]["eligible"]
+    short = _ctx(sessions, outcomes["TBO1005"].run_id)["fnf"]["gratuity"]
+    assert not short["eligible"] and short["pay_by"] is None
 
 
 def test_relieving_letter_and_survey_reach_every_leaver(played) -> None:  # type: ignore[no-untyped-def]
@@ -211,8 +216,9 @@ def test_decide_last_day_prefers_release_then_buyout_then_notice() -> None:
 
 def test_working_days_and_completed_years() -> None:
     assert add_working_days(date(2026, 11, 13), 2) == date(2026, 11, 17)  # Fri -> Tue
-    assert completed_years(date(2020, 7, 5), date(2026, 7, 4)) == 5
-    assert completed_years(date(2020, 7, 5), date(2026, 7, 5)) == 6
+    # The last working day is a day of service, so the day before the anniversary completes the year.
+    assert completed_years(date(2020, 7, 5), date(2026, 7, 3)) == 5
+    assert completed_years(date(2020, 7, 5), date(2026, 7, 4)) == 6
 
 
 def test_the_demo_checklist_sees_the_exits_and_names_what_is_missing(played) -> None:  # type: ignore[no-untyped-def]

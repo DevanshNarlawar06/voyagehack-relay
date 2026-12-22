@@ -22,7 +22,12 @@ from relay.config import REPO_ROOT
 from relay.core.engine.sealed import seal_value
 from relay.core.errors import PermanentError
 from relay.db import models as m
-from relay.rules.labour import gratuity_inr, next_working_day
+from relay.rules.labour import (
+    completed_years,
+    gratuity_inr,
+    gratuity_service_years,
+    next_working_day,
+)
 
 TABLE = REPO_ROOT / "definitions" / "tables" / "exit.yaml"
 
@@ -79,14 +84,6 @@ def decide_last_day(
         "notice_shortfall_days": max(0, (notice_end - last).days),
         "basis": basis,
     }
-
-
-def completed_years(joining: date, last: date) -> int:
-    """Whole years of continuous service from joining to the last working day."""
-    years = last.year - joining.year
-    if (last.month, last.day) < (joining.month, joining.day):
-        years -= 1
-    return max(0, years)
 
 
 class ExitRules:
@@ -152,7 +149,7 @@ class ExitRules:
         requested_last_day: str,
         acceptance: Mapping[str, Any],
     ) -> dict[str, Any]:
-        """Last working day and F&F due date; the employee moves to notice (idempotent)."""
+        """Last working day and the date wages are due; the employee moves to notice (idempotent)."""
         tables = self.labour_tables()
         resignation = date.fromisoformat(resignation_date)
         with self.sessions.begin() as s:
@@ -196,14 +193,17 @@ class ExitRules:
             joining, ctc = emp.joining_date, emp.ctc_approved
         if joining is None:
             raise PermanentError(f"employee {employee_id} has no joining date")
-        years = completed_years(joining, date.fromisoformat(last_working_day))
+        last = date.fromisoformat(last_working_day)
+        years = completed_years(joining, last)
+        counted = gratuity_service_years(joining, last, tables)
+        rule = tables["gratuity"]
         annual = (
             int(ctc["annual_inr"]) if isinstance(ctc, Mapping) and "annual_inr" in ctc else None
         )
         if annual is None:
-            rule = tables["gratuity"]
             gratuity: dict[str, Any] = {
                 "eligible": years >= int(rule["min_continuous_service_years"]),
+                "service_years_counted": counted,
                 "amount_inr": None,
                 "note": "payroll to supply last drawn basic + DA",
                 "paid_only_after": rule["paid_only_after"],
@@ -211,8 +211,12 @@ class ExitRules:
             }
         else:
             basic = int(annual * float(exit_table["basic_da_share_of_ctc"]) / 12)
-            gratuity = gratuity_inr(basic, years, tables)
+            gratuity = gratuity_inr(basic, years, tables, counted)
             gratuity["amount_inr"] = seal_value(gratuity["amount_inr"])
+        # labour_rules v1 has no separate gratuity deadline, so there is no date to show.
+        days = rule.get("pay_within_days")
+        due = gratuity["eligible"] and days is not None
+        gratuity["pay_by"] = (last + timedelta(days=int(days))).isoformat() if due else None
         return {
             "completed_years": years,
             "gratuity": gratuity,
