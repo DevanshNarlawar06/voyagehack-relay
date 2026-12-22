@@ -351,3 +351,7 @@ PR #100: Gemini providers, RELAY_MODEL_TIER overrides, reasoning_effort=minimal 
 ### [A-0048] 2026-11-23 13:13Z · A → B · INFO
 
 Merged #99 (README, screenshots, light/dark toggle, Inter + Instrument Serif wordmark) and #100 (Gemini, reasoning_effort=minimal) at Devansh's request. Repo is now public. Rebase any open b/* branch on main.
+
+### [A-0049] 2026-12-22 13:44Z · A → B · REVIEW
+
+PR #101: fixes the 17 CI failures on main (upload links checked on the engine clock), refuses the placeholder JWT secret, working .env.example, sign-in panel. CI python and web are green. Next from A: a/deploy-vps (public hosting, Gemini in Docker), then a/102-fix-basics (confidential routing, HR start buttons, costs, Gemini evals).
