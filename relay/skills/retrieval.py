@@ -114,6 +114,28 @@ def _tokens(text: str) -> list[str]:
     return [_SYNONYMS.get(word, word) for word in words if word not in _STOPWORDS]
 
 
+def _gratuity_text(rule: Mapping[str, Any]) -> str:
+    """The gratuity passage. Rules that labour_rules v1 does not have are left out, not guessed."""
+    exceptions = []
+    if "fixed_term_min_service_years" in rule:
+        exceptions.append(f"{rule['fixed_term_min_service_years']} for fixed-term staff")
+    if "min_service_waived_on" in rule:
+        exceptions.append(f"no minimum on {' or '.join(rule['min_service_waived_on'])}")
+    unless = f" ({', '.join(exceptions)})" if exceptions else ""
+    text = (
+        f"Gratuity is payable after {rule['min_continuous_service_years']} years of continuous "
+        f"service{unless}. Amount: last drawn basic and DA x 15 / 26 x completed years, up to a "
+        f"ceiling of ₹{rule['ceiling_inr']:,}."
+    )
+    if "part_year_rounds_up_after_months" in rule:
+        text += (
+            f" A part-year over {rule['part_year_rounds_up_after_months']} months counts as a year."
+        )
+    if "pay_within_days" in rule:
+        text += f" Paid within {rule['pay_within_days']} days."
+    return text
+
+
 def chunks_from_labour_rules(pack: Mapping[str, Any]) -> list[Chunk]:
     """Turn the decision tables into sentences, each citing its source clause."""
     tables = pack["tables"]
@@ -182,12 +204,7 @@ def chunks_from_labour_rules(pack: Mapping[str, Any]) -> list[Chunk]:
     add(
         "gratuity.eligibility",
         "Gratuity",
-        f"Gratuity is payable after {gratuity['min_continuous_service_years']} years of continuous service "
-        f"({gratuity['fixed_term_min_service_years']} for fixed-term staff, no minimum on "
-        f"{' or '.join(gratuity['min_service_waived_on'])}). Amount: last drawn basic and DA x 15 / 26 x "
-        f"completed years, up to a ceiling of ₹{gratuity['ceiling_inr']:,}. A part-year over "
-        f"{gratuity['part_year_rounds_up_after_months']} months counts as a year. "
-        f"Paid within {gratuity['pay_within_days']} days.",
+        _gratuity_text(gratuity),
         gratuity["source"],
     )
     return chunks

@@ -216,8 +216,9 @@ def test_decide_last_day_prefers_release_then_buyout_then_notice() -> None:
 
 def test_working_days_and_completed_years() -> None:
     assert add_working_days(date(2026, 11, 13), 2) == date(2026, 11, 17)  # Fri -> Tue
-    assert completed_years(date(2020, 7, 5), date(2026, 7, 4)) == 5
-    assert completed_years(date(2020, 7, 5), date(2026, 7, 5)) == 6
+    # The last working day is a day of service, so the day before the anniversary completes the year.
+    assert completed_years(date(2020, 7, 5), date(2026, 7, 3)) == 5
+    assert completed_years(date(2020, 7, 5), date(2026, 7, 4)) == 6
 
 
 def test_the_demo_checklist_sees_the_exits_and_names_what_is_missing(played) -> None:  # type: ignore[no-untyped-def]

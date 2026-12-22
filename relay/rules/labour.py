@@ -65,9 +65,13 @@ def compute_onboarding_terms(
 
 
 def completed_years(joining: date, last: date) -> int:
-    """Whole years of continuous service from joining to the last working day."""
-    years = last.year - joining.year
-    if (last.month, last.day) < (joining.month, joining.day):
+    """Whole years of continuous service, counting the last working day as a day of service.
+
+    Joining on 1 Jan 2021 and leaving on 31 Dec 2025 is five full years.
+    """
+    end = last + timedelta(days=1)
+    years = end.year - joining.year
+    if (end.month, end.day) < (joining.month, joining.day):
         years -= 1
     return max(0, years)
 
@@ -76,11 +80,14 @@ def gratuity_service_years(joining: date, last: date, tables: Mapping[str, Any])
     """Years that count towards the gratuity amount: a long enough final part-year is a full year.
 
     The last working day is itself a day of service, so working on the six-month mark is already
-    more than six months. This never decides eligibility, which needs completed years.
+    more than six months. This never decides eligibility, which needs completed years. A pack
+    without the rounding rule (labour_rules v1, still activatable) counts completed years only.
     """
     years = completed_years(joining, last)
-    months = int(tables["gratuity"]["part_year_rounds_up_after_months"])
-    return years + 1 if last >= add_months(joining, years * 12 + months) else years
+    months = tables["gratuity"].get("part_year_rounds_up_after_months")
+    if months is None:
+        return years
+    return years + 1 if last >= add_months(joining, years * 12 + int(months)) else years
 
 
 def gratuity_inr(

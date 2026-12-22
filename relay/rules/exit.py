@@ -213,8 +213,10 @@ class ExitRules:
             basic = int(annual * float(exit_table["basic_da_share_of_ctc"]) / 12)
             gratuity = gratuity_inr(basic, years, tables, counted)
             gratuity["amount_inr"] = seal_value(gratuity["amount_inr"])
-        pay_by = last + timedelta(days=int(rule["pay_within_days"]))
-        gratuity["pay_by"] = pay_by.isoformat() if gratuity["eligible"] else None
+        # labour_rules v1 has no separate gratuity deadline, so there is no date to show.
+        days = rule.get("pay_within_days")
+        due = gratuity["eligible"] and days is not None
+        gratuity["pay_by"] = (last + timedelta(days=int(days))).isoformat() if due else None
         return {
             "completed_years": years,
             "gratuity": gratuity,

@@ -453,6 +453,22 @@ def test_answers_follow_the_rules_file(tmp_path: Path) -> None:
     assert "after 7 years" in hit.chunk.text
 
 
+def test_helpdesk_still_answers_from_version_1_of_the_rules() -> None:
+    pack = yaml.safe_load(
+        Path("definitions/policies/labour_rules.yaml").read_text(encoding="utf-8")
+    )
+    for key in (
+        "min_service_waived_on",
+        "fixed_term_min_service_years",
+        "part_year_rounds_up_after_months",
+        "pay_within_days",
+    ):
+        del pack["tables"]["gratuity"][key]
+    text = {c.id: c.text for c in chunks_from_labour_rules(pack)}["gratuity.eligibility"]
+    assert "after 5 years of continuous service. Amount" in text
+    assert "part-year" not in text and "Paid within" not in text
+
+
 def test_statutory_answers_quote_the_current_law() -> None:
     pack = yaml.safe_load(
         Path("definitions/policies/labour_rules.yaml").read_text(encoding="utf-8")
