@@ -1,5 +1,5 @@
 pack: labour_rules
-version: 2
+version: 3
 owner: hr_admin
 description: >
   Statutory and company labour rules as decision tables (read by relay/rules/) plus assertions
@@ -21,6 +21,15 @@ tables:
     accrual_starts: joining_date
     earned_leave_usable_during_probation: false
     leave_during_notice: "earned leave needs manager approval; casual and sick allowed"
+    # How a balance is worked out (relay/rules/leave.py). The leave year is January to December.
+    # SAMPLE VALUES, not TBO policy and not legal advice: to be confirmed by HR or legal.
+    balances:
+      source: "Sample leave rules (placeholder until TBO's leave policy arrives, issue #19)"
+      earned_monthly: [earned]  # a twelfth after each month of service; the rest is given yearly
+      carry_forward_max_days: { earned: 30, casual: 0, sick: 0 }
+      earned_needs_approval_during_notice: true
+      paid_out_on_exit: [earned]
+      paid_days_in_month: 26  # a day's leave pay = monthly basic and DA / 26
   full_and_final:
     # Wages only. Gratuity has its own deadline below.
     source: "Code on Wages 2019 §17(2): wages due within two working days of separation"
