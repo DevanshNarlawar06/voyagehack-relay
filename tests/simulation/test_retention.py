@@ -16,7 +16,7 @@ from pathlib import Path
 import httpx
 import pytest
 from sqlalchemy import Engine as SAEngine
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from mocks.app import MockSettings, create_app
@@ -24,7 +24,9 @@ from relay.bootstrap import build_engine, start_retention_sweep
 from relay.connectors.http import load_connectors
 from relay.core.audit.verifier import verify_chain
 from relay.core.engine.engine import Engine
+from relay.core.errors import PermanentError
 from relay.db import models as m
+from relay.rules.hr import HrRules
 from relay.rules.retention import PURGED, keep_until
 from tests.simulation.harness import FakeClock, clean
 
@@ -160,6 +162,33 @@ def test_a_second_sweep_purges_nothing_more(world: World) -> None:
     ctx = _sweep(world)
     assert ctx["expired"]["count"] == 0  # type: ignore[index]
     assert "purge" not in ctx  # the purge step was skipped
+
+
+def test_recording_verification_dates_only_identity_documents_and_never_moves_a_date(
+    world: World,
+) -> None:
+    aadhaar = _document(world, m.DocumentCategory.AADHAAR, m.EmployeeState.ONBOARDING)
+    dated = _document(
+        world, m.DocumentCategory.PAN, m.EmployeeState.ONBOARDING, verified_at="2026-01-01"
+    )
+    form = _document(world, m.DocumentCategory.OTHER, m.EmployeeState.ONBOARDING)
+    record = HrRules(world.sessions).record_verification
+
+    def employee_of(doc_id: uuid.UUID) -> str:
+        with world.sessions() as s:
+            person = _doc(world, doc_id).person_id
+            return str(s.scalars(select(m.Employee.id).where(m.Employee.person_id == person)).one())
+
+    first, later = "2026-03-01T09:00:00+00:00", "2026-04-01T09:00:00+00:00"
+    assert record(employee_of(aadhaar), [{"id": str(aadhaar)}], first) == {"recorded": 1}
+    assert record(employee_of(aadhaar), [{"id": str(aadhaar)}], later) == {"recorded": 0}
+    assert record(employee_of(dated), [{"id": str(dated)}], first) == {"recorded": 0}
+    assert record(employee_of(form), [{"id": str(form)}], first) == {"recorded": 0}
+    assert _doc(world, aadhaar).validation == {"verified_at": first}
+    assert _doc(world, dated).validation == {"verified_at": "2026-01-01"}
+    assert _doc(world, form).validation is None
+    with pytest.raises(PermanentError):  # another person's document is never dated
+        record(employee_of(form), [{"id": str(aadhaar)}], first)
 
 
 # ---------------------------------------------------------------- the pure rule

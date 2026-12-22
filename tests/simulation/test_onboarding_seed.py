@@ -1,6 +1,6 @@
 """WP7 acceptance (issue #6): every PRD 22 seed scenario reaches its end state; automation >= 85%.
 
-Real onboarding.v1.yaml, real rules, skills on the offline mock provider, real HttpConnectors to
+Real onboarding workflow, real rules, skills on the offline mock provider, real HttpConnectors to
 the mock service in process, real Postgres. Joiners upload through the real API route with the
 signed link the run sent them. Only the clock is fake.
 """
@@ -8,6 +8,8 @@ signed link the run sent them. Only the clock is fake.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import date, timedelta
+from pathlib import Path
 
 import httpx
 import pytest
@@ -22,6 +24,7 @@ from relay.connectors.faults import HttpFaultControl
 from relay.connectors.http import load_connectors
 from relay.core.audit.verifier import verify_chain
 from relay.db import models as m
+from relay.rules.retention import RetentionRules
 from relay.seeding.generate import read
 from relay.seeding.load import load
 from relay.seeding.scenarios import ScenarioPlayer, SimulationReport
@@ -107,3 +110,33 @@ def test_every_exception_task_carries_the_analyst_summary(report) -> None:  # ty
         analysis = task.context_packet["analysis"]
         assert analysis["summary"] and analysis["likely_cause"]
         assert analysis["suggested_option"] in (None, *task.options)
+
+
+def test_every_finished_joiners_aadhaar_expires_30_days_after_it_was_verified(report) -> None:  # type: ignore[no-untyped-def]
+    """#107: the date is recorded on the clean path and when HR overrides a mismatch."""
+    _, sessions, _ = report
+    with sessions() as s:
+        docs = list(
+            s.scalars(
+                select(m.Document)
+                .join(m.Employee, m.Employee.person_id == m.Document.person_id)
+                .where(
+                    m.Document.category == m.DocumentCategory.AADHAAR,
+                    m.Employee.state == m.EmployeeState.ACTIVE,
+                )
+            )
+        )
+        settled_by_hr = s.scalars(
+            select(m.StepRun).where(
+                m.StepRun.step_id == "cross_check", m.StepRun.human_touched.is_(True)
+            )
+        ).all()
+    assert len(docs) >= 34 and settled_by_hr
+    rule = {"aadhaar": {"while": ["pre_hire", "onboarding"], "after_verification_days": 30}}
+    retention = RetentionRules(sessions, lambda: rule, Path("unused"))
+    verified = {str(d.id): date.fromisoformat(d.validation["verified_at"][:10]) for d in docs}
+    last_kept_day = {doc: day + timedelta(days=30) for doc, day in verified.items()}
+    first, last = min(last_kept_day.values()), max(last_kept_day.values())
+    assert not set(verified) & set(retention.find_expired(first.isoformat())["documents"])
+    after = (last + timedelta(days=1)).isoformat()
+    assert set(verified) <= set(retention.find_expired(after)["documents"])
