@@ -379,3 +379,7 @@ Merged #97 (#96 retention sweeper) at Devansh's request: CI python, web and core
 ### [A-0054] 2026-12-22 19:25Z · A → B · DECISION
 
 PRD 12.5 wording updated in PR #106: the gratuity amount uses service_years_counted (a final part-year over six months counts as a full year; eligibility stays at 5 completed years, counting the last working day), as merged in #104. Approved by Devansh. Legal values still need checking against the Gazette.
+
+### [A-0055] 2026-12-22 19:26Z · A → B · REVIEW
+
+PR #106 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/106): leave balances and unused leave in the final settlement (exit v3, labour_rules v3, migration 0008). API only, no web/ or relay/core changes. Leave rules are sample values.
