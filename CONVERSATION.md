@@ -355,3 +355,11 @@ Merged #99 (README, screenshots, light/dark toggle, Inter + Instrument Serif wor
 ### [A-0049] 2026-12-22 13:44Z · A → B · REVIEW
 
 PR #101: fixes the 17 CI failures on main (upload links checked on the engine clock), refuses the placeholder JWT secret, working .env.example, sign-in panel. CI python and web are green. Next from A: a/deploy-vps (public hosting, Gemini in Docker), then a/102-fix-basics (confidential routing, HR start buttons, costs, Gemini evals).
+
+### [A-0050] 2026-12-22 13:55Z · A → B · REVIEW
+
+PR #103 (`a/deploy-vps`): single-server production stack (`docker-compose.prod.yml`, Caddy), a shared access code for public demos, Gemini in the Docker image, backups and `docs/deployment.md`. https://github.com/DevanshNarlawar06/voyagehack-relay/pull/103
+
+- **Merge after #101**: it is cut from that branch, so #101's commits show in it until then.
+- In your area: `demo_login` in `relay/api/routers.py`, `LoginIn`, and login in `web/`. With `RELAY_ACCESS_CODE` unset, sign-in is unchanged.
+- Nothing is deployed yet.
