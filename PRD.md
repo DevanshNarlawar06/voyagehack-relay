@@ -528,7 +528,7 @@ cases:
 
 ### 12.5 Labour and policy rules
 
-`labour_rules.yaml` holds decision tables (notice period by grade and tenure, probation length, leave entitlement and accrual start, leave during probation and notice, F&F timeline, PF eligibility, **gratuity eligibility** (continuous service ≥ 5 years, and the statutory formula `last_drawn_basic_da × 15/26 × completed_years` with the statutory cap) computed as an F&F *input* only, never paid without `payroll.fnf.signoff`). **All values are sourced from TBO's sample policies**, and each row carries a `source` field citing the clause. Registered rule functions in `relay/rules/labour.py` read these tables. Property-based tests (hypothesis) cover the date math (weekends, month ends, leap years, holiday calendar).
+`labour_rules.yaml` holds decision tables (notice period by grade and tenure, probation length, leave entitlement, accrual start and how balances work, leave during probation and notice, F&F timeline, PF eligibility, **gratuity eligibility** (at least 5 completed years of continuous service, counting the last working day, and the statutory formula `last_drawn_basic_da × 15/26 × service_years_counted` with the statutory cap, where a final part-year of more than six months counts as a full year in the amount) computed as an F&F *input* only, never paid without `payroll.fnf.signoff`). **All values are sourced from TBO's sample policies**, and each row carries a `source` field citing the clause. Registered rule functions in `relay/rules/labour.py` read these tables. Property-based tests (hypothesis) cover the date math (weekends, month ends, leap years, holiday calendar).
 
 ### 12.6 Kill switch
 
