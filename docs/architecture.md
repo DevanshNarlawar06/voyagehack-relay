@@ -136,7 +136,7 @@ the manager accepts the resignation, and finance signs off the full and final se
 
 ## 11. Interfaces
 
-- **Web console** (`web/`): dashboard, runs with a step DAG and audit timeline, the human task
+- **Web console** (`web/`): a work-first home, insights, runs with staged steps and an audit record, the human task
   inbox, employees, policies (edit, test, activate, roll back), audit explorer, workflow registry,
   chat, and controls for kill switches and fault injection.
 - **Slack** (`relay/slack/`): DMs on the web chat's intake path, one-click approval cards, a reason

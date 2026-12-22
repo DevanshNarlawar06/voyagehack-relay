@@ -20,7 +20,7 @@ You need two things open before you start:
 | Word | What it means | Where you see it |
 |---|---|---|
 | **Run** | One journey for one person, e.g. Diya's onboarding | Runs page |
-| **Step** | One box in the run: "Order laptop", "Set up payroll" | Run detail graph |
+| **Step** | One box in the run: "Order laptop", "Set up payroll" | Run detail page |
 | **Policy** | A company rule written as a small file, e.g. "laptops above ₹1.5L need approval" | Policies page |
 | **Reserved decision** | A decision only a named human may take (probation, resignation, offer). The AI can never approve it | Inbox |
 | **Audit** | A tamper-proof log of everything that happened, and why | Audit page |
@@ -67,9 +67,11 @@ Do the **CLICK** lines, and read the **SAY** lines out loud.
 **SAY:**
 > "I'm Meera from HR."
 
-### 0:18 – 0:32 · Dashboard: the numbers
+### 0:18 – 0:32 · Insights: the numbers
 
-**SCREEN:** The dashboard.
+**SCREEN:** Home shows "One decision needs you".
+
+**CLICK:** **Insights** in the sidebar.
 
 **SAY:**
 > "First, the numbers the brief asked for: over 90% of steps finish with no human touch, escalation rate, cycle time, and the cost of every workflow in rupees, measured per step, not guessed."
@@ -78,17 +80,17 @@ Do the **CLICK** lines, and read the **SAY** lines out loud.
 
 ### 0:32 – 0:55 · One onboarding run (the heart of the demo)
 
-**CLICK:** **Runs** in the sidebar, then **Diya Kapoor · Product Manager**.
+**CLICK:** **Runs** in the sidebar, then **Diya Kapoor**.
 
 **SAY:**
 > "Here's Diya's onboarding. One accepted offer started all of this. Relay checked her documents, then in parallel created her login, issued her access card, set up payroll and PF, and briefed her manager. No emails."
 
-**CLICK:** The orange box **Order laptop**.
+**CLICK:** The lime step **Order laptop**.
 
 **SAY:**
 > "But her laptop costs over 1.5 lakh. Before every step Relay asks the policy engine, and company policy says this needs IT spend approval. So it's waiting for a person, and it tells you exactly which rule and which policy version."
 
-**POINT AT:** "Policy decision: REQUIRE_HUMAN" and "Why: Laptops above ₹1.5L…".
+**POINT AT:** "Policy check: Needs a person" and "Why: Laptops above ₹1.5L…".
 
 ### 0:55 – 1:15 · Inbox: humans decide, with context
 
@@ -97,7 +99,7 @@ Do the **CLICK** lines, and read the **SAY** lines out loud.
 **SAY:**
 > "Anything that needs a person lands here with the context to decide. Confirming probation or accepting a resignation are *reserved* decisions: only the named manager can make them. The AI can never approve these, whatever its prompt says."
 
-**SCROLL** to **PAN name does not match the offer**.
+**POINT AT:** **PAN name does not match the offer**, open under "Yours to decide".
 
 **SAY:**
 > "And when data conflicts, the agent doesn't guess. It explains: a middle name was dropped. I decide in one click."
