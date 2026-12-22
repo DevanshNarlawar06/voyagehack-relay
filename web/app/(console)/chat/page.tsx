@@ -71,7 +71,7 @@ export default function ChatPage() {
               <div className={cn("max-w-[85%] rounded-lg px-3 py-2 text-sm", line.from === "me" ? "bg-accent text-accent-foreground" : "bg-muted")}>
                 <p className="whitespace-pre-wrap">{line.text}</p>
                 {line.reply && line.reply.citations.length > 0 && (
-                  <ul className="mt-2 space-y-0.5 border-t border-border pt-2 text-xs text-muted-foreground">
+                  <ul className="mt-2 space-y-0.5 border-t border-border pt-2 text-[13px] text-muted-foreground">
                     {line.reply.citations.map((citation) => (
                       <li key={citation.id}>
                         Source: {citation.title}. {citation.source}
@@ -81,7 +81,7 @@ export default function ChatPage() {
                 )}
                 {line.reply?.routed_to_hr && (
                   <div className="mt-2">
-                    <Badge tone="accent">Sent to a person</Badge>
+                    <Badge tone="turn">Sent to a person</Badge>
                   </div>
                 )}
               </div>
@@ -110,7 +110,7 @@ export default function ChatPage() {
             autoComplete="off"
             onChange={(event) => setText(event.target.value)}
             placeholder="Ask about leave, notice, gratuity…"
-            className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-sm"
+            className="h-10 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
           />
           <Button type="submit" variant="primary" disabled={!text.trim() || send.isPending}>
             Send

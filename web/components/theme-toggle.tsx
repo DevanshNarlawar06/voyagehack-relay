@@ -14,7 +14,7 @@ function apply(dark: boolean) {
 }
 
 /** Switches the console between the light and dark themes and remembers the choice. */
-export function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({ className, showLabel = false }: { className?: string; showLabel?: boolean }) {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -35,7 +35,8 @@ export function ThemeToggle({ className }: { className?: string }) {
   const label = dark ? "Switch to light theme" : "Switch to dark theme";
   return (
     <button type="button" onClick={toggle} aria-label={label} title={label} className={className}>
-      {dark ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
+      {dark ? <Sun className="size-[18px]" aria-hidden /> : <Moon className="size-[18px]" aria-hidden />}
+      {showLabel && (dark ? "Light theme" : "Dark theme")}
     </button>
   );
 }

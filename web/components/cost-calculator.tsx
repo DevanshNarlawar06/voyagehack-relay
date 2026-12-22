@@ -20,9 +20,9 @@ export function CostCalculator({ metrics }: { metrics: MetricsSummary }) {
   }
   const total = fixed + variable;
   return (
-    <Card className="p-4">
-      <h2 className="text-sm font-medium">Estimate a month</h2>
-      <p className="mt-1 text-xs text-muted-foreground">
+    <Card className="p-5">
+      <h2 className="font-semibold">Estimate a month</h2>
+      <p className="mt-1 text-[13px] text-muted-foreground">
         Type how many of each run in a month. Hosting is an estimate until a server is chosen. Usage comes from the runs
         above, at the price of the model they used (the offline stand-in unless a real model is switched on).
       </p>
@@ -41,7 +41,7 @@ export function CostCalculator({ metrics }: { metrics: MetricsSummary }) {
               placeholder="0"
               value={volumes[name] ?? ""}
               onChange={(event) => setVolumes({ ...volumes, [name]: event.target.value })}
-              className="mt-1.5 h-9 w-full rounded-md border border-border bg-background px-3 text-sm tabular-nums"
+              className="mt-1.5 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base tabular-nums"
             />
           </div>
         ))}
@@ -55,7 +55,7 @@ export function CostCalculator({ metrics }: { metrics: MetricsSummary }) {
         ].map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 py-2">
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className="font-medium tabular-nums">{value}</dd>
+            <dd className="font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>

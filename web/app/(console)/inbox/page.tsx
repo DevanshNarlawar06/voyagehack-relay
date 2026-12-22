@@ -1,25 +1,19 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, CircleCheck } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
-import { TASK_KIND_LABELS } from "@/components/status";
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui";
+import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, inputStyles } from "@/components/ui";
+import { DueBadge, ProgressTrack, TaskFacts } from "@/components/work";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { humanize, slaLabel } from "@/lib/format";
-import type { DecisionOutput, HumanTask, TaskKind } from "@/lib/types";
-
-const KIND_ORDER: TaskKind[] = [
-  "reserved_decision",
-  "conflict",
-  "approval",
-  "low_confidence",
-  "outage",
-  "exception",
-  "route_only",
-];
+import { cn, humanize, roleLabel, splitSubject } from "@/lib/format";
+import type { DecisionOutput, HumanTask, RunSummary } from "@/lib/types";
+import { useNow } from "@/lib/use-now";
+import { useTasks } from "@/lib/use-tasks";
 
 /** A person overriding the suggestion, or saying no, must say why (PRD 16.2). */
 function needsReason(task: HumanTask, option: string): boolean {
@@ -44,8 +38,8 @@ function ResignationTerms({
   onBuyout: (value: boolean) => void;
 }) {
   return (
-    <fieldset className="mt-3 rounded-md border border-border p-3">
-      <legend className="px-1 text-sm">Agreed terms (optional)</legend>
+    <fieldset className="rounded-md border border-border p-4">
+      <legend className="px-1 text-sm font-semibold">Agreed terms (optional)</legend>
       <label className="block text-sm" htmlFor={`release-${id}`}>
         Release date
       </label>
@@ -55,11 +49,12 @@ function ResignationTerms({
         value={releaseDate}
         disabled={buyout}
         onChange={(event) => onReleaseDate(event.target.value)}
-        className="mt-1 rounded-md border border-border bg-background p-1.5 text-sm"
+        className={cn(inputStyles, "mt-1 h-9 px-3")}
       />
       <label className="mt-2 flex items-center gap-2 text-sm">
         <input
           type="checkbox"
+          className="size-4 accent-accent"
           checked={buyout}
           disabled={releaseDate !== ""}
           onChange={(event) => onBuyout(event.target.checked)}
@@ -73,14 +68,14 @@ function ResignationTerms({
   );
 }
 
-function TaskCard({ task, now }: { task: HumanTask; now: number }) {
+function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (message: string) => void }) {
   const client = useQueryClient();
-  const { hasRole } = useAuth();
   const [option, setOption] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [releaseDate, setReleaseDate] = useState("");
   const [buyout, setBuyout] = useState(false);
   const isResignation = task.action === RESIGNATION;
+  const suggested = task.context_packet.suggested_option;
   const decide = useMutation({
     mutationFn: (args: { option: string; reason: string }) => {
       const output: DecisionOutput = {};
@@ -88,161 +83,258 @@ function TaskCard({ task, now }: { task: HumanTask; now: number }) {
       if (isResignation && buyout) output.buyout_agreed = true;
       return api.decideTask(task.id, args.option, args.reason, output);
     },
-    onSuccess: () => {
+    onSuccess: (_, args) => {
       void client.invalidateQueries({ queryKey: ["tasks"] });
       void client.invalidateQueries({ queryKey: ["runs"] });
+      onDecided(`${task.title}: ${humanize(args.option)}`);
     },
   });
-  const sla = slaLabel(task.sla_due_at, now);
-  const canDecide = hasRole(task.assignee_role);
   const reasonRequired = option !== null && needsReason(task, option);
-  const packet = task.context_packet;
 
   return (
-    <Card className="p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="font-medium">{task.title}</h3>
-        <Badge tone={sla.overdue ? "bad" : "neutral"}>{sla.text}</Badge>
-      </div>
-      <p className="mt-2 text-sm">
-        {packet.from_analysis && (
-          <span className="mr-2 align-middle">
-            <Badge tone="accent">Analysis</Badge>
-          </span>
-        )}
-        {packet.summary}
-      </p>
-      {packet.likely_cause && (
-        <p className="mt-1 text-sm text-muted-foreground">Likely cause: {packet.likely_cause}</p>
-      )}
-      <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-        {Object.entries(packet.facts).map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 border-b border-border pb-1">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="text-right font-medium">{value}</dd>
-          </div>
+    <form
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (option) decide.mutate({ option, reason });
+      }}
+    >
+      <div className="flex flex-wrap gap-2" role="group" aria-label={`Options for ${task.title}`}>
+        {task.options.map((candidate) => (
+          <Button
+            key={candidate}
+            variant={option === candidate ? "primary" : "secondary"}
+            aria-pressed={option === candidate}
+            className={cn("max-sm:w-full", suggested === candidate && option !== candidate && "border-accent text-accent")}
+            onClick={() => setOption(candidate)}
+          >
+            {humanize(candidate)}
+            {suggested === candidate && " (suggested)"}
+          </Button>
         ))}
-      </dl>
-      <p className="mt-3 text-xs text-muted-foreground">
-        {packet.rule && <>Triggered by {packet.rule} · </>}
-        For {humanize(task.assignee_role)}
+      </div>
+      {option && isResignation && (
+        <ResignationTerms
+          id={task.id}
+          releaseDate={releaseDate}
+          buyout={buyout}
+          onReleaseDate={setReleaseDate}
+          onBuyout={setBuyout}
+        />
+      )}
+      {option && (
+        <div>
+          <label className="block text-sm font-semibold" htmlFor={`reason-${task.id}`}>
+            Reason{reasonRequired ? "" : " (optional)"}
+          </label>
+          <textarea
+            id={`reason-${task.id}`}
+            rows={2}
+            value={reason}
+            required={reasonRequired}
+            onChange={(event) => setReason(event.target.value)}
+            className={cn(inputStyles, "mt-1.5 w-full px-3 py-2")}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            className="mt-2 max-sm:w-full"
+            disabled={decide.isPending || (reasonRequired && !reason.trim())}
+          >
+            Record decision: {humanize(option)}
+          </Button>
+        </div>
+      )}
+      {decide.isError && (
+        <p role="alert" className="text-sm text-danger">
+          {errorMessage(decide.error)}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function TaskDetail({
+  task,
+  run,
+  now,
+  onDecided,
+}: {
+  task: HumanTask;
+  run?: RunSummary;
+  now: number;
+  onDecided: (message: string) => void;
+}) {
+  const { hasRole } = useAuth();
+  const canDecide = hasRole(task.assignee_role);
+  const packet = task.context_packet;
+  const subject = run && splitSubject(run.subject_label);
+
+  return (
+    <Card role="region" aria-label="Selected task" className="space-y-5 p-5 md:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {subject && <Avatar name={subject.name} turn={canDecide} className="size-11 text-sm" />}
+          <div className="min-w-0">
+            <h2 className="text-xl leading-snug font-semibold">{task.title}</h2>
+            <p className="text-sm text-muted-foreground">
+              {[subject?.name, subject?.role, humanize(task.kind)].filter(Boolean).join(", ")}
+            </p>
+          </div>
+        </div>
+        <DueBadge due={task.sla_due_at} now={now} mine={canDecide} />
+      </div>
+      {run && <ProgressTrack done={run.steps_done} total={run.steps_total} holder={canDecide ? "you" : "person"} />}
+      <div className="text-sm">
+        <p>
+          {packet.from_analysis && (
+            <span className="mr-2">
+              <Badge tone="accent">Analysis</Badge>
+            </span>
+          )}
+          {packet.summary}
+        </p>
+        {packet.likely_cause && <p className="mt-1.5 text-muted-foreground">Likely cause: {packet.likely_cause}</p>}
+      </div>
+      <TaskFacts facts={packet.facts} />
+      {canDecide ? (
+        <DecisionForm task={task} onDecided={onDecided} />
+      ) : (
+        <p className="rounded-md bg-muted px-4 py-3 text-sm">
+          Only someone with the {roleLabel(task.assignee_role)} role can decide this.
+        </p>
+      )}
+      <p className="text-[13px] text-muted-foreground">
+        For {roleLabel(task.assignee_role)}
+        {packet.rule && <>. Rule: {packet.rule}</>}
         {task.run_id && (
           <>
-            {" · "}
-            <Link href={`/runs/${task.run_id}`} className="underline">
+            {". "}
+            <Link href={`/runs/${task.run_id}`} className="font-semibold text-accent hover:underline">
               View run
             </Link>
           </>
         )}
       </p>
-
-      {canDecide ? (
-        <form
-          className="mt-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (option) decide.mutate({ option, reason });
-          }}
-        >
-          <div className="flex flex-wrap gap-2" role="group" aria-label={`Options for ${task.title}`}>
-            {task.options.map((candidate) => (
-              <Button
-                key={candidate}
-                size="sm"
-                variant={option === candidate ? "primary" : "secondary"}
-                aria-pressed={option === candidate}
-                onClick={() => setOption(candidate)}
-              >
-                {humanize(candidate)}
-                {packet.suggested_option === candidate && " (suggested)"}
-              </Button>
-            ))}
-          </div>
-          {option && isResignation && (
-            <ResignationTerms
-              id={task.id}
-              releaseDate={releaseDate}
-              buyout={buyout}
-              onReleaseDate={setReleaseDate}
-              onBuyout={setBuyout}
-            />
-          )}
-          {option && (
-            <div className="mt-3">
-              <label className="block text-sm" htmlFor={`reason-${task.id}`}>
-                Reason{reasonRequired ? "" : " (optional)"}
-              </label>
-              <textarea
-                id={`reason-${task.id}`}
-                rows={2}
-                value={reason}
-                required={reasonRequired}
-                onChange={(event) => setReason(event.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-background p-2 text-sm"
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                className="mt-2"
-                disabled={decide.isPending || (reasonRequired && !reason.trim())}
-              >
-                Record decision: {humanize(option)}
-              </Button>
-            </div>
-          )}
-          {decide.isError && (
-            <p role="alert" className="mt-2 text-sm text-danger">
-              {errorMessage(decide.error)}
-            </p>
-          )}
-        </form>
-      ) : (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Only someone with the {humanize(task.assignee_role)} role can decide this.
-        </p>
-      )}
     </Card>
   );
 }
 
-export default function InboxPage() {
-  const tasks = useQuery({ queryKey: ["tasks"], queryFn: () => api.tasks(), refetchInterval: 3_000 });
-  const [now, setNow] = useState(() => Date.now());
+function TaskList({
+  title,
+  empty,
+  tasks,
+  runs,
+  current,
+  now,
+  mine = false,
+}: {
+  title: string;
+  empty?: string;
+  tasks: HumanTask[];
+  runs: RunSummary[];
+  current: string | null;
+  now: number;
+  mine?: boolean;
+}) {
+  if (tasks.length === 0 && !empty) return null;
+  return (
+    <section aria-label={title}>
+      <h2 className="mb-1.5 px-1 font-semibold">{title}</h2>
+      {tasks.length === 0 && <p className="px-1 py-2 text-sm text-muted-foreground">{empty}</p>}
+      <ul className="space-y-1">
+        {tasks.map((task) => {
+          const run = runs.find((candidate) => candidate.id === task.run_id);
+          const name = run ? splitSubject(run.subject_label).name : task.title;
+          return (
+            <li key={task.id}>
+              <Link
+                href={`/inbox?task=${task.id}`}
+                aria-current={task.id === current ? "true" : undefined}
+                className={cn(
+                  "flex gap-3 rounded-lg p-3 hover:bg-muted max-lg:border max-lg:border-border max-lg:bg-surface",
+                  task.id === current && "lg:bg-accent-tint",
+                )}
+              >
+                <Avatar name={name} turn={mine} />
+                <span className="min-w-0 flex-1 text-sm leading-snug">
+                  <span className="block font-semibold">{task.title}</span>
+                  <span className="mb-1.5 block text-[13px] text-muted-foreground">
+                    {[run && name, !mine && `with ${roleLabel(task.assignee_role)}`].filter(Boolean).join(", ") || humanize(task.kind)}
+                  </span>
+                  <DueBadge due={task.sla_due_at} now={now} mine={mine} />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
+function InboxContent() {
+  const router = useRouter();
+  const requested = useSearchParams().get("task");
+  const now = useNow();
+  const { query: tasks, all, mine, others } = useTasks(3_000);
+  // Names only. A role that may not read runs still gets its tasks.
+  const runs = useQuery({ queryKey: ["runs", undefined, undefined], queryFn: () => api.runs(), retry: false });
+  const [recorded, setRecorded] = useState<string | null>(null);
+
+  const chosen = all.find((task) => task.id === requested);
+  const current = chosen ?? mine[0] ?? others[0];
+  const list = runs.data ?? [];
 
   return (
     <>
-      <PageHeader title="Inbox" description="Decisions and exceptions waiting for a person, with the context to make them." />
+      <PageHeader
+        title="Inbox"
+        description="Decisions and exceptions waiting for a person, with the context to make them."
+      />
+      {recorded && (
+        <p role="status" className="mb-5 flex items-center gap-2 rounded-lg bg-accent-tint px-4 py-3 text-sm font-semibold text-accent">
+          <CircleCheck className="size-[18px] shrink-0" aria-hidden />
+          Decision recorded. {recorded}
+        </p>
+      )}
       {tasks.isPending && <LoadingState label="Loading tasks" />}
       {tasks.isError && <ErrorState error={tasks.error} onRetry={() => tasks.refetch()} />}
       {tasks.data?.length === 0 && (
         <EmptyState title="Nothing waiting" description="New decisions and exceptions will appear here." />
       )}
-      {tasks.data && tasks.data.length > 0 && (
-        <div className="space-y-6">
-          {KIND_ORDER.map((kind) => {
-            const group = tasks.data.filter((task) => task.kind === kind);
-            if (group.length === 0) return null;
-            return (
-              <section key={kind} aria-label={TASK_KIND_LABELS[kind]}>
-                <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-                  {TASK_KIND_LABELS[kind]} ({group.length})
-                </h2>
-                <div className="space-y-3">
-                  {group.map((task) => (
-                    <TaskCard key={task.id} task={task} now={now} />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
+      {current && (
+        <div className="grid items-start gap-6 lg:grid-cols-[19rem_1fr]">
+          {/* Phones show the list, then the task you open. Wider screens show both. */}
+          <div className={cn("space-y-6", chosen && "max-lg:hidden")}>
+            <TaskList title="Yours to decide" empty="Nothing is waiting for you." tasks={mine} runs={list} current={current.id} now={now} mine />
+            <TaskList title="Waiting on other people" tasks={others} runs={list} current={current.id} now={now} />
+          </div>
+          <div className={cn("min-w-0", !chosen && "max-lg:hidden")}>
+            <Link href="/inbox" className="mb-3 inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-accent lg:hidden">
+              <ArrowLeft className="size-4" aria-hidden /> All tasks
+            </Link>
+            <TaskDetail
+              key={current.id}
+              task={current}
+              run={list.find((run) => run.id === current.run_id)}
+              now={now}
+              onDecided={(message) => {
+                setRecorded(message);
+                router.replace("/inbox");
+              }}
+            />
+          </div>
         </div>
       )}
     </>
+  );
+}
+
+export default function InboxPage() {
+  return (
+    <Suspense fallback={<LoadingState label="Loading tasks" />}>
+      <InboxContent />
+    </Suspense>
   );
 }

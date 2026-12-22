@@ -2,219 +2,215 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { CostCalculator } from "@/components/cost-calculator";
-import { Card, EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui";
-import { api } from "@/lib/api";
-import { duration, humanize, inr, percent } from "@/lib/format";
-import type { MetricsSummary, RunStatus, WorkflowMetrics } from "@/lib/types";
+import { RunTable } from "@/components/run-table";
+import { Avatar, Card, EmptyState, ErrorState, LoadingState, PageHeader, buttonVariants } from "@/components/ui";
+import { DueBadge, HolderBadge, TaskFacts } from "@/components/work";
+import { api, ApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { cn, duration, humanize, inr, percent, roleLabel, slaLabel, splitSubject } from "@/lib/format";
+import type { HumanTask, RunSummary } from "@/lib/types";
+import { useNow } from "@/lib/use-now";
+import { useTasks } from "@/lib/use-tasks";
+import { holderOf, type HolderKind } from "@/lib/work";
 
-const STATUS_ORDER: RunStatus[] = ["running", "waiting", "paused", "completed", "failed", "cancelled"];
+const CAN_HIRE = ["hr_admin", "hr_ops"];
+const SHOWN = 6;
+const NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+const inWords = (count: number) => NUMBER_WORDS[count] ?? String(count);
 
-function Stat({
-  label,
-  value,
-  note,
-  href,
-}: {
-  label: string;
-  value: string;
-  note: string;
-  href?: string;
-}) {
-  const body = (
-    <>
-      <p className="text-[11.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{label}</p>
-      <p className="mt-2 text-[30px] leading-none font-semibold tracking-tight tabular-nums">{value}</p>
-      <p className="mt-2 text-xs text-muted-foreground">{note}</p>
-    </>
-  );
+// What needs a look first.
+const URGENCY: Record<HolderKind, number> = {
+  you: 0, failed: 1, paused: 2, person: 3, waiting: 4, relay: 5, done: 6, cancelled: 7,
+};
+
+const isForbidden = (error: unknown) => error instanceof ApiError && error.status === 403;
+
+/** The most urgent decision, with enough context to know what it is about. */
+function NextDecision({ task, run, more, now }: { task: HumanTask; run?: RunSummary; more: number; now: number }) {
+  const subject = run && splitSubject(run.subject_label);
+  const sla = slaLabel(task.sla_due_at, now);
   return (
-    <Card className="p-4 hover:border-muted-foreground/40">
-      {href ? (
-        <Link href={href} className="block">
-          {body}
-        </Link>
-      ) : (
-        body
-      )}
-    </Card>
-  );
-}
-
-function RunsByStatus({ metrics }: { metrics: MetricsSummary }) {
-  const rows = STATUS_ORDER.map((status) => ({
-    status: humanize(status),
-    runs: metrics.runs_by_status[status] ?? 0,
-  }));
-  return (
-    <Card className="p-4">
-      <h2 className="text-sm font-medium">Runs by status</h2>
-      <div className="mt-3 h-56">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 32, top: 0, bottom: 0 }}>
-            <XAxis type="number" hide allowDecimals={false} />
-            <YAxis
-              type="category"
-              dataKey="status"
-              width={80}
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-            />
-            <Tooltip
-              cursor={{ fill: "var(--muted)" }}
-              contentStyle={{
-                background: "var(--surface)",
-                border: "1px solid var(--border)",
-                borderRadius: 6,
-                fontSize: 12,
-                color: "var(--foreground)",
-              }}
-            />
-            <Bar dataKey="runs" name="Runs" fill="var(--accent)" radius={[0, 4, 4, 0]} barSize={14} isAnimationActive={false}>
-              <LabelList dataKey="runs" position="right" style={{ fill: "var(--foreground)", fontSize: 12 }} />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+    <Card className="overflow-hidden">
+      <div
+        className={cn(
+          "flex justify-between gap-3 px-5 py-2 text-[13px] font-semibold",
+          sla.overdue ? "bg-danger text-danger-foreground" : "bg-turn text-turn-foreground",
+        )}
+      >
+        <span>Your turn</span>
+        <span>{sla.text}</span>
+      </div>
+      <div className="space-y-4 p-5">
+        <div>
+          <h2 className="text-xl leading-snug font-semibold">{task.title}</h2>
+          {subject && (
+            <p className="mt-0.5 text-sm text-muted-foreground">{[subject.name, subject.role].filter(Boolean).join(", ")}</p>
+          )}
+          <p className="mt-2 text-sm">{task.context_packet.summary}</p>
+        </div>
+        <TaskFacts facts={task.context_packet.facts} compareOnly />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link href={`/inbox?task=${task.id}`} className={cn(buttonVariants({ variant: "primary" }), "max-sm:w-full")}>
+            Review and decide
+          </Link>
+          {more > 0 && (
+            <Link href="/inbox" className="py-2 text-sm font-semibold text-accent hover:underline">
+              {more} more for you
+            </Link>
+          )}
+        </div>
       </div>
     </Card>
   );
 }
 
-function CostCard({ metrics }: { metrics: MetricsSummary }) {
-  const rows = [
-    ["Variable cost, all completed runs", inr(metrics.variable_cost_inr)],
-    ["Hosting a month (estimate)", inr(metrics.monthly_fixed_inr)],
-    ["Hosting shared out to runs", inr(metrics.infra_alloc_inr)],
-    ["Variable cost per run", inr(metrics.variable_cost_per_workflow_inr, 4)],
-    ["Monthly projection", inr(metrics.monthly_projection_inr)],
-  ];
+function WaitingOnOthers({ tasks, runs, waiting, roles, now }: {
+  tasks: HumanTask[];
+  runs: RunSummary[];
+  waiting: RunSummary[];
+  roles: string[];
+  now: number;
+}) {
+  const row = "flex items-center gap-3 border-t border-border py-3 first:border-t-0";
   return (
-    <Card className="p-4">
-      <h2 className="text-sm font-medium">Cost in INR</h2>
-      <dl className="mt-3 divide-y divide-border text-sm">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-4 py-2">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="font-medium tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-2 text-xs text-muted-foreground">
-        {metrics.monthly_projection_inr === null
-          ? "Projection appears once TBO's monthly volumes are in config/volumes.yaml."
-          : metrics.projection_note}
-      </p>
+    <Card className="px-5 pt-4 pb-2">
+      <h2 className="pb-1 font-semibold">{waiting.length > 0 ? "Waiting elsewhere" : "Waiting on other people"}</h2>
+      <ul>
+        {tasks.slice(0, SHOWN).map((task) => {
+          const run = runs.find((candidate) => candidate.id === task.run_id);
+          const name = run ? splitSubject(run.subject_label).name : task.title;
+          return (
+            <li key={task.id} className={row}>
+              <Avatar name={name} />
+              <div className="min-w-0 flex-1 text-sm leading-snug">
+                <p className="font-semibold">{name}</p>
+                <p className="text-[13px] text-muted-foreground">
+                  {run ? `${task.title}, with ${roleLabel(task.assignee_role)}` : `With ${roleLabel(task.assignee_role)}`}
+                </p>
+              </div>
+              <DueBadge due={task.sla_due_at} now={now} />
+            </li>
+          );
+        })}
+        {waiting.slice(0, Math.max(0, SHOWN - tasks.length)).map((run) => {
+          const { name } = splitSubject(run.subject_label);
+          return (
+            <li key={run.id} className={row}>
+              <Avatar name={name} />
+              <div className="min-w-0 flex-1 text-sm leading-snug">
+                <Link href={`/runs/${run.id}`} className="font-semibold hover:underline">{name}</Link>
+                <p className="text-[13px] text-muted-foreground">{humanize(run.definition_name)}</p>
+              </div>
+              <HolderBadge holder={holderOf(run, [], roles)} />
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }
 
-function WorkflowTable({ workflows }: { workflows: Record<string, WorkflowMetrics> }) {
-  const names = Object.keys(workflows);
-  if (names.length === 0) return null;
+function Numbers() {
+  const metrics = useQuery({ queryKey: ["metrics"], queryFn: () => api.metrics(), retry: false, refetchInterval: 30_000 });
+  if (!metrics.data || metrics.data.completed_runs === 0) return null;
+  const data = metrics.data;
   return (
-    <Card className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <caption className="px-4 pt-4 text-left font-medium">By workflow</caption>
-        <thead className="text-left text-muted-foreground">
-          <tr>
-            {["Workflow", "Completed", "Automation", "Straight through", "Escalation", "Cost per run"].map((h) => (
-              <th key={h} scope="col" className="px-4 py-2 font-normal">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border tabular-nums">
-          {names.map((name) => {
-            const row = workflows[name];
-            return (
-              <tr key={name}>
-                <th scope="row" className="px-4 py-2 text-left font-medium">
-                  {humanize(name)}
-                </th>
-                <td className="px-4 py-2">{row.completed_runs}</td>
-                <td className="px-4 py-2">{percent(row.step_automation_rate)}</td>
-                <td className="px-4 py-2">{percent(row.straight_through_rate)}</td>
-                <td className="px-4 py-2">{percent(row.human_escalation_rate)}</td>
-                <td className="px-4 py-2">{inr(row.cost_per_workflow_inr, Number(row.infra_alloc_inr) > 0 ? 2 : 4)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </Card>
+    <section aria-label="Results so far" className="flex flex-wrap items-baseline gap-x-8 gap-y-3 px-1 pt-2">
+      {[
+        [percent(data.step_automation_rate), "steps automated"],
+        [duration(data.cycle_time_p50_seconds), "typical run"],
+        [inr(data.cost_per_workflow_inr), "cost per run"],
+        [String(data.completed_runs), "runs completed"],
+      ].map(([value, label]) => (
+        <p key={label} className="flex items-baseline gap-2">
+          <span className="text-xl font-bold">{value}</span>
+          <span className="text-[13px] text-muted-foreground">{label}</span>
+        </p>
+      ))}
+      <Link href="/insights" className="ml-auto text-sm font-semibold text-accent hover:underline max-sm:ml-0">
+        See insights
+      </Link>
+    </section>
   );
 }
 
-export default function DashboardPage() {
-  const metrics = useQuery({
-    queryKey: ["metrics"],
-    queryFn: () => api.metrics(),
-    refetchInterval: 5_000,
-  });
+export default function HomePage() {
+  const { hasRole } = useAuth();
+  const now = useNow();
+  const { query: tasks, all, mine, others, roles } = useTasks();
+  const runs = useQuery({ queryKey: ["runs", undefined, undefined], queryFn: () => api.runs(), refetchInterval: 5_000 });
+
+  if (tasks.isPending || runs.isPending) {
+    return (
+      <>
+        <PageHeader title="Home" />
+        <LoadingState label="Loading your work" rows={5} />
+      </>
+    );
+  }
+
+  const list = runs.data ?? [];
+  const active = list
+    .filter((run) => run.status !== "completed" && run.status !== "cancelled")
+    .sort((a, b) => URGENCY[holderOf(a, all, roles).kind] - URGENCY[holderOf(b, all, roles).kind]);
+  // The API lists only the reader's own tasks, so other waits come from the runs.
+  // Those may be for a person or a date, so the page does not claim to know which.
+  const waiting = active.filter((run) => holderOf(run, all, roles).kind === "waiting");
+  const elsewhere = others.length + waiting.length;
+  // Not every role may read tasks or runs. That is a smaller page, not a broken one.
+  const failure = [tasks, runs].find((query) => query.isError && !isForbidden(query.error));
+
+  const title = tasks.isError
+    ? "Work under way"
+    : mine.length === 0
+      ? "Nothing needs you right now"
+      : `${inWords(mine.length)} ${mine.length === 1 ? "decision needs" : "decisions need"} you`;
+  const description =
+    elsewhere > 0
+      ? `${inWords(elsewhere)} ${mine.length > 0 ? "more " : ""}${elsewhere === 1 ? "is" : "are"} waiting ${waiting.length > 0 ? "elsewhere" : "on other people"}.`
+      : active.length > 0
+        ? "Relay is handling the rest."
+        : undefined;
 
   return (
     <>
       <PageHeader
-        title="Dashboard"
-        description="Automation, speed and cost, measured from completed runs."
+        title={title}
+        description={description}
+        actions={
+          hasRole(...CAN_HIRE) && (
+            <Link href="/hires?add=1" className={buttonVariants({ variant: mine.length > 0 ? "secondary" : "primary" })}>
+              Add a new hire
+            </Link>
+          )
+        }
       />
-      {metrics.isPending && <LoadingState label="Loading metrics" rows={5} />}
-      {metrics.isError && <ErrorState error={metrics.error} onRetry={() => metrics.refetch()} />}
-      {metrics.data?.completed_runs === 0 && (
-        <EmptyState
-          title="No completed runs yet"
-          description="Metrics appear once a workflow finishes. Start one from New hires."
-        />
-      )}
-      {metrics.data && metrics.data.completed_runs > 0 && (
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <Stat
-              label="Step automation"
-              value={percent(metrics.data.step_automation_rate)}
-              note={`${metrics.data.steps_completed} steps completed`}
-              href="/runs?status=completed"
-            />
-            <Stat
-              label="Straight through"
-              value={percent(metrics.data.straight_through_rate)}
-              note="No touch but reserved decisions"
-              href="/runs?status=completed"
-            />
-            <Stat
-              label="Human escalation"
-              value={percent(metrics.data.human_escalation_rate)}
-              note="Runs with a non-reserved task"
-              href="/inbox"
-            />
-            <Stat
-              label="Cycle time p50"
-              value={duration(metrics.data.cycle_time_p50_seconds)}
-              note={`p90 ${duration(metrics.data.cycle_time_p90_seconds)}, excludes joiner waits`}
-              href="/runs?status=completed"
-            />
-            <Stat
-              label="Cost per workflow"
-              value={inr(metrics.data.cost_per_workflow_inr, Number(metrics.data.infra_alloc_inr) > 0 ? 2 : 4)}
-              note={
-                Number(metrics.data.infra_alloc_inr) > 0
-                  ? `Over ${metrics.data.completed_runs} completed runs`
-                  : "Models only. Hosting is added once volumes are known"
-              }
-            />
+      <div className="space-y-5">
+        {failure && <ErrorState error={failure.error} onRetry={() => failure.refetch()} />}
+        {(mine.length > 0 || elsewhere > 0) && (
+          <div className={cn("grid items-start gap-5", mine.length > 0 && elsewhere > 0 && "lg:grid-cols-[3fr_2fr]")}>
+            {mine.length > 0 && (
+              <NextDecision task={mine[0]} run={list.find((run) => run.id === mine[0].run_id)} more={mine.length - 1} now={now} />
+            )}
+            {elsewhere > 0 && <WaitingOnOthers tasks={others} runs={list} waiting={waiting} roles={roles} now={now} />}
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <RunsByStatus metrics={metrics.data} />
-            <CostCard metrics={metrics.data} />
-          </div>
-          <WorkflowTable workflows={metrics.data.by_workflow} />
-          <CostCalculator metrics={metrics.data} />
-        </div>
-      )}
+        )}
+        {runs.data && (
+          <section aria-labelledby="under-way">
+            <div className="mb-2.5 flex items-baseline justify-between px-1">
+              <h2 id="under-way" className="font-semibold">Under way</h2>
+              <Link href="/runs" className="text-sm font-semibold text-accent hover:underline">All runs</Link>
+            </div>
+            {active.length > 0 ? (
+              <RunTable runs={active.slice(0, SHOWN)} tasks={all} roles={roles} caption="Runs under way" />
+            ) : (
+              <EmptyState title="No runs under way" description="A run starts when a new hire's offer is approved and onboarding begins." />
+            )}
+          </section>
+        )}
+        <Numbers />
+      </div>
     </>
   );
 }

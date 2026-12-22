@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { ResignationForm } from "@/components/resignation-form";
 import { RunStatusBadge } from "@/components/status";
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, type Tone } from "@/components/ui";
+import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, type Tone } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { dateTime, humanize } from "@/lib/format";
@@ -16,14 +16,14 @@ const STATE_TONES: Record<EmployeeState, Tone> = {
   pre_hire: "neutral",
   onboarding: "accent",
   active: "good",
-  notice: "warn",
+  notice: "turn",
   exited: "neutral",
 };
 
 function Section({ title, empty, children }: { title: string; empty: boolean; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="text-sm font-medium">{title}</h3>
+      <h3 className="text-sm font-semibold">{title}</h3>
       {empty ? <p className="mt-1 text-sm text-muted-foreground">None recorded.</p> : <div className="mt-2">{children}</div>}
     </section>
   );
@@ -60,18 +60,18 @@ function EmployeeDetail({ employee }: { employee: EmployeeSummary }) {
           {record.lifecycle.map((event) => (
             <li key={event.id} className="flex flex-wrap justify-between gap-2">
               <span>{humanize(event.event_type)}</span>
-              <span className="text-xs text-muted-foreground">{dateTime(event.at)}</span>
+              <span className="text-[13px] text-muted-foreground">{dateTime(event.at)}</span>
             </li>
           ))}
         </ol>
       </Section>
       <Section title="Documents" empty={record.documents.length === 0}>
-        <p className="mb-1 text-xs text-muted-foreground">Contents are not shown here. Sensitive fields stay encrypted.</p>
+        <p className="mb-1 text-[13px] text-muted-foreground">Contents are not shown here. Sensitive fields stay encrypted.</p>
         <ul className="space-y-1 text-sm">
           {record.documents.map((document) => (
             <li key={document.id} className="flex flex-wrap justify-between gap-2">
               <span>{humanize(document.category)}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-[13px] text-muted-foreground">
                 {document.retention_until ? `Kept until ${document.retention_until}` : "No retention date"}
               </span>
             </li>
@@ -117,11 +117,12 @@ export default function EmployeesPage() {
         <Card className="divide-y divide-border">
           {employees.data.map((employee) => (
             <div key={employee.id}>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-                <span className="font-medium">{employee.full_name}</span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm">
+                <Avatar name={employee.full_name} />
+                <span className="font-semibold">{employee.full_name}</span>
                 <Badge tone={STATE_TONES[employee.state]}>{humanize(employee.state)}</Badge>
                 {employee.last_working_day && (
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-[13px] text-muted-foreground">
                     {employee.state === "exited" ? "Left" : "Last day"} {employee.last_working_day}
                   </span>
                 )}

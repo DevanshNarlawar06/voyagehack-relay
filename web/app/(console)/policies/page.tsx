@@ -48,9 +48,9 @@ function Editor({ pack }: { pack: PolicyPack }) {
 
   return (
     <div className="space-y-4">
-      <Card className="p-4">
+      <Card className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-medium">
+          <h2 className="font-semibold">
             {humanize(pack.pack)} <span className="text-muted-foreground">active v{pack.version}</span>
           </h2>
           <div className="flex gap-2">
@@ -92,7 +92,7 @@ function Editor({ pack }: { pack: PolicyPack }) {
             <label htmlFor="policy-tests" className="text-sm">
               Replacement test cases (optional)
             </label>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               A rule change can make an existing test out of date. Paste this pack&apos;s full test file with the new expectations.
             </p>
             <textarea
@@ -109,7 +109,7 @@ function Editor({ pack }: { pack: PolicyPack }) {
           </div>
         )}
         {!canEdit && <p className="mt-2 text-sm text-muted-foreground">Only HR admins can edit and activate policies.</p>}
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-[13px] text-muted-foreground">
           The baseline reserved list is compiled in, so a pack can add to it but never remove from it. Tests must pass before activation.
         </p>
         {runTests.isError && (
@@ -130,8 +130,8 @@ function Editor({ pack }: { pack: PolicyPack }) {
       </Card>
 
       {results && (
-        <Card className="p-4">
-          <h3 className="text-sm font-medium">
+        <Card className="p-5">
+          <h3 className="text-sm font-semibold">
             Test results: {results.filter((r) => r.passed).length} of {results.length} passed
           </h3>
           <ul className="mt-2 space-y-1.5 text-sm">
@@ -148,7 +148,7 @@ function Editor({ pack }: { pack: PolicyPack }) {
 
       {dirty && (
         <Card className="overflow-x-auto p-4">
-          <h3 className="text-sm font-medium">Changes from active v{pack.version}</h3>
+          <h3 className="text-sm font-semibold">Changes from active v{pack.version}</h3>
           <pre className="mt-2 font-mono text-xs leading-relaxed">
             {lineDiff(pack.content, text).map((line, index) => (
               <div
@@ -163,12 +163,12 @@ function Editor({ pack }: { pack: PolicyPack }) {
         </Card>
       )}
 
-      <Card className="p-4">
-        <h3 className="text-sm font-medium">Version history</h3>
+      <Card className="p-5">
+        <h3 className="text-sm font-semibold">Version history</h3>
         <ul className="mt-2 divide-y divide-border text-sm">
           {pack.history.map((entry, index) => (
             <li key={`${entry.version}-${index}`} className="flex flex-wrap justify-between gap-2 py-2">
-              <span className="font-medium">v{entry.version}</span>
+              <span className="font-semibold">v{entry.version}</span>
               <span className="text-muted-foreground">
                 {entry.activated_by ?? "Not activated"} · {dateTime(entry.activated_at)}
               </span>
@@ -204,11 +204,11 @@ export default function PoliciesPage() {
                 key={entry.pack}
                 variant={entry.pack === current ? "secondary" : "ghost"}
                 aria-current={entry.pack === current ? "true" : undefined}
-                className="justify-between gap-3"
+                className={cn("justify-between gap-3", entry.pack === current && "border-transparent bg-accent-tint text-accent hover:bg-accent-tint")}
                 onClick={() => setSelected(entry.pack)}
               >
                 {humanize(entry.pack)}
-                <span className="text-xs text-muted-foreground">v{entry.version}</span>
+                <span className="text-[13px] text-muted-foreground">v{entry.version}</span>
               </Button>
             ))}
           </nav>

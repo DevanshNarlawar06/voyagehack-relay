@@ -2,9 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, type Tone } from "@/components/ui";
+import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, type Tone } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { inr } from "@/lib/format";
@@ -14,17 +15,17 @@ import type { Hire, NewHire, OfferStatus } from "@/lib/types";
 const CAN_HIRE = ["hr_admin", "hr_ops"];
 const GRADES = ["G1", "G2", "G3", "G4", "G5"];
 const OFFER: Record<OfferStatus, { label: string; tone: Tone }> = {
-  awaiting_approval: { label: "Waiting for approval", tone: "warn" },
+  awaiting_approval: { label: "Waiting for approval", tone: "turn" },
   approved: { label: "Offer approved", tone: "good" },
   rejected: { label: "Offer rejected", tone: "bad" },
   not_approved: { label: "No approval recorded", tone: "neutral" },
 };
-const FIELD = "mt-1.5 h-9 w-full rounded-md border border-border bg-background px-3 text-sm";
+const FIELD = "mt-1.5 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base";
 
 function Field({ name, label, children }: { name: string; label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label htmlFor={name} className="text-sm font-medium">
+      <label htmlFor={name} className="text-sm font-semibold">
         {label}
       </label>
       {children}
@@ -57,8 +58,8 @@ function NewHireForm({ onDone }: { onDone: () => void }) {
     });
   };
   return (
-    <Card className="mb-4 p-4">
-      <h2 className="text-sm font-medium">New hire</h2>
+    <Card className="mb-5 p-5">
+      <h2 className="font-semibold">New hire</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         The offer goes to its approver first. Onboarding can start only after they approve it.
       </p>
@@ -133,12 +134,13 @@ function HireRow({ hire, canStart }: { hire: Hire; canStart: boolean }) {
   });
   const offer = OFFER[hire.offer_status];
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-      <span className="font-medium">{hire.full_name}</span>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm">
+      <Avatar name={hire.full_name} />
+      <span className="font-semibold">{hire.full_name}</span>
       <Badge tone={hire.run_id ? "accent" : offer.tone}>{hire.run_id ? "Onboarding started" : offer.label}</Badge>
       <span className="text-muted-foreground">
         {[hire.role_title, hire.department, hire.grade, `joins ${hire.joining_date}`].filter(Boolean).join(" · ")}
-        {hire.annual_ctc_inr !== null && ` · ${inr(String(hire.annual_ctc_inr))} a year`}
+        {hire.annual_ctc_inr !== null && ` · ${inr(String(hire.annual_ctc_inr), 0)} a year`}
       </span>
       <span className="ml-auto">
         {hire.run_id && canStart && (
@@ -161,22 +163,25 @@ function HireRow({ hire, canStart }: { hire: Hire; canStart: boolean }) {
   );
 }
 
-export default function HiresPage() {
+function HiresContent() {
   const { hasRole } = useAuth();
   const canHire = hasRole(...CAN_HIRE);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(useSearchParams().get("add") === "1");
   const hires = useQuery({ queryKey: ["hires"], queryFn: () => api.hires() });
   return (
     <>
       <PageHeader
         title="New hires"
         description="Add someone who accepted an offer. A named approver decides the offer, then onboarding runs itself."
+        actions={
+          canHire &&
+          !adding && (
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              Add a new hire
+            </Button>
+          )
+        }
       />
-      {canHire && !adding && (
-        <Button variant="primary" className="mb-4" onClick={() => setAdding(true)}>
-          Add a new hire
-        </Button>
-      )}
       {canHire && adding && <NewHireForm onDone={() => setAdding(false)} />}
       {hires.isPending && <LoadingState label="Loading new hires" />}
       {hires.isError && <ErrorState error={hires.error} onRetry={() => hires.refetch()} />}
@@ -191,5 +196,13 @@ export default function HiresPage() {
         </Card>
       )}
     </>
+  );
+}
+
+export default function HiresPage() {
+  return (
+    <Suspense fallback={<LoadingState label="Loading new hires" />}>
+      <HiresContent />
+    </Suspense>
   );
 }

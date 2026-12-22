@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The WP10a acceptance journey (PRD 21): login, dashboard, resolve a task, activate a policy, kill switch.
+// The WP10a acceptance journey (PRD 21): login, home, resolve a task, activate a policy, kill switch.
 
 async function signIn(page: Page, name: string) {
   await page.goto("/login");
   await page.getByRole("button", { name: `Sign in as ${name}` }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" })).toBeVisible();
 }
 
 // Fixture state lives in the page, so the journey moves with in-app links rather than reloads.
@@ -25,25 +25,25 @@ test("the sign-in form signs in a demo account by email", async ({ page }) => {
   await page.getByLabel("Work email").fill("hr.admin@tbo-demo.test");
   await page.getByLabel("Password").fill("anything");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" })).toBeVisible();
 });
 
 test("the full governance journey", async ({ page }) => {
   await signIn(page, "Meera Nair");
-  await expect(page.getByText("Step automation")).toBeVisible();
-  await expect(page.getByText("Runs by status")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "One decision needs you" })).toBeVisible();
   await expect(page.getByRole("note")).toContainText("Demo data");
 
   // Resolve a conflict; going against the suggestion requires a reason.
   await go(page, "Inbox");
   await expect(page.getByRole("heading", { name: "PAN name does not match the offer" })).toBeVisible();
-  const card = page.getByRole("region", { name: "Conflicts" });
+  const card = page.getByRole("region", { name: "Selected task" });
   await expect(card.getByText("Analysis", { exact: true })).toBeVisible();
   await expect(card.getByText(/^Likely cause:/)).toBeVisible();
   await card.getByRole("button", { name: "Request new document" }).click();
   await expect(card.getByRole("button", { name: /Record decision/ })).toBeDisabled();
   await card.getByLabel("Reason").fill("The scan is unreadable");
   await card.getByRole("button", { name: /Record decision/ }).click();
+  await expect(page.getByRole("status")).toContainText("Decision recorded");
   await expect(page.getByRole("heading", { name: "PAN name does not match the offer" })).toBeHidden();
 
   // Activate a policy: blocked until a change passes its tests.
@@ -79,14 +79,17 @@ test("a failing policy test blocks activation", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Activate" })).toBeDisabled();
 });
 
-test("run detail draws the graph and explains a step", async ({ page }) => {
+test("run detail shows the stages, who has it, and explains a step", async ({ page }) => {
   await signIn(page, "Meera Nair");
   await go(page, "Runs");
   await page.getByRole("link", { name: /Diya Kapoor/ }).click();
   const node = page.locator('button[data-status="WAITING_HUMAN"]');
   await expect(node).toContainText("Order laptop");
   await expect(node).toBeInViewport();
+  await expect(page.getByText("With IT spend approver")).toBeVisible();
   await expect(page.getByText("laptop_high_spend").first()).toBeVisible();
+  await expect(page.getByRole("group", { name: "Set up, all at once" })).toContainText("Finance");
+  await expect(page.getByText("1 needs a person")).toBeVisible();
   await page.getByRole("button", { name: /Compute terms/ }).click();
   await expect(page.getByRole("heading", { name: "Compute terms" })).toBeVisible();
 });
@@ -154,7 +157,7 @@ test("an oversized file is caught before upload, and a bare link explains itself
 
 test("roles limit what a user can do", async ({ page }) => {
   await signIn(page, "Leela Iyer");
-  await expect(page.getByText("Auditor", { exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary").getByText("Auditor", { exact: true })).toBeVisible();
   await go(page, "Controls");
   await expect(page.getByRole("button", { name: "Pause all runs" })).toBeDisabled();
   await go(page, "Inbox");
@@ -162,8 +165,11 @@ test("roles limit what a user can do", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Record decision/ })).toHaveCount(0);
 });
 
-test("the dashboard compares workflows", async ({ page }) => {
+test("insights compares workflows", async ({ page }) => {
   await signIn(page, "Meera Nair");
+  await go(page, "Insights");
+  await expect(page.getByText("Step automation")).toBeVisible();
+  await expect(page.getByText("Runs by status")).toBeVisible();
   const table = page.getByRole("table", { name: "By workflow" });
   await expect(table.getByRole("rowheader", { name: "Onboarding" })).toBeVisible();
   await expect(table.getByRole("rowheader", { name: "Exit" })).toBeVisible();
@@ -215,7 +221,7 @@ for (const { who, name, raises, opensRuns } of [
 test("linked runs point both ways between onboarding and probation", async ({ page }) => {
   await signIn(page, "Meera Nair");
   await go(page, "Runs");
-  await page.getByRole("button", { name: "Onboarding probation" }).click();
+  await page.getByLabel("Workflow").selectOption("onboarding_probation");
   await expect(page).toHaveURL(/workflow=onboarding_probation/);
   await expect(page.getByRole("link", { name: /Diya Kapoor/ })).toBeHidden();
   await page.getByRole("link", { name: /Neha Gupta/ }).click();
@@ -230,6 +236,7 @@ test("linked runs point both ways between onboarding and probation", async ({ pa
 test("a manager accepts a resignation with a release date or a buyout, not both", async ({ page }) => {
   await signIn(page, "Arjun Rao");
   await go(page, "Inbox");
+  await page.getByRole("region", { name: "Yours to decide" }).getByRole("link", { name: /Accept resignation/ }).click();
   const card = page.locator("form").filter({
     has: page.getByRole("group", { name: "Options for Accept resignation" }),
   });
@@ -244,6 +251,7 @@ test("a manager accepts a resignation with a release date or a buyout, not both"
   await expect(release).toBeDisabled();
   await card.getByRole("button", { name: /Record decision/ }).click();
   await expect(page.getByRole("heading", { name: "Accept resignation" })).toBeHidden();
+  await expect(page.getByRole("status")).toContainText("Accept resignation: Accept");
 });
 
 test("an employee on notice shows the last day and links to every workflow", async ({ page }) => {
@@ -277,8 +285,9 @@ test("HR adds a new hire, and only an approved offer can start onboarding", asyn
   await expect(page.getByRole("listitem").filter({ hasText: "Ira Menon" })).toContainText("Onboarding started");
 });
 
-test("the dashboard estimates a month from typed volumes", async ({ page }) => {
+test("insights estimates a month from typed volumes", async ({ page }) => {
   await signIn(page, "Meera Nair");
+  await go(page, "Insights");
   await expect(page.getByText("Enter a volume")).toBeVisible();
   await page.getByLabel("Onboarding a month").fill("100");
   await expect(page.getByText("Enter a volume")).toBeHidden();
@@ -292,4 +301,70 @@ test("an employee can choose the confidential route in chat", async ({ page }) =
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(/in confidence/)).toBeVisible();
   await expect(page.getByLabel(/Keep this confidential/)).not.toBeChecked();
+});
+
+test("home leads with your most urgent decision and opens it in the inbox", async ({ page }) => {
+  await signIn(page, "Arjun Rao");
+  await expect(page.getByRole("heading", { name: "Two decisions need you" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Inbox/ })).toContainText("2");
+  await page.getByRole("link", { name: "Review and decide" }).click();
+  await expect(page.getByRole("region", { name: "Selected task" })).toContainText("Confirm probation");
+});
+
+test("home says so when nothing is waiting for you", async ({ page }) => {
+  await signIn(page, "Leela Iyer");
+  await expect(page.getByRole("heading", { name: "Nothing needs you right now" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Review and decide" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Waiting on other people" })).toBeVisible();
+});
+
+test("values that disagree are compared side by side, with the difference marked", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await go(page, "Inbox");
+  await expect(page.getByRole("region", { name: "Selected task" }).locator("mark")).toHaveText("K");
+});
+
+test("home opens the new hire form", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await page.getByRole("link", { name: "Add a new hire" }).click();
+  await expect(page.getByLabel("Full name")).toBeVisible();
+});
+
+test("the run record hides routine checks until asked", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await go(page, "Runs");
+  await page.getByRole("link", { name: /Diya Kapoor/ }).click();
+  await expect(page.getByText(/employee\.create, by/)).toBeHidden();
+  await page.getByRole("button", { name: /Show all \d+ entries/ }).click();
+  await expect(page.getByText(/employee\.create, by/)).toBeVisible();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("every page is reachable, and the inbox goes list, task, list", async ({ page }) => {
+    await signIn(page, "Meera Nair");
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "Policies" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Policies" })).toBeVisible();
+    await go(page, "Inbox");
+    const detail = page.getByRole("region", { name: "Selected task" });
+    await expect(detail).toBeHidden();
+    await page.getByRole("link", { name: /PAN name does not match/ }).click();
+    await expect(detail).toBeVisible();
+    await page.getByRole("link", { name: "All tasks" }).click();
+    await expect(detail).toBeHidden();
+  });
+
+  test("no page scrolls sideways", async ({ page }) => {
+    await signIn(page, "Meera Nair");
+    for (const path of ["/", "/inbox?task=task-101", "/runs", "/runs/run-0030", "/insights", "/hires?add=1", "/employees", "/data-requests", "/policies", "/controls", "/audit", "/registry", "/chat"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator(".animate-pulse")).toHaveCount(0);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, path).toBeLessThanOrEqual(0);
+    }
+  });
 });

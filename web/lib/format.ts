@@ -66,3 +66,32 @@ export function lineDiff(before: string, after: string): { kind: "same" | "add" 
     ...a.slice(endA).map((text) => ({ kind: "same" as const, text })),
   ];
 }
+
+/** "Aarav Mehta" gives "AM". Notes in brackets are ignored. */
+export function initials(name: string): string {
+  return name
+    .replace(/\(.*\)/, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+}
+
+/** Run labels read "Name · Role". Older ones may be only a name. */
+export function splitSubject(label: string): { name: string; role: string | null } {
+  const [name, ...rest] = label.split(" · ");
+  return { name, role: rest.join(" · ") || null };
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  approver_it_spend: "IT spend approver",
+  approver_offer: "Offer approver",
+  approver_finance: "Finance approver",
+  it_ops: "IT ops",
+};
+
+/** A role in the words people use for it. */
+export function roleLabel(role: string): string {
+  return ROLE_LABELS[role] ?? humanize(role);
+}

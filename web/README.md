@@ -9,7 +9,7 @@ npm run dev
 
 **Data source.** With `NEXT_PUBLIC_RELAY_API_URL` unset, the console serves the invented data in `lib/fixtures.ts` and every screen shows a "Demo data" banner. Set it to the API's origin (for example `http://localhost:8000`) to use real data, and the banner goes away. The contract is `RelayApi` in `lib/types.ts`.
 
-**Tests.** The Playwright smoke test walks login → dashboard → resolve a task → activate a policy → kill switch, against the fixtures:
+**Tests.** The Playwright smoke test walks login → home → resolve a task → activate a policy → kill switch, against the fixtures:
 
 ```bash
 npx playwright install chromium

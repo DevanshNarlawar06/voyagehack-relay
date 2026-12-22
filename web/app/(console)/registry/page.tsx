@@ -28,7 +28,7 @@ export default function RegistryPage() {
             <thead className="text-left text-muted-foreground">
               <tr>
                 {["Workflow", "Version", "Status", "Activated by", "Activated", "Content hash"].map((h) => (
-                  <th key={h} scope="col" className="px-4 py-2.5 font-normal whitespace-nowrap">
+                  <th key={h} scope="col" className="px-5 py-3 font-normal whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -37,16 +37,16 @@ export default function RegistryPage() {
             <tbody className="divide-y divide-border">
               {definitions.data.map((row) => (
                 <tr key={`${row.name}@${row.version}`}>
-                  <th scope="row" className="px-4 py-2.5 text-left font-medium whitespace-nowrap">
+                  <th scope="row" className="px-5 py-3 text-left font-semibold whitespace-nowrap">
                     {humanize(row.name)}
                   </th>
-                  <td className="px-4 py-2.5 tabular-nums">v{row.version}</td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-5 py-3 tabular-nums">v{row.version}</td>
+                  <td className="px-5 py-3">
                     <Badge tone={TONES[row.status]}>{humanize(row.status)}</Badge>
                   </td>
-                  <td className="px-4 py-2.5 whitespace-nowrap">{row.activated_by ?? "—"}</td>
-                  <td className="px-4 py-2.5 whitespace-nowrap">{dateTime(row.activated_at)}</td>
-                  <td className="px-4 py-2.5 font-mono text-xs">{row.content_hash.slice(0, 12)}</td>
+                  <td className="px-5 py-3 whitespace-nowrap">{row.activated_by ?? "—"}</td>
+                  <td className="px-5 py-3 whitespace-nowrap">{dateTime(row.activated_at)}</td>
+                  <td className="px-5 py-3 font-mono text-xs">{row.content_hash.slice(0, 12)}</td>
                 </tr>
               ))}
             </tbody>

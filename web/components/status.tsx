@@ -1,11 +1,11 @@
 // Status is always shown as text as well as colour, so it survives colour blindness and greyscale.
 import { Badge, type Tone } from "@/components/ui";
 import { humanize } from "@/lib/format";
-import type { RunStatus, StepStatus, TaskKind } from "@/lib/types";
+import type { RunStatus, StepStatus } from "@/lib/types";
 
 const RUN_TONES: Record<RunStatus, Tone> = {
   running: "accent",
-  waiting: "warn",
+  waiting: "turn",
   paused: "warn",
   completed: "good",
   failed: "bad",
@@ -21,7 +21,7 @@ export const STEP_TONES: Record<StepStatus, Tone> = {
   READY: "neutral",
   RUNNING: "accent",
   SUCCEEDED: "good",
-  WAITING_HUMAN: "warn",
+  WAITING_HUMAN: "turn",
   WAITING_TIMER: "neutral",
   RETRY_SCHEDULED: "warn",
   PARKED: "bad",
@@ -31,19 +31,10 @@ export const STEP_TONES: Record<StepStatus, Tone> = {
 };
 
 export function stepLabel(status: StepStatus): string {
+  if (status === "WAITING_HUMAN") return "Waiting for a person";
   return humanize(status.toLowerCase());
 }
 
 export function StepStatusBadge({ status }: { status: StepStatus }) {
   return <Badge tone={STEP_TONES[status]}>{stepLabel(status)}</Badge>;
 }
-
-export const TASK_KIND_LABELS: Record<TaskKind, string> = {
-  reserved_decision: "Reserved decisions",
-  approval: "Approvals",
-  conflict: "Conflicts",
-  exception: "Exceptions",
-  low_confidence: "Low confidence",
-  outage: "Outages",
-  route_only: "Route only",
-};
