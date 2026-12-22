@@ -117,6 +117,7 @@ def handle_message(
     channel: str = "web",
     engine: EngineGateway | None = None,
     policy: PolicyService | None = None,
+    now: datetime | None = None,
 ) -> ChatReply:
     """Answer one message, keeping only masked copies (PRD 10.2).
 
@@ -140,7 +141,7 @@ def handle_message(
         intent == "resign"
         and engine is not None
         and policy is not None
-        and _start_resignation(session, user, engine, policy)
+        and _start_resignation(session, user, engine, policy, now or datetime.now(_IST))
     )
     reply = (
         ChatReply(intent, _RESIGN_STARTED)
@@ -163,7 +164,11 @@ def handle_message(
 
 
 def _start_resignation(
-    session: Session, user: m.User, engine: EngineGateway, policy: PolicyService
+    session: Session,
+    user: m.User,
+    engine: EngineGateway,
+    policy: PolicyService,
+    now: datetime,
 ) -> bool:
     """Start exit for the signed-in employee, if they may resign and a workflow listens."""
     from relay.api.deps import Authorizer
@@ -181,7 +186,7 @@ def _start_resignation(
     if verdict.effect != "ALLOW":
         return False
     person = session.get(m.Person, user.person_id)
-    today = datetime.now(_IST).date().isoformat()
+    today = now.astimezone(_IST).date().isoformat()
     payload = {
         "employee_code": employee.employee_code,
         "resignation_date": today,

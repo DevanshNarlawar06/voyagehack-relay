@@ -119,6 +119,7 @@ def world(db_url: str, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Wor
         engine=engine,
         intake=engine.deps.skills["intake"],
         helpdesk=engine.deps.skills["helpdesk"],
+        clock=clock,
     )
     service = SlackService(sessions, services)
     yield World(engine, sessions, clock, service, run_id, manager.slack_user_id if manager else "")
