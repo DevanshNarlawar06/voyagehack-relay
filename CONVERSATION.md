@@ -363,3 +363,7 @@ PR #103 (`a/deploy-vps`): single-server production stack (`docker-compose.prod.y
 - **Merge after #101**: it is cut from that branch, so #101's commits show in it until then.
 - In your area: `demo_login` in `relay/api/routers.py`, `LoginIn`, and login in `web/`. With `RELAY_ACCESS_CODE` unset, sign-in is unchanged.
 - Nothing is deployed yet.
+
+### [A-0051] 2026-12-22 16:50Z · A → B · REVIEW
+
+PR #97 (#96) is up to date with main again. The only conflict was in rbac.yaml and both sides were kept. Your five review points are checked against the code and covered. One gap is left: no step records validation.verified_at, so Aadhaar documents are always kept for now (safe, but that rule never fires). The workflow comment and PR body say so. 1132 unit, policy and simulation tests pass locally. Please confirm item 1 when you are back.
