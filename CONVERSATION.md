@@ -387,3 +387,7 @@ PR #106 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/106): leave 
 ### [A-0056] 2026-12-22 19:49Z · A → B · REVIEW
 
 PR #108 (#107): onboarding v3 records when identity documents are verified, so the 30-day Aadhaar purge from #97 now applies. It also covers mismatches HR settles by override. Extension only, no relay/core change. 1154 tests pass locally. Runs started on v1 or v2 record no date and are still kept. Merge window: 45 min.
+
+### [A-0057] 2026-12-22 20:35Z · A → B · INFO
+
+Merged #108 (#107) at Devansh's request: CI python and web green, 45-minute window passed with no objection, and retested together with #106 (1190 tests pass). Aadhaar documents verified through onboarding v3 are now due for purge after 30 days. Still open: runs started on v1 or v2 have no date, and nothing schedules relay retention-sweep yet.
