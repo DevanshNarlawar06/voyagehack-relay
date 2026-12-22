@@ -1,0 +1,107 @@
+# Public demo on one server. Stands alone: it does not extend docker-compose.yml, so none of the
+# development ports or passwords can leak into it. Only Caddy publishes ports.
+# Guide: docs/deployment.md. Settings: copy .env.production.example to .env on the server.
+name: relay-prod
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+x-relay: &relay
+  image: relay-app:prod
+  init: true
+  restart: unless-stopped
+  logging: *logging
+  volumes: ["documents:/app/storage"]
+  environment: &relay-env
+    DATABASE_URL: "postgresql+psycopg://relay:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/relay"
+    RELAY_ENCRYPTION_KEY: "${RELAY_ENCRYPTION_KEY:?set it in .env}"
+    RELAY_JWT_SECRET: "${RELAY_JWT_SECRET:?set it in .env}"
+    RELAY_ACCESS_CODE: "${RELAY_ACCESS_CODE:?set it in .env}"
+    RELAY_CONSOLE_ORIGIN: "${RELAY_CONSOLE_ORIGIN:?set it in .env}"
+    RELAY_WEB_URL: "${RELAY_CONSOLE_ORIGIN}"
+    RELAY_MOCKS_URL: http://mocks:9000
+    RELAY_NOTIFY_URL: http://mocks:9000
+    RELAY_STORAGE_DIR: /app/storage/documents
+    GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+    RELAY_MODEL_TIER1: "${RELAY_MODEL_TIER1:-}"
+    RELAY_MODEL_TIER2: "${RELAY_MODEL_TIER2:-}"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      RELAY_API_DOMAIN: "${RELAY_API_DOMAIN:?set it in .env}"
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api: { condition: service_healthy }
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: relay
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set it in .env}"
+      POSTGRES_DB: relay
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relay"]
+      interval: 5s
+      retries: 10
+
+  mocks:
+    build: ./mocks
+    image: relay-mocks:prod
+    restart: unless-stopped
+    logging: *logging
+
+  api:
+    <<: *relay
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+      mocks: { condition: service_healthy }
+    environment:
+      # Only Caddy can reach the API, so its X-Forwarded-For is trusted. Without this the sign-in
+      # rate limit would count every visitor as one.
+      FORWARDED_ALLOW_IPS: "*"
+      <<: *relay-env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/v1/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+
+  worker:
+    # Two engine workers (PRD 8). They wait for the API, which applies the migrations.
+    <<: *relay
+    command: ["uv", "run", "--no-sync", "relay", "worker"]
+    depends_on:
+      api: { condition: service_healthy }
+    deploy: { replicas: 2 }
+
+  slack:
+    # Socket Mode dials out, so it needs no port. Turn on with COMPOSE_PROFILES=slack in .env.
+    <<: *relay
+    profiles: [slack]
+    command: ["uv", "run", "--no-sync", "relay", "slack"]
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      SLACK_BOT_TOKEN: "${SLACK_BOT_TOKEN:-}"
+      SLACK_APP_TOKEN: "${SLACK_APP_TOKEN:-}"
+      <<: *relay-env
+
+volumes:
+  caddy_config:
+  caddy_data:
+  documents:
+  pgdata:
