@@ -58,6 +58,7 @@ export interface WorkflowMetrics {
 export interface MetricsSummary extends WorkflowMetrics {
   runs_by_status: Partial<Record<RunStatus, number>>;
   by_workflow: Record<string, WorkflowMetrics>;
+  monthly_fixed_inr: string;
   monthly_projection_inr: string | null;
   projection_note: string;
 }
@@ -285,6 +286,48 @@ export interface EmployeeRecord extends EmployeeSummary {
   runs?: RunLink[];
 }
 
+export type OfferStatus = "awaiting_approval" | "approved" | "rejected" | "not_approved";
+
+/** Someone who accepted an offer, before and after onboarding starts. */
+export interface Hire {
+  candidate_ref: string;
+  full_name: string;
+  role_title: string | null;
+  department: string | null;
+  grade: string;
+  joining_date: string;
+  offer_status: OfferStatus;
+  /** Only for people who may approve offers. */
+  annual_ctc_inr: number | null;
+  run_id: string | null;
+}
+
+export interface NewHire {
+  full_name: string;
+  personal_email: string;
+  role_title: string;
+  grade: string;
+  manager_code: string;
+  joining_date: string;
+  annual_ctc_inr: number;
+}
+
+export interface HireManager {
+  employee_code: string;
+  full_name: string;
+  department: string | null;
+  location: string | null;
+}
+
+export interface Resignation {
+  employee_code: string;
+  resignation_date: string;
+  requested_last_day: string;
+  reason: string;
+  buyout_requested: boolean;
+  subject_label: string;
+}
+
 export type DataRequestType = "access" | "correction" | "erasure";
 
 /** A DPDP request: HR sees everyone's, anyone else only their own. */
@@ -336,6 +379,11 @@ export interface RelayApi {
   definitions(): Promise<Definition[]>;
   employees(): Promise<EmployeeSummary[]>;
   employee(id: string): Promise<EmployeeRecord>;
+  hires(): Promise<Hire[]>;
+  hireManagers(): Promise<HireManager[]>;
+  createHire(hire: NewHire): Promise<Hire>;
+  startOnboarding(candidateRef: string): Promise<{ run_id: string }>;
+  startExit(resignation: Resignation): Promise<{ run_ids: string[] }>;
   dataRequests(): Promise<DataRequest[]>;
   raiseDataRequest(type: DataRequestType, details?: string): Promise<{ id: string; run_id: string | null }>;
   chat(text: string, confidential?: boolean): Promise<ChatReply>;

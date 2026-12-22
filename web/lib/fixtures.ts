@@ -9,6 +9,7 @@ import type {
   EmployeeRecord,
   EmployeeSummary,
   FaultRule,
+  Hire,
   HumanTask,
   KillSwitch,
   MetricsSummary,
@@ -201,6 +202,7 @@ const metrics: MetricsSummary = {
       variable_cost_per_workflow_inr: null,
     },
   },
+  monthly_fixed_inr: "2160.0000",
   monthly_projection_inr: "12025.2000",
   projection_note:
     "Projection, not a measurement: measured variable cost per run x config/volumes.yaml + config/infra_costs.yaml.",
@@ -522,6 +524,19 @@ export function createFixtureApi(): RelayApi {
     },
   ];
 
+  const hires: Hire[] = [
+    {
+      candidate_ref: "HIRE-1",
+      full_name: "Ira Menon",
+      role_title: "Analyst",
+      department: "Operations",
+      grade: "G2",
+      joining_date: "2027-01-18",
+      offer_status: "approved",
+      annual_ctc_inr: null,
+      run_id: null,
+    },
+  ];
   const dataRequests: DataRequest[] = [
     {
       id: "r1",
@@ -712,6 +727,36 @@ export function createFixtureApi(): RelayApi {
       const employee = employees.find((e) => e.id === id);
       return employee ? wait(employee) : Promise.reject(new Error("Employee not found."));
     },
+    hires: () => wait(hires.map((hire) => ({ ...hire }))),
+    hireManagers: () =>
+      wait([
+        { employee_code: "TBO1000", full_name: "Arjun Rao", department: "Engineering", location: "Gurugram" },
+        { employee_code: "TBO1006", full_name: "Sana Kapoor", department: "Operations", location: "Mumbai" },
+      ]),
+    createHire: (hire) => {
+      const row: Hire = {
+        candidate_ref: `HIRE-${hires.length + 1}`,
+        full_name: hire.full_name,
+        role_title: hire.role_title,
+        department: "Engineering",
+        grade: hire.grade,
+        joining_date: hire.joining_date,
+        offer_status: "awaiting_approval",
+        annual_ctc_inr: null,
+        run_id: null,
+      };
+      hires.unshift(row);
+      return wait(row);
+    },
+    startOnboarding: (ref) => {
+      const hire = hires.find((row) => row.candidate_ref === ref);
+      if (!hire || hire.offer_status !== "approved") {
+        return Promise.reject(new Error("The offer has not been approved yet."));
+      }
+      hire.run_id = runs[0].id;
+      return wait({ run_id: runs[0].id });
+    },
+    startExit: () => wait({ run_ids: [] }),
     dataRequests: () => wait(dataRequests),
     raiseDataRequest: (type, details) => {
       if (type === "correction" && !details?.trim()) {

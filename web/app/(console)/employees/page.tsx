@@ -4,11 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { ResignationForm } from "@/components/resignation-form";
 import { RunStatusBadge } from "@/components/status";
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, type Tone } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { dateTime, humanize } from "@/lib/format";
-import type { EmployeeState } from "@/lib/types";
+import type { EmployeeState, EmployeeSummary } from "@/lib/types";
 
 const STATE_TONES: Record<EmployeeState, Tone> = {
   pre_hire: "neutral",
@@ -27,14 +29,20 @@ function Section({ title, empty, children }: { title: string; empty: boolean; ch
   );
 }
 
-function EmployeeDetail({ id }: { id: string }) {
+function EmployeeDetail({ employee }: { employee: EmployeeSummary }) {
+  const id = employee.id;
+  const { hasRole } = useAuth();
   const detail = useQuery({ queryKey: ["employee", id], queryFn: () => api.employee(id) });
   if (detail.isPending) return <LoadingState label="Loading record" rows={4} />;
   if (detail.isError) return <ErrorState error={detail.error} onRetry={() => detail.refetch()} />;
   const record = detail.data;
   const runs = record.runs ?? [];
+  const leaving = runs.some((run) => run.definition_name === "exit");
   return (
     <div className="space-y-5">
+      {employee.state === "active" && employee.employee_code && !leaving && hasRole("hr_admin", "hr_ops") && (
+        <ResignationForm employee={employee} />
+      )}
       <Section title="Workflows" empty={runs.length === 0}>
         <ul className="space-y-1 text-sm">
           {runs.map((run) => (
@@ -133,7 +141,7 @@ export default function EmployeesPage() {
               </div>
               {open === employee.id && (
                 <div className="border-t border-border bg-background/50 p-4">
-                  <EmployeeDetail id={employee.id} />
+                  <EmployeeDetail employee={employee} />
                 </div>
               )}
             </div>

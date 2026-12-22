@@ -258,3 +258,38 @@ test("an employee on notice shows the last day and links to every workflow", asy
   await expect(page.getByRole("link", { name: "Onboarding probation" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Onboarding", exact: true })).toBeVisible();
 });
+
+test("HR adds a new hire, and only an approved offer can start onboarding", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await go(page, "New hires");
+  await page.getByRole("button", { name: "Add a new hire" }).click();
+  await page.getByLabel("Full name").fill("Dev Rao");
+  await page.getByLabel("Personal email").fill("dev.rao@relay.test");
+  await page.getByLabel("Role").fill("Analyst");
+  await page.getByLabel("Reports to").selectOption({ index: 1 });
+  await page.getByLabel("Joining date").fill("2099-01-05");
+  await page.getByLabel("Annual pay in INR").fill("900000");
+  await page.getByRole("button", { name: "Send for approval" }).click();
+  const added = page.getByRole("listitem").filter({ hasText: "Dev Rao" });
+  await expect(added).toContainText("Waiting for approval");
+  await expect(added.getByRole("button")).toHaveCount(0);
+  await page.getByRole("button", { name: "Start onboarding for Ira Menon" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Ira Menon" })).toContainText("Onboarding started");
+});
+
+test("the dashboard estimates a month from typed volumes", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await expect(page.getByText("Enter a volume")).toBeVisible();
+  await page.getByLabel("Onboarding a month").fill("100");
+  await expect(page.getByText("Enter a volume")).toBeHidden();
+});
+
+test("an employee can choose the confidential route in chat", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await go(page, "Ask Relay");
+  await page.getByLabel(/Keep this confidential/).check();
+  await page.getByLabel("Your message").fill("Something is wrong in my team");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/in confidence/)).toBeVisible();
+  await expect(page.getByLabel(/Keep this confidential/)).not.toBeChecked();
+});
