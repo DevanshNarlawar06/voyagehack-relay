@@ -90,6 +90,7 @@ actions:
   documents.request: { description: "Send upload link and consent notice" }
   documents.collect: { description: "Gather the joiner's uploaded documents", purpose: onboarding_verification }
   documents.extract: { description: "Extract fields from uploaded documents", purpose: onboarding_verification }
+  documents.verify: { description: "Record when a joiner's documents were verified (starts DPDP retention)", purpose: onboarding_verification }
   employee.verify: { description: "Cross-check identity fields", purpose: onboarding_verification }
   employee.activate_code: { description: "Allocate employee code" }
   directory.account.create: { description: "Create email/directory account", purpose: it_provisioning }

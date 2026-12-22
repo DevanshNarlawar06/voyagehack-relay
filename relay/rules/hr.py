@@ -52,6 +52,7 @@ class HrRules:
             "rules.hr.issue_upload_link": self.issue_upload_link,
             "rules.hr.collect_documents": self.collect_documents,
             "rules.hr.cross_check_identity": self.cross_check_identity,
+            "rules.hr.record_verification": self.record_verification,
             "rules.hr.allocate_employee_code": self.allocate_employee_code,
             "rules.hr.assign_buddy": self.assign_buddy,
             "rules.hr.readiness_gate": self.readiness_gate,
@@ -235,6 +236,31 @@ class HrRules:
             if aadhaar:
                 person.aadhaar_last4 = re.sub(r"\D", "", aadhaar)[-4:]
             return {"verified": True, "checked": sorted(docs)}
+
+    def record_verification(self, employee_id: str, documents: Any, now: str) -> dict[str, Any]:
+        """Date each checked document in `validation.verified_at`; retention counts from it.
+
+        Runs once the identity check has passed or HR has settled it. A document that already has
+        a date keeps it, so a retry never extends retention. The signed acceptance form (`other`)
+        is not an identity document and gets no date. A sealed list has no stored rows to date.
+        """
+        if is_sealed(documents):
+            return {"recorded": 0}
+        recorded = 0
+        with self.sessions.begin() as s:
+            emp = s.get(m.Employee, uuid.UUID(employee_id))
+            if emp is None:
+                raise PermanentError(f"no employee {employee_id}")
+            for ref in documents:
+                row = s.get(m.Document, uuid.UUID(str(ref["id"])))
+                if row is None or row.person_id != emp.person_id:
+                    raise PermanentError(f"no document {ref['id']} for employee {employee_id}")
+                validation = dict(row.validation or {})
+                if row.category is m.DocumentCategory.OTHER or validation.get("verified_at"):
+                    continue
+                row.validation = {**validation, "verified_at": now}
+                recorded += 1
+        return {"recorded": recorded}
 
     # ------------------------------------------------------------ step 7
 
