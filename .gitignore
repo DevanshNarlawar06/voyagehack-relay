@@ -13,10 +13,14 @@ node_modules/
 web/out/
 # Env and secrets
 .env
+.env.*
+!.env.example
+!.env.production.example
 *.pem
 # Local data
 data/
 storage/
+backups/
 *.sqlite
 # Collaboration worktree used by scripts/post.sh
 .comms/

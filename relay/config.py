@@ -136,6 +136,7 @@ class Settings(BaseSettings):
     relay_encryption_key: str = ""
     relay_jwt_secret: str = "dev-only-secret"
     llm_provider_api_key: str = ""
+    relay_access_code: str = ""  # shared sign-in code for a public demo; blank asks for none
 
 
 class RelayConfig(_Strict):

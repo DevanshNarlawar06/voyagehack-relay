@@ -457,6 +457,8 @@ If you leave `NEXT_PUBLIC_RELAY_API_URL` unset, the console runs on built-in dem
 uv run relay slack
 ```
 
+**6. Optional: host the full system.** [docs/deployment.md](docs/deployment.md) puts the backend on one server, with the console on Vercel.
+
 ### Demo accounts
 
 **Live demo (fixtures):** any password works.
