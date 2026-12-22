@@ -13,6 +13,8 @@ import type {
   EmployeeSummary,
   FaultMode,
   FaultRule,
+  Hire,
+  HireManager,
   HumanTask,
   KillScope,
   KillSwitch,
@@ -135,10 +137,20 @@ function createHttpApi(baseUrl: string): RelayApi {
     definitions: () => request<Definition[]>("/definitions"),
     employees: () => request<EmployeeSummary[]>("/employees"),
     employee: (id) => request<EmployeeRecord>(`/employees/${encodeURIComponent(id)}`),
+    hires: () => request<Hire[]>("/hires"),
+    hireManagers: () => request<HireManager[]>("/hires/managers"),
+    createHire: (hire) => post<Hire>("/hires", hire),
+    startOnboarding: (ref) => post<{ run_id: string }>(`/hires/${encodeURIComponent(ref)}/onboarding`),
+    startExit: (resignation) =>
+      post<{ run_ids: string[] }>("/events", {
+        event: "employment.resignation.submitted",
+        subject_id: resignation.employee_code,
+        payload: resignation,
+      }),
     dataRequests: () => request<DataRequest[]>("/data-requests"),
     raiseDataRequest: (type, details) =>
       post<{ id: string; run_id: string | null }>("/data-requests", { type, details: details || null }),
-    chat: (text) => post<ChatReply>("/chat", { text }),
+    chat: (text, confidential) => post<ChatReply>("/chat", { text, confidential: confidential ?? false }),
     uploadDocuments: async (token, files, consents) => {
       // Multipart, so the browser sets the header. The signed link is the credential, not a session.
       const form = new FormData();

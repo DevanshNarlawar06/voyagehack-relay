@@ -53,11 +53,11 @@ Answer policy questions from retrieved text, with citations.
 - **When a model is used:** Only if a passage clears the similarity floor. Otherwise the question goes to HR with no model call. Without a model, the passage is quoted word for word.
 - **Retention:** Masked payloads are kept in model_payloads with the audit log. The mapping back to real values is in memory for the call only.
 
-### intake (v1)
+### intake (v2)
 
 Turn a chat message into an intent and slots.
 
 - **Fields it can send to a model:** The message text, as typed
 - **Masking:** Regex and checksum recognizers. **A name typed into a message is not masked** (see Known gap).
-- **When a model is used:** Only when the keyword table does not match. Three samples must agree. POSH, grievance and whistleblower messages match the table first, so they never reach a model.
+- **When a model is used:** Only when the keyword table does not match. Three samples must agree. The table checks POSH, grievance and whistleblower wording first, and those matches never reach a model. A sensitive message worded in a way the table misses can reach the model, masked.
 - **Retention:** Masked payloads are kept in model_payloads with the audit log. The mapping back to real values is in memory for the call only.

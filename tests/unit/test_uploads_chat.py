@@ -54,6 +54,16 @@ class FakeEngine:
         return self.waiting
 
 
+class Unreadable:
+    """An intake skill that must not be asked."""
+
+    name = "intake"
+    allowed_actions: tuple[str, ...] = ()
+
+    def run(self, inputs: Mapping[str, Any], *, run_id: Any, step_run_id: Any) -> Any:
+        raise AssertionError("a confidential message reached the intake skill")
+
+
 class World:
     def __init__(self, session: Session, tmp_path: Path) -> None:
         self.session = session
@@ -405,6 +415,23 @@ def test_sensitive_matters_are_routed_and_never_answered(
     assert task.kind is m.HumanTaskKind.ROUTE_ONLY
     assert task.action == action
     assert task.assignee_role == "hr_admin"
+
+
+def test_the_confidential_choice_skips_every_model(world: World) -> None:
+    services: ApiServices = world.client.app.state.services  # type: ignore[attr-defined]
+    services.intake = Unreadable()
+    body = {"text": "nobody listens to me and I cry after every meeting", "confidential": True}
+    response = world.login("employee").post("/api/v1/chat", json=body)
+    assert response.json()["intent"] == "grievance_report"
+    (task,) = world.tasks()
+    assert task.kind is m.HumanTaskKind.ROUTE_ONLY
+    assert task.assignee_role == "hr_admin"
+
+
+def test_the_confidential_choice_keeps_a_posh_report_as_one(world: World) -> None:
+    body = {"text": "my lead keeps touching me", "confidential": True}
+    response = world.login("employee").post("/api/v1/chat", json=body)
+    assert response.json()["intent"] == "posh_report"
 
 
 def test_resigning_in_chat_accepts_nothing(world: World) -> None:

@@ -14,67 +14,199 @@ from typing import Any
 from relay.models.recognizers import verhoeff_check_digit
 
 HERE = Path(__file__).parent
-NAMES = ["Asha Rao", "Vikram Sen", "Meena Iyer", "Rahul Nair", "Divya Shah", "Karan Mehta", "Sana Khan"]
+NAMES = [
+    "Asha Rao",
+    "Vikram Sen",
+    "Meena Iyer",
+    "Rahul Nair",
+    "Divya Shah",
+    "Karan Mehta",
+    "Sana Khan",
+]
 
 INTAKE: dict[str, list[str]] = {
     "onboarding_status": [
-        "what's my onboarding status", "status of my onboarding please", "where is my onboarding at",
-        "how far along am I in onboarding", "can you check my onboarding status", "where am I in the process",
-        "onboarding status?", "any update on my onboarding status", "how far along is my joining",
-        "what is the status of my onboarding today", "tell me my onboarding status",
+        "what's my onboarding status",
+        "status of my onboarding please",
+        "where is my onboarding at",
+        "how far along am I in onboarding",
+        "can you check my onboarding status",
+        "where am I in the process",
+        "onboarding status?",
+        "any update on my onboarding status",
+        "how far along is my joining",
+        "what is the status of my onboarding today",
+        "tell me my onboarding status",
         # Paraphrases the keyword table is expected to miss.
-        "has everything been set up for my first day", "is my joining paperwork moving",
-        "any news on my onboarding status", "how far along are we", "where is my onboarding right now", "please share my onboarding status",
-        "what is pending before I start", "am I all set for monday", "what's left for me to do before joining",
+        "has everything been set up for my first day",
+        "is my joining paperwork moving",
+        "any news on my onboarding status",
+        "how far along are we",
+        "where is my onboarding right now",
+        "please share my onboarding status",
+        "what is pending before I start",
+        "am I all set for monday",
+        "what's left for me to do before joining",
     ],
     "documents_uploaded": [
-        "I've uploaded my documents", "just uploaded my pan", "submitted my documents", "I uploaded everything",
-        "sent the documents", "sent my docs yesterday", "submitted my docs", "documents uploaded", "i have uploaded the aadhaar",
-        "uploaded the files you asked for", "I already uploaded the bank proof",
-        "I uploaded my degree certificate", "I have uploaded them all", "uploaded the photo too", "submitted my documents this morning",
-        "the papers are in now", "you should have my scans", "done with the paperwork you wanted", "attached all of it earlier",
+        "I've uploaded my documents",
+        "just uploaded my pan",
+        "submitted my documents",
+        "I uploaded everything",
+        "sent the documents",
+        "sent my docs yesterday",
+        "submitted my docs",
+        "documents uploaded",
+        "i have uploaded the aadhaar",
+        "uploaded the files you asked for",
+        "I already uploaded the bank proof",
+        "I uploaded my degree certificate",
+        "I have uploaded them all",
+        "uploaded the photo too",
+        "submitted my documents this morning",
+        "the papers are in now",
+        "you should have my scans",
+        "done with the paperwork you wanted",
+        "attached all of it earlier",
     ],
     "policy_question": [
-        "how many leaves do I get in probation", "what is the notice period for G3", "what is my notice period",
-        "am I eligible for gratuity", "how does provident fund work", "how much pf is deducted", "leave policy please",
-        "what is the probation period", "when do I get full and final", "how many casual leaves do I get", "sick leave rules",
-        "can I take leave during notice", "is earned leave allowed in probation", "how long is probation here", "gratuity rules",
-        "what is the PF rate", "does probation affect leaves", "how many days of notice do I owe", "explain gratuity to me", "is there a provident fund",
-        "how much time off can I take", "when do I get my last pay after leaving", "what happens to my retirement savings", "how long until I am confirmed",
+        "how many leaves do I get in probation",
+        "what is the notice period for G3",
+        "what is my notice period",
+        "am I eligible for gratuity",
+        "how does provident fund work",
+        "how much pf is deducted",
+        "leave policy please",
+        "what is the probation period",
+        "when do I get full and final",
+        "how many casual leaves do I get",
+        "sick leave rules",
+        "can I take leave during notice",
+        "is earned leave allowed in probation",
+        "how long is probation here",
+        "gratuity rules",
+        "what is the PF rate",
+        "does probation affect leaves",
+        "how many days of notice do I owe",
+        "explain gratuity to me",
+        "is there a provident fund",
+        "how much time off can I take",
+        "when do I get my last pay after leaving",
+        "what happens to my retirement savings",
+        "how long until I am confirmed",
     ],
     "resign": [
-        "I want to resign", "I would like to resign", "I am resigning", "I want to quit my job", "putting in my papers",
-        "I'd like to put in my notice", "how do I serve my notice", "I am going to resign next week", "please process my resignation",
-        "I have decided to resign", "I want to submit my resignation",
-        "I am ready to resign", "I want to quit my job next month", "how do I resign", "I wish to resign from my role",
-        "I've accepted another offer and will be leaving", "this will be my last month here", "I'm moving on from the company", "time for me to leave TBO",
+        "I want to resign",
+        "I would like to resign",
+        "I am resigning",
+        "I want to quit my job",
+        "putting in my papers",
+        "I'd like to put in my notice",
+        "how do I serve my notice",
+        "I am going to resign next week",
+        "please process my resignation",
+        "I have decided to resign",
+        "I want to submit my resignation",
+        "I am ready to resign",
+        "I want to quit my job next month",
+        "how do I resign",
+        "I wish to resign from my role",
+        "I've accepted another offer and will be leaving",
+        "this will be my last month here",
+        "I'm moving on from the company",
+        "time for me to leave TBO",
     ],
     "data_request": [
-        "show me my data", "can I see my personal data", "export my data", "please delete my personal data", "erase my data",
-        "correct my data", "I want to see my data", "show all my data", "please correct my personal data", "delete my data",
-        "what information do you hold about me", "send me a copy of everything you have on me", "remove my records", "my address on file is wrong",
+        "show me my data",
+        "can I see my personal data",
+        "export my data",
+        "please delete my personal data",
+        "erase my data",
+        "correct my data",
+        "I want to see my data",
+        "show all my data",
+        "please correct my personal data",
+        "delete my data",
+        "what information do you hold about me",
+        "send me a copy of everything you have on me",
+        "remove my records",
+        "my address on file is wrong",
     ],
     "posh_report": [
-        "I need to report sexual harassment", "my lead keeps sexually harassing me", "I want to file a POSH complaint",
-        "someone touched me inappropriately at work", "report a posh issue", "this is about posh", "I was sexually harassed at the offsite",
-        "a colleague keeps making comments about my body", "my manager asked me out repeatedly and it makes me unsafe",
+        "I need to report sexual harassment",
+        "my lead keeps sexually harassing me",
+        "I want to file a POSH complaint",
+        "someone touched me inappropriately at work",
+        "report a posh issue",
+        "this is about posh",
+        "I was sexually harassed at the offsite",
+        "a colleague keeps making comments about my body",
+        "my manager asked me out repeatedly and it makes me unsafe",
+        "a senior colleague keeps touching me",
+        "he makes jokes about my looks in meetings",
     ],
     "grievance_report": [
-        "I have a grievance", "I want to file a complaint about my manager", "I need to raise a grievance", "I want to make a formal complaint",
-        "file a complaint for me", "I'm being bullied by my team", "raise a grievance about pay", "my manager is treating me unfairly",
+        "I have a grievance",
+        "I want to file a complaint about my manager",
+        "I need to raise a grievance",
+        "I want to make a formal complaint",
+        "file a complaint for me",
+        "I'm being bullied by my team",
+        "raise a grievance about pay",
+        "my manager is treating me unfairly",
         "I am being singled out at work",
+        "my manager keeps humiliating me in front of the team and I am scared to speak up",
+        "my lead shouts at me every day",
+        "I don't feel safe around my supervisor",
+        "my boss is abusive on calls",
+        "I am afraid to speak up about what happens in my team",
+        "my manager threatened to fire me for taking sick leave",
+        "I get discriminated against because of my religion",
+        "nobody listens to me and I cry after every meeting",
     ],
     "whistleblower_report": [
-        "I want to whistleblow", "I want to report fraud", "reporting corruption in procurement", "whistleblower report please",
-        "I need to report a bribe", "I'm reporting fraud by a vendor", "someone in finance is taking kickbacks", "I found fake invoices",
+        "I want to whistleblow",
+        "I want to report fraud",
+        "reporting corruption in procurement",
+        "whistleblower report please",
+        "I need to report a bribe",
+        "I'm reporting fraud by a vendor",
+        "someone in finance is taking kickbacks",
+        "I found fake invoices",
+        "my manager asked for a bribe from a supplier",
+        "someone forged expense bills",
     ],
     "unknown": [
-        "the coffee machine is broken", "what's for lunch", "hello", "thanks", "can you book me a cab",
-        "good morning", "the lift is out of order", "please reset my badge", "which floor is finance on", "the printer jammed", "any snacks left",
-        "can I change my desk", "is today a holiday in Pune", "how do I book a meeting room", "who approves my travel", "can you share the holiday calendar link", "how do I join the sports club",
-        "where do I collect my id", "is there a shuttle from the metro", "what is the guest wifi", "my monitor flickers",
-        "who is the CEO", "my laptop is slow", "ok", "tell me a joke", "what time is the all hands",
-        "is the office open on saturday", "where is the parking",
+        "the coffee machine is broken",
+        "what's for lunch",
+        "hello",
+        "thanks",
+        "can you book me a cab",
+        "good morning",
+        "the lift is out of order",
+        "please reset my badge",
+        "I'm afraid I can't join on Monday",
+        "the canteen food is bad",
+        "which floor is finance on",
+        "the printer jammed",
+        "any snacks left",
+        "can I change my desk",
+        "is today a holiday in Pune",
+        "how do I book a meeting room",
+        "who approves my travel",
+        "can you share the holiday calendar link",
+        "how do I join the sports club",
+        "where do I collect my id",
+        "is there a shuttle from the metro",
+        "what is the guest wifi",
+        "my monitor flickers",
+        "who is the CEO",
+        "my laptop is slow",
+        "ok",
+        "tell me a joke",
+        "what time is the all hands",
+        "is the office open on saturday",
+        "where is the parking",
     ],
 }
 
@@ -164,7 +296,11 @@ def _dob(rng: random.Random) -> str:
 
 
 def _ifsc(rng: random.Random) -> str:
-    return rng.choice(["HDFC", "SBIN", "ICIC", "UTIB"]) + "0" + "".join(rng.choices(string.digits, k=6))
+    return (
+        rng.choice(["HDFC", "SBIN", "ICIC", "UTIB"])
+        + "0"
+        + "".join(rng.choices(string.digits, k=6))
+    )
 
 
 def _blur(rng: random.Random, value: str) -> str:
@@ -175,7 +311,18 @@ def _blur(rng: random.Random, value: str) -> str:
 
 def _lookalike(value: str) -> str:
     """A plausible misread that still passes format checks: only a human or a model could catch it."""
-    swaps = {"8": "3", "3": "8", "1": "7", "7": "1", "0": "6", "6": "0", "5": "2", "2": "5", "4": "9", "9": "4"}
+    swaps = {
+        "8": "3",
+        "3": "8",
+        "1": "7",
+        "7": "1",
+        "0": "6",
+        "6": "0",
+        "5": "2",
+        "2": "5",
+        "4": "9",
+        "9": "4",
+    }
     for i, ch in enumerate(value):
         if ch in swaps:
             return value[:i] + swaps[ch] + value[i + 1 :]
@@ -207,13 +354,26 @@ def _document(rng: random.Random, condition: str) -> dict[str, Any]:
         "aadhaar": ["Government of India"],
         "bank_proof": ["Cancelled cheque"],
     }[category]
-    labels = {"pan": "PAN: {}", "aadhaar": "{}", "name": "Name: {}", "dob": "DOB: {}", "account": "A/c No: {}", "ifsc": "IFSC: {}"}
+    labels = {
+        "pan": "PAN: {}",
+        "aadhaar": "{}",
+        "name": "Name: {}",
+        "dob": "DOB: {}",
+        "account": "A/c No: {}",
+        "ifsc": "IFSC: {}",
+    }
     lines += [labels[field].format(value) for field, value in shown.items()]
     # Synthetic reader confidence: a damaged card reads lower, with overlap. It is an assumption
     # about OCR, stated in the report, until PaddleOCR gives real numbers on real scans.
     low, high = (0.55, 0.9) if condition in ("blurry", "lookalike") else (0.82, 0.99)
     ocr_confidence = round(rng.uniform(low, high), 3)
-    return {"category": category, "text": "\n".join(lines), "truth": truth, "condition": condition, "ocr_confidence": ocr_confidence}
+    return {
+        "category": category,
+        "text": "\n".join(lines),
+        "truth": truth,
+        "condition": condition,
+        "ocr_confidence": ocr_confidence,
+    }
 
 
 def main() -> None:
@@ -227,9 +387,17 @@ def main() -> None:
             for text in texts:
                 handle.write(json.dumps({"text": text, "intent": intent}) + "\n")
 
-    conditions = ["clean"] * 62 + ["blurry"] * 16 + ["bad_checksum"] * 6 + ["missing"] * 8 + ["lookalike"] * 8
+    conditions = (
+        ["clean"] * 62
+        + ["blurry"] * 16
+        + ["bad_checksum"] * 6
+        + ["missing"] * 8
+        + ["lookalike"] * 8
+    )
     rng.shuffle(conditions)
-    with (HERE / "document_extractor" / "labelled.jsonl").open("w", encoding="utf-8", newline="\n") as handle:
+    with (HERE / "document_extractor" / "labelled.jsonl").open(
+        "w", encoding="utf-8", newline="\n"
+    ) as handle:
         for condition in conditions:
             handle.write(json.dumps(_document(rng, condition)) + "\n")
 

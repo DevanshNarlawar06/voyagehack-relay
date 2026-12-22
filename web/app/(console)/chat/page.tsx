@@ -20,6 +20,7 @@ const SUGGESTIONS = ["How many leaves do I get in probation?", "What's my onboar
 export default function ChatPage() {
   const [lines, setLines] = useState<Line[]>([]);
   const [text, setText] = useState("");
+  const [confidential, setConfidential] = useState(false);
   const nextId = useRef(0);
   const end = useRef<HTMLDivElement>(null);
   const add = (line: Omit<Line, "id">) => {
@@ -28,8 +29,11 @@ export default function ChatPage() {
     setLines((current) => [...current, { ...line, id }]);
   };
   const send = useMutation({
-    mutationFn: (message: string) => api.chat(message),
-    onSuccess: (reply) => add({ from: "relay", text: reply.reply, reply }),
+    mutationFn: (message: string) => api.chat(message, confidential),
+    onSuccess: (reply) => {
+      setConfidential(false);
+      add({ from: "relay", text: reply.reply, reply });
+    },
   });
 
   useEffect(() => {
@@ -95,7 +99,7 @@ export default function ChatPage() {
           )}
           <div ref={end} />
         </div>
-        <form onSubmit={submit} className="flex gap-2 border-t border-border p-3">
+        <form onSubmit={submit} className="flex flex-wrap gap-2 border-t border-border p-3">
           <label htmlFor="chat-text" className="sr-only">
             Your message
           </label>
@@ -111,6 +115,15 @@ export default function ChatPage() {
           <Button type="submit" variant="primary" disabled={!text.trim() || send.isPending}>
             Send
           </Button>
+          <label className="flex w-full items-center gap-2 text-sm text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={confidential}
+              onChange={(event) => setConfidential(event.target.checked)}
+              className="size-4 accent-accent"
+            />
+            Keep this confidential: send it to a named person in HR, without AI reading it
+          </label>
         </form>
       </Card>
     </>

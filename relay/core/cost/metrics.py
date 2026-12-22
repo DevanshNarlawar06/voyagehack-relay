@@ -63,6 +63,7 @@ class MetricsSummary(WorkflowMetrics):
 
     runs_by_status: dict[str, int]
     by_workflow: dict[str, WorkflowMetrics]
+    monthly_fixed_inr: Decimal
     monthly_projection_inr: Decimal | None
     projection_note: str
 
@@ -238,6 +239,7 @@ def compute_metrics(
         **overall.model_dump(),
         runs_by_status={status.value: count for status, count in statuses},
         by_workflow=by_workflow,
+        monthly_fixed_inr=round_inr(Decimal(str(infra.monthly_fixed_inr))),
         monthly_projection_inr=monthly_projection(by_workflow, infra, volumes),
         projection_note=(
             "Projection, not a measurement: measured variable cost per run x "

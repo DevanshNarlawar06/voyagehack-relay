@@ -11,6 +11,7 @@ import {
   ScrollText,
   ShieldCheck,
   SlidersHorizontal,
+  UserPlus,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -43,6 +44,7 @@ const NAV_GROUPS = [
   {
     label: "People",
     items: [
+      { href: "/hires", label: "New hires", icon: UserPlus },
       { href: "/employees", label: "Employees", icon: Users },
       { href: "/data-requests", label: "Data requests", icon: FileLock },
       { href: "/chat", label: "Ask Relay", icon: MessageCircle },
