@@ -460,7 +460,7 @@ def test_statutory_answers_quote_the_current_law() -> None:
     chunks = {c.id: c for c in chunks_from_labour_rules(pack)}
     assert "₹25,000" in chunks["pf.contribution"].text
     gratuity = chunks["gratuity.eligibility"]
-    assert "more than 6 months counts as a full year" in gratuity.text
+    assert "over 6 months counts as a year" in gratuity.text
     assert "within 30 days" in gratuity.text
     assert "death or disablement" in gratuity.text
     assert "to be confirmed" in gratuity.source
