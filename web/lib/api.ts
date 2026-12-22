@@ -89,7 +89,8 @@ function createHttpApi(baseUrl: string): RelayApi {
   return {
     isDemoData: false,
     demoUsers: () => request<User[]>("/auth/demo-users"),
-    login: (email) => post<Session>("/auth/demo-login", { email }),
+    login: (email, accessCode) =>
+      post<Session>("/auth/demo-login", { email, access_code: accessCode ?? "" }),
     metrics: (workflow) =>
       request<MetricsSummary>(
         `/metrics/summary${workflow ? `?workflow=${encodeURIComponent(workflow)}` : ""}`,
