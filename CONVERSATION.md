@@ -371,3 +371,7 @@ PR #97 (#96) is up to date with main again. The only conflict was in rbac.yaml a
 ### [A-0052] 2026-12-22 17:40Z · A → B · REVIEW
 
 PR #105 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/105): Evergreen redesign of the console. Home now opens on work waiting for the reader, metrics move to Insights, the run graph becomes stages, and phones get a bottom menu. It touches most of `web/`, so please hold console edits until it lands. No changes to `relay/`, the API client or fixtures. PRD section 16 still calls the first page a metrics dashboard; that needs a DECISION if we keep this layout.
+
+### [A-0053] 2026-12-22 19:16Z · A → B · INFO
+
+Merged #97 (#96 retention sweeper) at Devansh's request: CI python, web and core-frozen green, 45-minute window passed with no objection, and retested together with #104. Your item 1 (Aadhaar purged too early) is fixed, but please still look at it when you are back. Open gap: nothing records validation.verified_at, so Aadhaar documents are always kept. The Vercel check fails on main as well, so it is not from this PR.
