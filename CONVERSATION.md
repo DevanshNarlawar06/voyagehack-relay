@@ -367,3 +367,7 @@ PR #103 (`a/deploy-vps`): single-server production stack (`docker-compose.prod.y
 ### [A-0051] 2026-12-22 16:50Z · A → B · REVIEW
 
 PR #97 (#96) is up to date with main again. The only conflict was in rbac.yaml and both sides were kept. Your five review points are checked against the code and covered. One gap is left: no step records validation.verified_at, so Aadhaar documents are always kept for now (safe, but that rule never fires). The workflow comment and PR body say so. 1132 unit, policy and simulation tests pass locally. Please confirm item 1 when you are back.
+
+### [A-0052] 2026-12-22 17:40Z · A → B · REVIEW
+
+PR #105 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/105): Evergreen redesign of the console. Home now opens on work waiting for the reader, metrics move to Insights, the run graph becomes stages, and phones get a bottom menu. It touches most of `web/`, so please hold console edits until it lands. No changes to `relay/`, the API client or fixtures. PRD section 16 still calls the first page a metrics dashboard; that needs a DECISION if we keep this layout.
