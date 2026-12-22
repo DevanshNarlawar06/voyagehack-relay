@@ -167,7 +167,7 @@ def chunks_from_labour_rules(pack: Mapping[str, Any]) -> list[Chunk]:
         "fnf.timeline",
         "Full and final settlement",
         f"Full and final settlement of wages due is paid within {settlement['settle_within_working_days']} "
-        "working days of your last working day, after finance sign-off.",
+        "working days of your last working day, after finance sign-off. Gratuity has its own deadline.",
         settlement["source"],
     )
     pf = tables["provident_fund"]
@@ -183,7 +183,12 @@ def chunks_from_labour_rules(pack: Mapping[str, Any]) -> list[Chunk]:
         "gratuity.eligibility",
         "Gratuity",
         f"Gratuity is payable after {gratuity['min_continuous_service_years']} years of continuous service. "
-        f"Amount: last drawn basic and DA x 15 / 26 x completed years, capped at ₹{gratuity['ceiling_inr']:,}.",
+        f"This minimum does not apply on {' or '.join(gratuity['min_service_waived_on'])}, and is "
+        f"{gratuity['fixed_term_min_service_years']} year for fixed-term staff. "
+        "Amount: last drawn basic and DA x 15 / 26 x years of service, capped at "
+        f"₹{gratuity['ceiling_inr']:,}. A final part-year of more than "
+        f"{gratuity['part_year_rounds_up_after_months']} months counts as a full year. "
+        f"It is paid within {gratuity['pay_within_days']} days of becoming payable.",
         gratuity["source"],
     )
     return chunks

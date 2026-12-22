@@ -14,7 +14,14 @@ from relay.core.engine.sealed import is_sealed, seal_value, unseal
 from relay.core.policy import ActionRequest, Actor, PolicyService
 from relay.core.policy.evaluate import evaluate
 from relay.rules.it import select_laptop
-from relay.rules.labour import add_months, compute_onboarding_terms, gratuity_inr, next_working_day
+from relay.rules.labour import (
+    add_months,
+    completed_years,
+    compute_onboarding_terms,
+    gratuity_inr,
+    gratuity_service_years,
+    next_working_day,
+)
 
 POLICIES = Path(__file__).resolve().parents[2] / "definitions" / "policies"
 TABLES = yaml.safe_load((POLICIES / "labour_rules.yaml").read_text(encoding="utf-8"))["tables"]
@@ -72,6 +79,30 @@ def test_gratuity_needs_five_years_and_respects_the_ceiling() -> None:
     assert five["eligible"] and five["amount_inr"] == 52000 * 15 * 5 // 26
     assert gratuity_inr(10_000_000, 30, TABLES)["amount_inr"] == TABLES["gratuity"]["ceiling_inr"]
     assert five["paid_only_after"] == "payroll.fnf.signoff"
+
+
+@pytest.mark.parametrize(
+    ("joining", "last", "completed", "counted"),
+    [
+        (date(2021, 1, 1), date(2026, 6, 30), 5, 5),  # six months to the day: not more than six
+        (date(2021, 1, 1), date(2026, 7, 1), 5, 6),  # one day over six months
+        (date(2021, 1, 1), date(2026, 11, 30), 5, 6),
+        (date(2020, 8, 31), date(2026, 2, 27), 5, 5),  # half-year mark falls on 28 Feb
+        (date(2020, 8, 31), date(2026, 2, 28), 5, 6),
+        (date(2026, 1, 1), date(2026, 1, 1), 0, 0),
+    ],
+)
+def test_a_final_part_year_over_six_months_counts_as_a_year(
+    joining: date, last: date, completed: int, counted: int
+) -> None:
+    assert completed_years(joining, last) == completed
+    assert gratuity_service_years(joining, last, TABLES) == counted
+
+
+def test_rounding_raises_the_amount_but_never_the_eligibility() -> None:
+    assert gratuity_inr(50000, 5, TABLES, 6)["amount_inr"] == 173_076
+    almost = gratuity_inr(50000, 4, TABLES, 5)  # 4 years 8 months
+    assert not almost["eligible"] and almost["amount_inr"] == 0
 
 
 def test_laptop_spec_by_grade_with_a_default() -> None:

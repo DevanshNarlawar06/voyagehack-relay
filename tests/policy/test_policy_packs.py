@@ -53,7 +53,7 @@ def test_suite_exercises_every_evaluation_step() -> None:
 
 
 def test_composite_version_names_every_pack() -> None:
-    assert POLICIES.version == ("approvals@1,labour_rules@1,rbac@1,reserved@1,retention@1")
+    assert POLICIES.version == ("approvals@1,labour_rules@2,rbac@1,reserved@1,retention@1")
 
 
 def test_reserved_pack_cannot_redefine_baseline() -> None:

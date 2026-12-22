@@ -64,19 +64,47 @@ def compute_onboarding_terms(
     }
 
 
+def completed_years(joining: date, last: date) -> int:
+    """Whole years of continuous service from joining to the last working day."""
+    years = last.year - joining.year
+    if (last.month, last.day) < (joining.month, joining.day):
+        years -= 1
+    return max(0, years)
+
+
+def gratuity_service_years(joining: date, last: date, tables: Mapping[str, Any]) -> int:
+    """Years that count towards the gratuity amount: a long enough final part-year is a full year.
+
+    The last working day is itself a day of service, so working on the six-month mark is already
+    more than six months. This never decides eligibility, which needs completed years.
+    """
+    years = completed_years(joining, last)
+    months = int(tables["gratuity"]["part_year_rounds_up_after_months"])
+    return years + 1 if last >= add_months(joining, years * 12 + months) else years
+
+
 def gratuity_inr(
-    last_drawn_basic_da_inr: int, completed_years: int, tables: Mapping[str, Any]
+    last_drawn_basic_da_inr: int,
+    completed_years: int,
+    tables: Mapping[str, Any],
+    service_years: int | None = None,
 ) -> dict[str, Any]:
-    """Gratuity as an F&F input (Payment of Gratuity Act s.4). Never paid without F&F sign-off."""
+    """Gratuity as an F&F input (Code on Social Security s.53). Never paid without F&F sign-off.
+
+    `completed_years` decides eligibility; `service_years` (rounded, defaults to the completed
+    years) decides the amount.
+    """
+    counted = completed_years if service_years is None else service_years
     rule = tables["gratuity"]
     eligible = completed_years >= int(rule["min_continuous_service_years"])
     amount = (
-        min(last_drawn_basic_da_inr * 15 * completed_years // 26, int(rule["ceiling_inr"]))
+        min(last_drawn_basic_da_inr * 15 * counted // 26, int(rule["ceiling_inr"]))
         if eligible
         else 0
     )
     return {
         "eligible": eligible,
+        "service_years_counted": counted,
         "amount_inr": amount,
         "paid_only_after": rule["paid_only_after"],
         "sources": [rule["source"]],

@@ -29,7 +29,12 @@ from relay.skills.document_extractor import (
 from relay.skills.exception_analyst import ExceptionAnalystSkill, template_packet
 from relay.skills.helpdesk import ROUTE_TO_HR, HelpdeskSkill
 from relay.skills.intake import UNKNOWN, IntakeSkill, match_keyword
-from relay.skills.retrieval import Chunk, LexicalRetriever, default_retriever
+from relay.skills.retrieval import (
+    Chunk,
+    LexicalRetriever,
+    chunks_from_labour_rules,
+    default_retriever,
+)
 
 NAMES = ["intake", "document_extractor", "exception_analyst", "comms_drafter", "helpdesk"]
 AADHAAR = "23456789012" + verhoeff_check_digit("23456789012")
@@ -120,7 +125,7 @@ def test_build_skills_gives_the_engine_all_five() -> None:
 def test_prompts_hold_no_rule_values(name: str) -> None:
     """PRD 6.8: statutory numbers come from rules, never from prompts."""
     prompt = load_prompt(load_manifest(name))
-    for value in ("15000", "150000", "12%", "18 days", "2000000", "6 months"):
+    for value in ("15000", "25000", "150000", "12%", "18 days", "2000000", "6 months"):
         assert value not in prompt
 
 
@@ -446,6 +451,19 @@ def test_answers_follow_the_rules_file(tmp_path: Path) -> None:
     path.write_text(yaml.safe_dump(source), encoding="utf-8")
     hit = default_retriever(path).search("when is gratuity payable")[0]
     assert "after 7 years" in hit.chunk.text
+
+
+def test_statutory_answers_quote_the_current_law() -> None:
+    pack = yaml.safe_load(
+        Path("definitions/policies/labour_rules.yaml").read_text(encoding="utf-8")
+    )
+    chunks = {c.id: c for c in chunks_from_labour_rules(pack)}
+    assert "₹25,000" in chunks["pf.contribution"].text
+    gratuity = chunks["gratuity.eligibility"]
+    assert "more than 6 months counts as a full year" in gratuity.text
+    assert "within 30 days" in gratuity.text
+    assert "death or disablement" in gratuity.text
+    assert "to be confirmed" in gratuity.source
 
 
 def test_empty_and_stopword_queries_find_nothing() -> None:

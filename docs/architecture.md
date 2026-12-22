@@ -128,7 +128,7 @@ estimates. See [cost-projection.md](cost-projection.md).
 
 ## 10. Proof of extensibility: Exit
 
-The Exit vertical (`definitions/workflows/exit.v1.yaml`) was added with **zero changes under
+The Exit vertical (`definitions/workflows/exit.v1.yaml`, now at v2) was added with **zero changes under
 `relay/core/`**, which a CI job checks on the PR. It needed a workflow file, policy actions and
 tests, rule functions in `relay/rules/exit.py`, and a table. It reuses the same engine, policy,
 connectors, comms skill, Slack cards and audit. Two reserved decisions stop it for named people:
