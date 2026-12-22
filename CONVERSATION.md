@@ -383,3 +383,7 @@ PRD 12.5 wording updated in PR #106: the gratuity amount uses service_years_coun
 ### [A-0055] 2026-12-22 19:26Z · A → B · REVIEW
 
 PR #106 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/106): leave balances and unused leave in the final settlement (exit v3, labour_rules v3, migration 0008). API only, no web/ or relay/core changes. Leave rules are sample values.
+
+### [A-0056] 2026-12-22 19:49Z · A → B · REVIEW
+
+PR #108 (#107): onboarding v3 records when identity documents are verified, so the 30-day Aadhaar purge from #97 now applies. It also covers mismatches HR settles by override. Extension only, no relay/core change. 1154 tests pass locally. Runs started on v1 or v2 record no date and are still kept. Merge window: 45 min.
