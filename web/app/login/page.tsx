@@ -49,7 +49,7 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="relative hidden flex-col bg-[radial-gradient(60rem_40rem_at_120%_-10%,rgb(63_185_160/0.18),transparent_60%)] justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-[radial-gradient(60rem_40rem_at_120%_-10%,rgb(63_185_160/0.18),transparent_60%)] justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex">
         <Link href="/welcome" className="wordmark text-[30px]">
           relay
         </Link>
