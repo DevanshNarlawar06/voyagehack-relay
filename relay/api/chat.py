@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from relay.core.engine.ports import SkillPort
 from relay.db import models as m
 from relay.models.pii_gateway import PiiGateway, PiiVault
+from relay.skills.intake import match_keyword
 
 if TYPE_CHECKING:
     from relay.api.deps import EngineGateway
@@ -118,11 +119,13 @@ def handle_message(
     engine: EngineGateway | None = None,
     policy: PolicyService | None = None,
     now: datetime | None = None,
+    confidential: bool = False,
 ) -> ChatReply:
     """Answer one message, keeping only masked copies (PRD 10.2).
 
     Slack and web chat share this path; `channel` says which. With an engine and the policy
     service, "I want to resign" starts the exit workflow for the signed-in employee (PRD 5.2).
+    With `confidential`, the person has chosen the private route: no model reads the message.
     """
     masked = gateway.mask(text, PiiVault()).text
     conversation = session.scalar(
@@ -136,7 +139,11 @@ def handle_message(
         session.add(conversation)
         session.flush()
 
-    intent = str(intake.run({"text": text}, run_id=None, step_run_id=None).output["intent"])
+    if confidential:
+        matched = match_keyword(text)
+        intent = matched if matched in _ROUTE_ONLY else "grievance_report"
+    else:
+        intent = str(intake.run({"text": text}, run_id=None, step_run_id=None).output["intent"])
     started = (
         intent == "resign"
         and engine is not None

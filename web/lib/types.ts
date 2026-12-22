@@ -338,7 +338,7 @@ export interface RelayApi {
   employee(id: string): Promise<EmployeeRecord>;
   dataRequests(): Promise<DataRequest[]>;
   raiseDataRequest(type: DataRequestType, details?: string): Promise<{ id: string; run_id: string | null }>;
-  chat(text: string): Promise<ChatReply>;
+  chat(text: string, confidential?: boolean): Promise<ChatReply>;
   uploadDocuments(
     token: string,
     files: { category: string; file: File }[],

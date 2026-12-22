@@ -52,6 +52,7 @@ class ChatIn(BaseModel):
     """One message."""
 
     text: str = Field(min_length=1, max_length=2000)
+    confidential: bool = False  # the person chose the private route
 
 
 class ChatOut(BaseModel):
@@ -247,6 +248,7 @@ def post_chat(body: ChatIn, auth: Auth, session: Db, services: Services) -> Chat
         engine=services.engine,
         policy=services.policy,
         now=services.clock(),
+        confidential=body.confidential,
     )
     session.commit()
     return ChatOut(

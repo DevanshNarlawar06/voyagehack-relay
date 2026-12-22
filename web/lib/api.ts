@@ -137,7 +137,7 @@ function createHttpApi(baseUrl: string): RelayApi {
     dataRequests: () => request<DataRequest[]>("/data-requests"),
     raiseDataRequest: (type, details) =>
       post<{ id: string; run_id: string | null }>("/data-requests", { type, details: details || null }),
-    chat: (text) => post<ChatReply>("/chat", { text }),
+    chat: (text, confidential) => post<ChatReply>("/chat", { text, confidential: confidential ?? false }),
     uploadDocuments: async (token, files, consents) => {
       // Multipart, so the browser sets the header. The signed link is the credential, not a session.
       const form = new FormData();

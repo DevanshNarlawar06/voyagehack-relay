@@ -679,7 +679,15 @@ export function createFixtureApi(): RelayApi {
       const event = events.find((e) => e.id === id);
       return event ? wait(event) : Promise.reject(new Error("Event not found."));
     },
-    chat: (text) => {
+    chat: (text, confidential) => {
+      if (confidential) {
+        return wait({
+          intent: "grievance_report",
+          reply: "I've passed this to a named person in HR, in confidence. I can't advise on it or decide anything about it, but they will contact you.",
+          citations: [],
+          routed_to_hr: true,
+        });
+      }
       if (/probation/i.test(text)) {
         return wait({
           intent: "policy_question",
