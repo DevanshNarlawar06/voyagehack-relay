@@ -123,7 +123,10 @@ def in_process_api(
     from relay.api.deps import get_session
 
     services = ApiServices(
-        policy=PolicyService(audit=policy_audit_hook), config=get_config(), engine=engine
+        policy=PolicyService(audit=policy_audit_hook),
+        config=get_config(),
+        engine=engine,
+        clock=engine.deps.clock,
     )
     if storage_dir is not None:
         services.storage_dir = storage_dir
