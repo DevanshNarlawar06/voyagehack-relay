@@ -12,8 +12,8 @@ Raw documents and images never leave our infrastructure: OCR is local. Every out
 
 | Tier | Model | Hosting region |
 |---|---|---|
-| tier1 | `gemini/gemini-3.1-flash-lite` | google |
-| tier2 | `gemini/gemini-3.5-flash` | google |
+| tier1 | `mock/deterministic` | local |
+| tier2 | `mock/deterministic` | local |
 
 ## Skills
 
