@@ -469,6 +469,16 @@ def test_helpdesk_still_answers_from_version_1_of_the_rules() -> None:
     assert "part-year" not in text and "Paid within" not in text
 
 
+def test_unused_leave_questions_find_the_leave_rule_only_when_there_is_one() -> None:
+    pack = yaml.safe_load(
+        Path("definitions/policies/labour_rules.yaml").read_text(encoding="utf-8")
+    )
+    text = {c.id: c.text for c in chunks_from_labour_rules(pack)}["leave.unused"]
+    assert "30 days of earned leave" in text and "final settlement" in text
+    del pack["tables"]["leave"]["balances"]  # labour_rules v2
+    assert "leave.unused" not in {c.id for c in chunks_from_labour_rules(pack)}
+
+
 def test_statutory_answers_quote_the_current_law() -> None:
     pack = yaml.safe_load(
         Path("definitions/policies/labour_rules.yaml").read_text(encoding="utf-8")

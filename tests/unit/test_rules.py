@@ -145,7 +145,9 @@ def test_fnf_inputs_work_on_both_versions_of_the_rules(
     ctc: dict[str, int] | None,
 ) -> None:
     gratuity = {k: v for k, v in TABLES["gratuity"].items() if k in keys}
-    leaver = SimpleNamespace(joining_date=date(2021, 1, 1), ctc_approved=ctc)
+    leaver = SimpleNamespace(
+        id=None, person_id=None, joining_date=date(2021, 1, 1), ctc_approved=ctc
+    )
     rules = ExitRules(MagicMock(), lambda: {**TABLES, "gratuity": gratuity})
     monkeypatch.setattr(rules, "_employee", lambda _session, _id: (leaver, None))
     out = rules.compute_fnf_inputs("any", "2026-11-30", 0)["gratuity"]

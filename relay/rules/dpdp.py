@@ -108,6 +108,15 @@ class DpdpRules:
                 if employee
                 else []
             )
+            leave = (
+                s.scalars(
+                    select(m.LeaveEntry)
+                    .where(m.LeaveEntry.employee_id == employee.id)
+                    .order_by(m.LeaveEntry.start_date)
+                ).all()
+                if employee
+                else []
+            )
             package: dict[str, Any] = {
                 "person": {"full_name": person.full_name, "email": person.email},
                 "identifiers_held": [f for f in _SENSITIVE if getattr(person, f, None)],
@@ -138,11 +147,23 @@ class DpdpRules:
                     for d in documents
                 ],
                 "lifecycle": [{"event": e.event_type, "at": _iso(e.created_at)} for e in lifecycle],
+                "leave": [
+                    {
+                        "record": e.entry.value,
+                        "type": e.leave_type.value,
+                        "days": float(e.days),
+                        "from": e.start_date.isoformat(),
+                        "to": e.end_date.isoformat(),
+                        "cancelled": e.cancelled_at is not None,
+                    }
+                    for e in leave
+                ],
             }
         summary = {
             "consents": len(package["consents"]),
             "documents": len(package["documents"]),
             "lifecycle_events": len(package["lifecycle"]),
+            "leave_records": len(package["leave"]),
         }
         return {"package": seal_value(package), "summary": summary}
 

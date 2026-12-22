@@ -21,6 +21,7 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     Enum,
@@ -86,6 +87,17 @@ class EmployeeState(enum.StrEnum):
     ACTIVE = "active"
     NOTICE = "notice"
     EXITED = "exited"
+
+
+class LeaveType(enum.StrEnum):
+    EARNED = "earned"
+    CASUAL = "casual"
+    SICK = "sick"
+
+
+class LeaveEntryKind(enum.StrEnum):
+    OPENING = "opening"  # the balance on a date, before Relay tracked this person's leave
+    TAKEN = "taken"
 
 
 class DocumentCategory(enum.StrEnum):
@@ -240,6 +252,29 @@ class Employee(Timestamped, Base):
     probation_end: Mapped[date | None] = mapped_column(Date)
     ctc_approved: Mapped[Any] = mapped_column(EncryptedJSON, nullable=True)
     last_working_day: Mapped[date | None] = mapped_column(Date)
+
+
+class LeaveEntry(Timestamped, Base):
+    """An opening leave balance, or leave taken. The balance itself is never stored.
+
+    No reason is kept: why someone was away, above all when sick, is not needed for a balance.
+    """
+
+    __tablename__ = "leave_entries"
+    __table_args__ = (
+        CheckConstraint("days >= 0", name="ck_leave_entries_days"),
+        CheckConstraint("end_date >= start_date", name="ck_leave_entries_dates"),
+    )
+
+    employee_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("employees.id"), index=True)
+    entry: Mapped[LeaveEntryKind] = mapped_column(_enum(LeaveEntryKind, "leave_entry_kind"))
+    leave_type: Mapped[LeaveType] = mapped_column(_enum(LeaveType, "leave_type"))
+    days: Mapped[Decimal] = mapped_column(Numeric(5, 1))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    recorded_by: Mapped[str] = mapped_column(String(200))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_by: Mapped[str | None] = mapped_column(String(200))
 
 
 class Candidate(Timestamped, Base):

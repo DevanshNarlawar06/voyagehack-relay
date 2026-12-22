@@ -28,6 +28,13 @@ from relay.rules.labour import (
     gratuity_service_years,
     next_working_day,
 )
+from relay.rules.leave import (
+    LeaveRecord,
+    leave_pay_inr,
+    leave_to_pay,
+    read_record,
+    tracks_balances,
+)
 
 TABLE = REPO_ROOT / "definitions" / "tables" / "exit.yaml"
 
@@ -83,6 +90,34 @@ def decide_last_day(
         "notice_end": notice_end.isoformat(),
         "notice_shortfall_days": max(0, (notice_end - last).days),
         "basis": basis,
+    }
+
+
+def unused_leave(
+    record: LeaveRecord, last_day: date, monthly_basic_da_inr: int | None, tables: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Unused leave as an F&F input. The amount is sealed; an unknown balance is said to be so."""
+    days = leave_to_pay(record, last_day, tables)
+    if days is None:
+        tracked = tracks_balances(tables)
+        return {
+            "to_pay": "Not known: no leave balance is recorded, so HR must confirm it"
+            if tracked
+            else "Not worked out: the active labour rules do not cover leave balances",
+            "days": None,
+            "amount_inr": None,
+            "sources": [tables["leave"]["balances"]["source"]] if tracked else [],
+        }
+    amount = (
+        None
+        if monthly_basic_da_inr is None
+        else seal_value(leave_pay_inr(monthly_basic_da_inr, days, tables))
+    )
+    return {
+        "to_pay": f"{float(days):g} days",
+        "days": float(days),
+        "amount_inr": amount,
+        "sources": [tables["leave"]["balances"]["source"]],
     }
 
 
@@ -182,7 +217,7 @@ class ExitRules:
     def compute_fnf_inputs(
         self, employee_id: str, last_working_day: str, notice_shortfall_days: int
     ) -> dict[str, Any]:
-        """F&F inputs only: service, gratuity and notice shortfall. Nothing is paid here.
+        """F&F inputs only: service, gratuity, unused leave and notice shortfall. Pays nothing.
 
         Amounts are sealed, since they derive from compensation. Payment waits for the reserved
         `payroll.fnf.signoff` by finance.
@@ -191,6 +226,7 @@ class ExitRules:
         with self.sessions() as s:
             emp, _ = self._employee(s, employee_id)
             joining, ctc = emp.joining_date, emp.ctc_approved
+            leave_record = read_record(s, emp)
         if joining is None:
             raise PermanentError(f"employee {employee_id} has no joining date")
         last = date.fromisoformat(last_working_day)
@@ -200,7 +236,12 @@ class ExitRules:
         annual = (
             int(ctc["annual_inr"]) if isinstance(ctc, Mapping) and "annual_inr" in ctc else None
         )
-        if annual is None:
+        basic = (
+            None
+            if annual is None
+            else int(annual * float(exit_table["basic_da_share_of_ctc"]) / 12)
+        )
+        if basic is None:
             gratuity: dict[str, Any] = {
                 "eligible": years >= int(rule["min_continuous_service_years"]),
                 "service_years_counted": counted,
@@ -210,19 +251,20 @@ class ExitRules:
                 "sources": [rule["source"]],
             }
         else:
-            basic = int(annual * float(exit_table["basic_da_share_of_ctc"]) / 12)
             gratuity = gratuity_inr(basic, years, tables, counted)
             gratuity["amount_inr"] = seal_value(gratuity["amount_inr"])
         # labour_rules v1 has no separate gratuity deadline, so there is no date to show.
         days = rule.get("pay_within_days")
         due = gratuity["eligible"] and days is not None
         gratuity["pay_by"] = (last + timedelta(days=int(days))).isoformat() if due else None
+        leave = unused_leave(leave_record, last, basic, tables)
         return {
             "completed_years": years,
             "gratuity": gratuity,
+            "unused_leave": leave,
             "notice_shortfall_days": int(notice_shortfall_days),
             "paid_only_after": "payroll.fnf.signoff",
-            "sources": [*gratuity["sources"], exit_table["source"]],
+            "sources": [*gratuity["sources"], *leave["sources"], exit_table["source"]],
         }
 
     def issue_relieving_letter(

@@ -178,6 +178,21 @@ def chunks_from_labour_rules(pack: Mapping[str, Any]) -> list[Chunk]:
         f"During probation you {usable} use earned leave. Casual and sick leave can be used.",
         leave["source"],
     )
+    if "balances" in leave:  # labour_rules before v3 says nothing about unused leave
+        unused = leave["balances"]
+        carried = " and ".join(
+            f"{days} days of {kind} leave"
+            for kind, days in unused["carry_forward_max_days"].items()
+            if days
+        )
+        # Kept short: extra words here pull in questions about other leave rules.
+        add(
+            "leave.unused",
+            "Unused leave carry forward and encashment",
+            f"Up to {carried} can be carried forward. The final settlement on exit pays for unused "
+            f"{' and '.join(unused['paid_out_on_exit'])} leave.",
+            unused["source"],
+        )
     add(
         "leave.notice",
         "Leave during notice",

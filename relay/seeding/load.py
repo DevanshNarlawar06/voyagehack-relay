@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from relay.core.audit.writer import AuditEntry, append_event
 from relay.db import models as m
-from relay.seeding.generate import Dataset
+from relay.seeding.generate import TODAY, Dataset
 
 OFFER_APPROVER_EMAIL = "offer.approver@relay.test"
 
@@ -46,6 +46,28 @@ def _person(s: Session, data: dict[str, object]) -> m.Person:
         s.add(person)
         s.flush()
     return person
+
+
+def _opening_leave(s: Session, ds: Dataset, employees: dict[str, m.Employee]) -> None:
+    """Give each existing employee the opening leave balance in the dataset, once."""
+    have = set(s.scalars(select(m.LeaveEntry.employee_id)))
+    for row in ds.leave_balances:
+        employee = employees[row["employee_code"]]
+        if employee.id in have:
+            continue
+        for kind in m.LeaveType:
+            s.add(
+                m.LeaveEntry(
+                    employee_id=employee.id,
+                    entry=m.LeaveEntryKind.OPENING,
+                    leave_type=kind,
+                    days=row[kind.value],
+                    start_date=TODAY,
+                    end_date=TODAY,
+                    recorded_by="seed",
+                )
+            )
+    s.flush()
 
 
 def load(s: Session, ds: Dataset) -> LoadReport:
@@ -83,6 +105,8 @@ def load(s: Session, ds: Dataset) -> LoadReport:
     for u in ds.users:
         if u.get("employee_code"):
             users[u["email"]].person_id = employees[u["employee_code"]].person_id
+
+    _opening_leave(s, ds, employees)
 
     approver = users[OFFER_APPROVER_EMAIL]
     approved = 0
