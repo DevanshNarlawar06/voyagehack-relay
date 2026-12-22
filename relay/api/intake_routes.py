@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -53,6 +52,7 @@ class ChatIn(BaseModel):
     """One message."""
 
     text: str = Field(min_length=1, max_length=2000)
+    confidential: bool = False  # the person chose the private route
 
 
 class ChatOut(BaseModel):
@@ -65,7 +65,7 @@ class ChatOut(BaseModel):
 
 
 @router.post("/documents/links", status_code=status.HTTP_201_CREATED, tags=["documents"])
-def create_link(body: LinkIn, auth: Auth, session: Db) -> LinkOut:
+def create_link(body: LinkIn, auth: Auth, session: Db, services: Services) -> LinkOut:
     """Issue a one-time upload link for a joiner."""
     auth.require("documents.request")
     if (
@@ -73,7 +73,7 @@ def create_link(body: LinkIn, auth: Auth, session: Db) -> LinkOut:
         or session.get(m.WorkflowRun, body.run_id) is None
     ):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That person or run was not found.")
-    token = uploads.issue_link(session, body.person_id, body.run_id, datetime.now(UTC))
+    token = uploads.issue_link(session, body.person_id, body.run_id, services.clock())
     session.commit()
     return LinkOut(token=token)
 
@@ -112,7 +112,7 @@ def upload_documents(
     The signed link is the credential: there is no account. A failure before the engine answers
     leaves the link usable, so the joiner can try again.
     """
-    now = datetime.now(UTC)
+    now = services.clock()
     engine = services.engine
     if engine is None:
         raise HTTPException(
@@ -201,7 +201,7 @@ def acknowledge_policies(body: AcknowledgeIn, session: Db, services: Services) -
     if engine is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Not available right now.")
     try:
-        link = uploads.claim_link(session, body.token, datetime.now(UTC), allow_used=True)
+        link = uploads.claim_link(session, body.token, services.clock(), allow_used=True)
     except uploads.InvalidLink as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from None
     decision, _ = services.policy.authorize(
@@ -247,6 +247,8 @@ def post_chat(body: ChatIn, auth: Auth, session: Db, services: Services) -> Chat
         PiiGateway(),
         engine=services.engine,
         policy=services.policy,
+        now=services.clock(),
+        confidential=body.confidential,
     )
     session.commit()
     return ChatOut(

@@ -9,6 +9,7 @@ import type {
   EmployeeRecord,
   EmployeeSummary,
   FaultRule,
+  Hire,
   HumanTask,
   KillSwitch,
   MetricsSummary,
@@ -201,6 +202,7 @@ const metrics: MetricsSummary = {
       variable_cost_per_workflow_inr: null,
     },
   },
+  monthly_fixed_inr: "2160.0000",
   monthly_projection_inr: "12025.2000",
   projection_note:
     "Projection, not a measurement: measured variable cost per run x config/volumes.yaml + config/infra_costs.yaml.",
@@ -305,6 +307,7 @@ export function createFixtureApi(): RelayApi {
       context_packet: {
         summary:
           "The name on the PAN card differs from the offer letter by one word. Every other field matches. This usually means a middle name was dropped.",
+        from_analysis: true,
         likely_cause: "Middle name missing from the offer record",
         suggested_option: "accept_document_name",
         facts: {
@@ -521,12 +524,25 @@ export function createFixtureApi(): RelayApi {
     },
   ];
 
+  const hires: Hire[] = [
+    {
+      candidate_ref: "HIRE-1",
+      full_name: "Ira Menon",
+      role_title: "Analyst",
+      department: "Operations",
+      grade: "G2",
+      joining_date: "2027-01-18",
+      offer_status: "approved",
+      annual_ctc_inr: null,
+      run_id: null,
+    },
+  ];
   const dataRequests: DataRequest[] = [
     {
       id: "r1",
       type: "access",
       status: "completed",
-      run_id: null,
+      run_id: "run-0024",
       person_name: "Neha Gupta",
       created_at: minutesAgo(2880),
     },
@@ -678,7 +694,15 @@ export function createFixtureApi(): RelayApi {
       const event = events.find((e) => e.id === id);
       return event ? wait(event) : Promise.reject(new Error("Event not found."));
     },
-    chat: (text) => {
+    chat: (text, confidential) => {
+      if (confidential) {
+        return wait({
+          intent: "grievance_report",
+          reply: "I've passed this to a named person in HR, in confidence. I can't advise on it or decide anything about it, but they will contact you.",
+          citations: [],
+          routed_to_hr: true,
+        });
+      }
       if (/probation/i.test(text)) {
         return wait({
           intent: "policy_question",
@@ -703,6 +727,36 @@ export function createFixtureApi(): RelayApi {
       const employee = employees.find((e) => e.id === id);
       return employee ? wait(employee) : Promise.reject(new Error("Employee not found."));
     },
+    hires: () => wait(hires.map((hire) => ({ ...hire }))),
+    hireManagers: () =>
+      wait([
+        { employee_code: "TBO1000", full_name: "Arjun Rao", department: "Engineering", location: "Gurugram" },
+        { employee_code: "TBO1006", full_name: "Sana Kapoor", department: "Operations", location: "Mumbai" },
+      ]),
+    createHire: (hire) => {
+      const row: Hire = {
+        candidate_ref: `HIRE-${hires.length + 1}`,
+        full_name: hire.full_name,
+        role_title: hire.role_title,
+        department: "Engineering",
+        grade: hire.grade,
+        joining_date: hire.joining_date,
+        offer_status: "awaiting_approval",
+        annual_ctc_inr: null,
+        run_id: null,
+      };
+      hires.unshift(row);
+      return wait(row);
+    },
+    startOnboarding: (ref) => {
+      const hire = hires.find((row) => row.candidate_ref === ref);
+      if (!hire || hire.offer_status !== "approved") {
+        return Promise.reject(new Error("The offer has not been approved yet."));
+      }
+      hire.run_id = runs[0].id;
+      return wait({ run_id: runs[0].id });
+    },
+    startExit: () => wait({ run_ids: [] }),
     dataRequests: () => wait(dataRequests),
     raiseDataRequest: (type, details) => {
       if (type === "correction" && !details?.trim()) {

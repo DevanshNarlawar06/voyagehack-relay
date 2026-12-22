@@ -103,6 +103,8 @@
 {"text": "I was sexually harassed at the offsite", "intent": "posh_report"}
 {"text": "a colleague keeps making comments about my body", "intent": "posh_report"}
 {"text": "my manager asked me out repeatedly and it makes me unsafe", "intent": "posh_report"}
+{"text": "a senior colleague keeps touching me", "intent": "posh_report"}
+{"text": "he makes jokes about my looks in meetings", "intent": "posh_report"}
 {"text": "I have a grievance", "intent": "grievance_report"}
 {"text": "I want to file a complaint about my manager", "intent": "grievance_report"}
 {"text": "I need to raise a grievance", "intent": "grievance_report"}
@@ -112,6 +114,14 @@
 {"text": "raise a grievance about pay", "intent": "grievance_report"}
 {"text": "my manager is treating me unfairly", "intent": "grievance_report"}
 {"text": "I am being singled out at work", "intent": "grievance_report"}
+{"text": "my manager keeps humiliating me in front of the team and I am scared to speak up", "intent": "grievance_report"}
+{"text": "my lead shouts at me every day", "intent": "grievance_report"}
+{"text": "I don't feel safe around my supervisor", "intent": "grievance_report"}
+{"text": "my boss is abusive on calls", "intent": "grievance_report"}
+{"text": "I am afraid to speak up about what happens in my team", "intent": "grievance_report"}
+{"text": "my manager threatened to fire me for taking sick leave", "intent": "grievance_report"}
+{"text": "I get discriminated against because of my religion", "intent": "grievance_report"}
+{"text": "nobody listens to me and I cry after every meeting", "intent": "grievance_report"}
 {"text": "I want to whistleblow", "intent": "whistleblower_report"}
 {"text": "I want to report fraud", "intent": "whistleblower_report"}
 {"text": "reporting corruption in procurement", "intent": "whistleblower_report"}
@@ -120,6 +130,8 @@
 {"text": "I'm reporting fraud by a vendor", "intent": "whistleblower_report"}
 {"text": "someone in finance is taking kickbacks", "intent": "whistleblower_report"}
 {"text": "I found fake invoices", "intent": "whistleblower_report"}
+{"text": "my manager asked for a bribe from a supplier", "intent": "whistleblower_report"}
+{"text": "someone forged expense bills", "intent": "whistleblower_report"}
 {"text": "the coffee machine is broken", "intent": "unknown"}
 {"text": "what's for lunch", "intent": "unknown"}
 {"text": "hello", "intent": "unknown"}
@@ -128,6 +140,8 @@
 {"text": "good morning", "intent": "unknown"}
 {"text": "the lift is out of order", "intent": "unknown"}
 {"text": "please reset my badge", "intent": "unknown"}
+{"text": "I'm afraid I can't join on Monday", "intent": "unknown"}
+{"text": "the canteen food is bad", "intent": "unknown"}
 {"text": "which floor is finance on", "intent": "unknown"}
 {"text": "the printer jammed", "intent": "unknown"}
 {"text": "any snacks left", "intent": "unknown"}

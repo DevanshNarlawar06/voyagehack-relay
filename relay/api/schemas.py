@@ -21,9 +21,10 @@ class UserOut(BaseModel):
 
 
 class LoginIn(BaseModel):
-    """Demo sign-in picks a seeded user."""
+    """Demo sign-in picks a seeded user. A public demo also asks for its shared access code."""
 
     email: str
+    access_code: str = Field(default="", max_length=200)
 
 
 class SessionOut(BaseModel):
@@ -120,6 +121,7 @@ class ContextPacketOut(BaseModel):
     """What a person needs to make a decision."""
 
     summary: str
+    from_analysis: bool = False  # the summary is the analyst's reading, not a recorded fact
     likely_cause: str | None = None
     suggested_option: str | None = None
     facts: dict[str, str] = Field(default_factory=dict)

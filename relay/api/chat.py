@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from relay.core.engine.ports import SkillPort
 from relay.db import models as m
 from relay.models.pii_gateway import PiiGateway, PiiVault
+from relay.skills.intake import match_keyword
 
 if TYPE_CHECKING:
     from relay.api.deps import EngineGateway
@@ -117,11 +118,14 @@ def handle_message(
     channel: str = "web",
     engine: EngineGateway | None = None,
     policy: PolicyService | None = None,
+    now: datetime | None = None,
+    confidential: bool = False,
 ) -> ChatReply:
     """Answer one message, keeping only masked copies (PRD 10.2).
 
     Slack and web chat share this path; `channel` says which. With an engine and the policy
     service, "I want to resign" starts the exit workflow for the signed-in employee (PRD 5.2).
+    With `confidential`, the person has chosen the private route: no model reads the message.
     """
     masked = gateway.mask(text, PiiVault()).text
     conversation = session.scalar(
@@ -135,12 +139,16 @@ def handle_message(
         session.add(conversation)
         session.flush()
 
-    intent = str(intake.run({"text": text}, run_id=None, step_run_id=None).output["intent"])
+    if confidential:
+        matched = match_keyword(text)
+        intent = matched if matched in _ROUTE_ONLY else "grievance_report"
+    else:
+        intent = str(intake.run({"text": text}, run_id=None, step_run_id=None).output["intent"])
     started = (
         intent == "resign"
         and engine is not None
         and policy is not None
-        and _start_resignation(session, user, engine, policy)
+        and _start_resignation(session, user, engine, policy, now or datetime.now(_IST))
     )
     reply = (
         ChatReply(intent, _RESIGN_STARTED)
@@ -163,7 +171,11 @@ def handle_message(
 
 
 def _start_resignation(
-    session: Session, user: m.User, engine: EngineGateway, policy: PolicyService
+    session: Session,
+    user: m.User,
+    engine: EngineGateway,
+    policy: PolicyService,
+    now: datetime,
 ) -> bool:
     """Start exit for the signed-in employee, if they may resign and a workflow listens."""
     from relay.api.deps import Authorizer
@@ -181,7 +193,7 @@ def _start_resignation(
     if verdict.effect != "ALLOW":
         return False
     person = session.get(m.Person, user.person_id)
-    today = datetime.now(_IST).date().isoformat()
+    today = now.astimezone(_IST).date().isoformat()
     payload = {
         "employee_code": employee.employee_code,
         "resignation_date": today,

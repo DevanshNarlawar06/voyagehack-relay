@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { CostCalculator } from "@/components/cost-calculator";
 import { Card, EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { duration, humanize, inr, percent } from "@/lib/format";
@@ -24,9 +25,9 @@ function Stat({
 }) {
   const body = (
     <>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+      <p className="text-[11.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{label}</p>
+      <p className="mt-2 text-[30px] leading-none font-semibold tracking-tight tabular-nums">{value}</p>
+      <p className="mt-2 text-xs text-muted-foreground">{note}</p>
     </>
   );
   return (
@@ -85,7 +86,8 @@ function RunsByStatus({ metrics }: { metrics: MetricsSummary }) {
 function CostCard({ metrics }: { metrics: MetricsSummary }) {
   const rows = [
     ["Variable cost, all completed runs", inr(metrics.variable_cost_inr)],
-    ["Infrastructure allocated", inr(metrics.infra_alloc_inr)],
+    ["Hosting a month (estimate)", inr(metrics.monthly_fixed_inr)],
+    ["Hosting shared out to runs", inr(metrics.infra_alloc_inr)],
     ["Variable cost per run", inr(metrics.variable_cost_per_workflow_inr, 4)],
     ["Monthly projection", inr(metrics.monthly_projection_inr)],
   ];
@@ -137,7 +139,7 @@ function WorkflowTable({ workflows }: { workflows: Record<string, WorkflowMetric
                 <td className="px-4 py-2">{percent(row.step_automation_rate)}</td>
                 <td className="px-4 py-2">{percent(row.straight_through_rate)}</td>
                 <td className="px-4 py-2">{percent(row.human_escalation_rate)}</td>
-                <td className="px-4 py-2">{inr(row.cost_per_workflow_inr)}</td>
+                <td className="px-4 py-2">{inr(row.cost_per_workflow_inr, Number(row.infra_alloc_inr) > 0 ? 2 : 4)}</td>
               </tr>
             );
           })}
@@ -165,7 +167,7 @@ export default function DashboardPage() {
       {metrics.data?.completed_runs === 0 && (
         <EmptyState
           title="No completed runs yet"
-          description="Metrics appear once a workflow finishes. Start one by sending a candidate.offer_accepted event."
+          description="Metrics appear once a workflow finishes. Start one from New hires."
         />
       )}
       {metrics.data && metrics.data.completed_runs > 0 && (
@@ -197,8 +199,12 @@ export default function DashboardPage() {
             />
             <Stat
               label="Cost per workflow"
-              value={inr(metrics.data.cost_per_workflow_inr)}
-              note={`Over ${metrics.data.completed_runs} completed runs`}
+              value={inr(metrics.data.cost_per_workflow_inr, Number(metrics.data.infra_alloc_inr) > 0 ? 2 : 4)}
+              note={
+                Number(metrics.data.infra_alloc_inr) > 0
+                  ? `Over ${metrics.data.completed_runs} completed runs`
+                  : "Models only. Hosting is added once volumes are known"
+              }
             />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
@@ -206,6 +212,7 @@ export default function DashboardPage() {
             <CostCard metrics={metrics.data} />
           </div>
           <WorkflowTable workflows={metrics.data.by_workflow} />
+          <CostCalculator metrics={metrics.data} />
         </div>
       )}
     </>

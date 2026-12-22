@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -25,7 +25,8 @@ from relay.db.session import session_scope
 
 _JWT_ALGORITHM = "HS256"
 _TOKEN_LIFETIME = timedelta(hours=12)
-_DEV_JWT_SECRET = "dev-only-secret"
+# The built-in default and the .env.example placeholder: both are public.
+_PUBLIC_JWT_SECRETS = frozenset({"dev-only-secret", "change-me"})
 
 
 class EngineGateway(Protocol):
@@ -75,6 +76,8 @@ class ApiServices:
     intake: SkillPort | None = None
     helpdesk: SkillPort | None = None
     storage_dir: Path = Path(os.environ.get("RELAY_STORAGE_DIR", "storage/documents"))
+    # Upload links are issued on the engine's clock, so they must be checked on the same one.
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC)
 
 
 def get_services(request: Request) -> ApiServices:
@@ -95,7 +98,7 @@ Db = Annotated[Session, Depends(get_session)]
 
 def _secret(config: RelayConfig) -> str:
     secret = get_settings().relay_jwt_secret
-    if secret == _DEV_JWT_SECRET and not config.app.demo_mode:
+    if secret in _PUBLIC_JWT_SECRETS and not config.app.demo_mode:
         raise RuntimeError("RELAY_JWT_SECRET must be set outside demo mode")
     # Hashing gives HS256 a full-length key whatever length of secret was configured.
     return hashlib.sha256(secret.encode()).hexdigest()

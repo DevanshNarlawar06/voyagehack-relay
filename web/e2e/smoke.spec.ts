@@ -12,9 +12,20 @@ async function signIn(page: Page, name: string) {
 const go = (page: Page, label: string) =>
   page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label }).click();
 
-test("signed-out visitors are sent to login", async ({ page }) => {
+test("signed-out visitors see the welcome page and can go on to sign in", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("HR work that runs itself");
+  await page.getByRole("link", { name: /Sign in to the console/ }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
+test("the sign-in form signs in a demo account by email", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("hr.admin@tbo-demo.test");
+  await page.getByLabel("Password").fill("anything");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
 
 test("the full governance journey", async ({ page }) => {
@@ -27,6 +38,8 @@ test("the full governance journey", async ({ page }) => {
   await go(page, "Inbox");
   await expect(page.getByRole("heading", { name: "PAN name does not match the offer" })).toBeVisible();
   const card = page.getByRole("region", { name: "Conflicts" });
+  await expect(card.getByText("Analysis", { exact: true })).toBeVisible();
+  await expect(card.getByText(/^Likely cause:/)).toBeVisible();
   await card.getByRole("button", { name: "Request new document" }).click();
   await expect(card.getByRole("button", { name: /Record decision/ })).toBeDisabled();
   await card.getByLabel("Reason").fill("The scan is unreadable");
@@ -170,6 +183,35 @@ test("a person raises a data request and sees it listed", async ({ page }) => {
   await expect(page.getByRole("cell", { name: "Correction" })).toBeVisible();
 });
 
+test("erasing your data asks first, and can be called off", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await go(page, "Data requests");
+  const erase = page.getByRole("button", { name: "Erase my data" });
+  const confirm = page.getByRole("group", { name: "Confirm erasure request" });
+  await erase.click();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toBeHidden();
+  await expect(page.getByRole("cell", { name: "Erasure" })).toHaveCount(0);
+  await erase.click();
+  await confirm.getByRole("button", { name: "Send erasure request" }).click();
+  await expect(page.getByRole("cell", { name: "Erasure" })).toBeVisible();
+});
+
+for (const { who, name, raises, opensRuns } of [
+  { who: "HR Ops", name: "Rohan Das", raises: true, opensRuns: true },
+  { who: "a manager", name: "Arjun Rao", raises: true, opensRuns: false },
+  { who: "an auditor", name: "Leela Iyer", raises: false, opensRuns: true },
+  { who: "an approver", name: "Kabir Shah", raises: false, opensRuns: false },
+]) {
+  test(`the data requests page offers ${who} only what they can use`, async ({ page }) => {
+    await signIn(page, name);
+    await go(page, "Data requests");
+    await expect(page.getByRole("rowheader", { name: "Neha Gupta" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "See my data" })).toHaveCount(raises ? 1 : 0);
+    await expect(page.getByRole("link", { name: "View run" })).toHaveCount(opensRuns ? 1 : 0);
+  });
+}
+
 test("linked runs point both ways between onboarding and probation", async ({ page }) => {
   await signIn(page, "Meera Nair");
   await go(page, "Runs");
@@ -215,4 +257,39 @@ test("an employee on notice shows the last day and links to every workflow", asy
   await page.getByRole("button", { name: "Show record for Neha Gupta" }).click();
   await expect(page.getByRole("link", { name: "Onboarding probation" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Onboarding", exact: true })).toBeVisible();
+});
+
+test("HR adds a new hire, and only an approved offer can start onboarding", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await go(page, "New hires");
+  await page.getByRole("button", { name: "Add a new hire" }).click();
+  await page.getByLabel("Full name").fill("Dev Rao");
+  await page.getByLabel("Personal email").fill("dev.rao@relay.test");
+  await page.getByLabel("Role").fill("Analyst");
+  await page.getByLabel("Reports to").selectOption({ index: 1 });
+  await page.getByLabel("Joining date").fill("2099-01-05");
+  await page.getByLabel("Annual pay in INR").fill("900000");
+  await page.getByRole("button", { name: "Send for approval" }).click();
+  const added = page.getByRole("listitem").filter({ hasText: "Dev Rao" });
+  await expect(added).toContainText("Waiting for approval");
+  await expect(added.getByRole("button")).toHaveCount(0);
+  await page.getByRole("button", { name: "Start onboarding for Ira Menon" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Ira Menon" })).toContainText("Onboarding started");
+});
+
+test("the dashboard estimates a month from typed volumes", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await expect(page.getByText("Enter a volume")).toBeVisible();
+  await page.getByLabel("Onboarding a month").fill("100");
+  await expect(page.getByText("Enter a volume")).toBeHidden();
+});
+
+test("an employee can choose the confidential route in chat", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await go(page, "Ask Relay");
+  await page.getByLabel(/Keep this confidential/).check();
+  await page.getByLabel("Your message").fill("Something is wrong in my team");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/in confidence/)).toBeVisible();
+  await expect(page.getByLabel(/Keep this confidential/)).not.toBeChecked();
 });

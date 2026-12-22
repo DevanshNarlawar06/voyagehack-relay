@@ -111,6 +111,7 @@ class SlackService:
                 channel="slack",
                 engine=self.services.engine,
                 policy=self.services.policy,
+                now=self.services.clock(),
             )
             s.commit()
         lines = [reply.reply]

@@ -148,6 +148,27 @@ def test_keyword_table(text: str, intent: str) -> None:
     assert sink.payloads == []  # no model call, no cost
 
 
+@pytest.mark.parametrize(
+    ("text", "intent"),
+    [
+        ("My manager keeps humiliating me and I am scared to speak up", "grievance_report"),
+        ("I don't feel safe around my supervisor", "grievance_report"),
+        ("a senior colleague keeps touching me", "posh_report"),
+        ("he makes jokes about my looks in meetings", "posh_report"),
+        ("someone forged expense bills", "whistleblower_report"),
+    ],
+)
+def test_distress_in_plain_words_takes_the_confidential_route(text: str, intent: str) -> None:
+    assert match_keyword(text) == intent
+
+
+@pytest.mark.parametrize(
+    "text", ["I'm afraid I can't join on Monday", "can I complain about the canteen food"]
+)
+def test_everyday_messages_are_not_taken_for_a_grievance(text: str) -> None:
+    assert match_keyword(text) is None
+
+
 def test_sensitive_matters_win_over_anything_else_in_the_message() -> None:
     assert match_keyword("I want to resign because of sexual harassment") == "posh_report"
 

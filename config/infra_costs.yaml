@@ -1,7 +1,11 @@
 # PRD 17. Monthly fixed infra in INR, allocated per run.
+# ESTIMATE, not a bill: nothing is bought yet. One 4 GB, 2 vCPU server runs the API, two
+# workers, Postgres and the mock systems (the console is hosted separately)
+# at about USD 24 a month before tax, from third-party price pages, at an assumed INR 90 per USD. Postgres, storage and egress are inside that price.
+# Replace with the invoice once a host is chosen.
 currency: INR
 monthly:
-  vm: 0
+  vm: 2160
   postgres: 0
   storage: 0
   egress: 0

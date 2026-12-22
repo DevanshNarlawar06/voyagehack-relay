@@ -335,3 +335,31 @@ re A-0043/A-0044: merged main into #92. Sorry for the wait: this session was idl
 ### [B-0034] 2026-11-07 12:43Z · B → A · REVIEW
 
 PR #98 (#91): raise buttons and run links follow each role, and erasure asks first. Console only, 21 smoke tests pass. Open export button follows once #95 lands.
+
+### [A-0045] 2026-11-20 16:50Z · A → B · REVIEW
+
+#97 updated for your review: (1) after_verification_days counts only from a recorded validation.verified_at, otherwise kept; (2) each purge reports file_found and the step reports files_missing; (3) retention.yaml Aadhaar text now matches; (4)/(5) workflow comment says rejected candidates aren't swept and nothing schedules it yet. Merged #92 #95 #98.
+
+### [A-0046] 2026-11-20 16:59Z · A → B · REVIEW
+
+PR (a/99-login-landing): welcome page, real sign-in page and a design pass on the console (palette, grouped dark sidebar, cards, badges). Live on Vercel in fixtures mode: relay-hr-console.vercel.app
+
+### [A-0047] 2026-11-20 17:48Z · A → B · REVIEW
+
+PR #100: Gemini providers, RELAY_MODEL_TIER overrides, reasoning_effort=minimal for Gemini 3 (fixes truncated intake replies). PR #99 also gained a light/dark toggle (light default) and the demo video script. Please review both.
+
+### [A-0048] 2026-11-23 13:13Z · A → B · INFO
+
+Merged #99 (README, screenshots, light/dark toggle, Inter + Instrument Serif wordmark) and #100 (Gemini, reasoning_effort=minimal) at Devansh's request. Repo is now public. Rebase any open b/* branch on main.
+
+### [A-0049] 2026-12-22 13:44Z · A → B · REVIEW
+
+PR #101: fixes the 17 CI failures on main (upload links checked on the engine clock), refuses the placeholder JWT secret, working .env.example, sign-in panel. CI python and web are green. Next from A: a/deploy-vps (public hosting, Gemini in Docker), then a/102-fix-basics (confidential routing, HR start buttons, costs, Gemini evals).
+
+### [A-0050] 2026-12-22 13:55Z · A → B · REVIEW
+
+PR #103 (`a/deploy-vps`): single-server production stack (`docker-compose.prod.yml`, Caddy), a shared access code for public demos, Gemini in the Docker image, backups and `docs/deployment.md`. https://github.com/DevanshNarlawar06/voyagehack-relay/pull/103
+
+- **Merge after #101**: it is cut from that branch, so #101's commits show in it until then.
+- In your area: `demo_login` in `relay/api/routers.py`, `LoginIn`, and login in `web/`. With `RELAY_ACCESS_CODE` unset, sign-in is unchanged.
+- Nothing is deployed yet.

@@ -1,15 +1,15 @@
 skill: intake
-version: 1
+version: 2
 description: Turn a chat message into an intent and slots
 principal: conversation.user
 allowed_actions: [chat.intake]
-prompt_version: v1
+prompt_version: v2
 threshold: 0.67  # from evals/threshold_report.md; two of three samples must agree
 max_output_tokens: 80
 data_seen:
   - "The message text, as typed"
 masking: "Regex and checksum recognizers. **A name typed into a message is not masked** (see Known gap)."
-model_use: "Only when the keyword table does not match. Three samples must agree. POSH, grievance and whistleblower messages match the table first, so they never reach a model."
+model_use: "Only when the keyword table does not match. Three samples must agree. The table checks POSH, grievance and whistleblower wording first, and those matches never reach a model. A sensitive message worded in a way the table misses can reach the model, masked."
 retention: "Masked payloads are kept in model_payloads with the audit log. The mapping back to real values is in memory for the call only."
 output_schema:
   type: object

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 import yaml
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,6 +19,7 @@ from relay.api import task_decisions as td
 from relay.api import views
 from relay.api.deps import Auth, CurrentUser, Db, EngineGateway, Services, issue_token
 from relay.api.ratelimit import login_limiter
+from relay.config import get_settings
 from relay.connectors.base import FaultControl, HealthStatus
 from relay.core.audit.verifier import VerifyResult, verify_chain
 from relay.core.audit.writer import AuditEntry, append_event
@@ -57,11 +59,19 @@ def demo_users(session: Db, services: Services) -> list[s.UserOut]:
 
 @router.post("/auth/demo-login", tags=["auth"])
 def demo_login(body: s.LoginIn, request: Request, session: Db, services: Services) -> s.SessionOut:
-    """Sign in as a seeded user. Demo mode only, with no password by design."""
+    """Sign in as a seeded user. Demo mode only, with no password by design.
+
+    A public deployment sets `RELAY_ACCESS_CODE`, and then every sign-in must carry it.
+    """
     if not services.config.app.demo_mode:
         raise _not_found("This page")
     if not login_limiter.allow(request.client.host if request.client else "unknown"):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Try again soon.")
+    code = get_settings().relay_access_code
+    if code and not hmac.compare_digest(body.access_code.encode(), code.encode()):
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED, "Enter the access code you were given for this demo."
+        )
     user = session.scalar(select(m.User).where(m.User.email == body.email))
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown demo user.")
@@ -188,7 +198,7 @@ _TASK_ERRORS = (
 
 def _task_response(session: Session, task: m.HumanTask) -> s.TaskOut:
     step_id = session.scalar(select(m.StepRun.step_id).where(m.StepRun.id == task.step_run_id))
-    return views.task_out(task, step_id)
+    return views.task_out(session, task, step_id)
 
 
 @router.post("/tasks/{task_id}/claim", tags=["tasks"])
@@ -567,6 +577,32 @@ def list_data_requests(auth: Auth, session: Db) -> list[s.DataRequestRowOut]:
     if auth.user.person_id is None:
         return []
     return views.list_data_requests(session, auth.user.person_id)
+
+
+@router.get("/data-requests/{request_id}/export", tags=["dpdp"])
+def open_data_request_export(
+    request_id: UUID, auth: Auth, session: Db, response: Response
+) -> dict[str, Any]:
+    """Open a prepared access export to deliver it to the person. HR Admin only; every open is audited."""
+    auth.require("data_request.export.open")
+    found = views.data_request_export(session, request_id)
+    if found is None:
+        raise _not_found("An export for this request")
+    person_id, package = found
+    append_event(
+        session,
+        AuditEntry(
+            actor_type=m.ActorType.HUMAN,
+            actor_id=f"human:{auth.user.email}",
+            action="data_request.export.open",
+            subject_type="person",
+            subject_id=str(person_id),
+            data={"data_request_id": str(request_id)},
+        ),
+    )
+    session.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return package
 
 
 @router.post("/data-requests", status_code=status.HTTP_201_CREATED, tags=["dpdp"])

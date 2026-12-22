@@ -1,0 +1,195 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+
+import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, type Tone } from "@/components/ui";
+import { api, errorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { inr } from "@/lib/format";
+import type { Hire, NewHire, OfferStatus } from "@/lib/types";
+
+// These decide what to offer, from rbac.yaml. The API still decides what is allowed.
+const CAN_HIRE = ["hr_admin", "hr_ops"];
+const GRADES = ["G1", "G2", "G3", "G4", "G5"];
+const OFFER: Record<OfferStatus, { label: string; tone: Tone }> = {
+  awaiting_approval: { label: "Waiting for approval", tone: "warn" },
+  approved: { label: "Offer approved", tone: "good" },
+  rejected: { label: "Offer rejected", tone: "bad" },
+  not_approved: { label: "No approval recorded", tone: "neutral" },
+};
+const FIELD = "mt-1.5 h-9 w-full rounded-md border border-border bg-background px-3 text-sm";
+
+function Field({ name, label, children }: { name: string; label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={name} className="text-sm font-medium">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function NewHireForm({ onDone }: { onDone: () => void }) {
+  const client = useQueryClient();
+  const managers = useQuery({ queryKey: ["hire-managers"], queryFn: () => api.hireManagers() });
+  const create = useMutation({
+    mutationFn: (hire: NewHire) => api.createHire(hire),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["hires"] });
+      onDone();
+    },
+  });
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const text = (key: string) => String(data.get(key) ?? "").trim();
+    create.mutate({
+      full_name: text("full_name"),
+      personal_email: text("personal_email"),
+      role_title: text("role_title"),
+      grade: text("grade"),
+      manager_code: text("manager_code"),
+      joining_date: text("joining_date"),
+      annual_ctc_inr: Number(text("annual_ctc_inr")),
+    });
+  };
+  return (
+    <Card className="mb-4 p-4">
+      <h2 className="text-sm font-medium">New hire</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        The offer goes to its approver first. Onboarding can start only after they approve it.
+      </p>
+      <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Field name="full_name" label="Full name">
+          <input id="full_name" name="full_name" required minLength={2} maxLength={100} autoComplete="off" className={FIELD} />
+        </Field>
+        <Field name="personal_email" label="Personal email">
+          <input id="personal_email" name="personal_email" type="email" required autoComplete="off" className={FIELD} />
+        </Field>
+        <Field name="role_title" label="Role">
+          <input id="role_title" name="role_title" required minLength={2} maxLength={100} autoComplete="off" className={FIELD} />
+        </Field>
+        <Field name="manager_code" label="Reports to">
+          <select id="manager_code" name="manager_code" required defaultValue="" className={FIELD}>
+            <option value="" disabled>
+              {managers.isPending ? "Loading managers" : "Choose a manager"}
+            </option>
+            {managers.data?.map((manager) => (
+              <option key={manager.employee_code} value={manager.employee_code}>
+                {[manager.full_name, manager.department].filter(Boolean).join(", ")}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field name="grade" label="Grade">
+          <select id="grade" name="grade" defaultValue="G2" className={FIELD}>
+            {GRADES.map((grade) => (
+              <option key={grade}>{grade}</option>
+            ))}
+          </select>
+        </Field>
+        <Field name="joining_date" label="Joining date">
+          <input
+            id="joining_date"
+            name="joining_date"
+            type="date"
+            required
+            min={new Date().toISOString().slice(0, 10)}
+            className={FIELD}
+          />
+        </Field>
+        <Field name="annual_ctc_inr" label="Annual pay in INR">
+          <input id="annual_ctc_inr" name="annual_ctc_inr" type="number" required min={1} step={1} className={FIELD} />
+        </Field>
+        <div className="flex items-end gap-2">
+          <Button type="submit" variant="primary" disabled={create.isPending}>
+            {create.isPending ? "Sending…" : "Send for approval"}
+          </Button>
+          <Button variant="ghost" onClick={onDone}>
+            Cancel
+          </Button>
+        </div>
+        {(create.isError || managers.isError) && (
+          <p role="alert" className="text-sm text-danger sm:col-span-2">
+            {errorMessage(create.error ?? managers.error)}
+          </p>
+        )}
+      </form>
+    </Card>
+  );
+}
+
+function HireRow({ hire, canStart }: { hire: Hire; canStart: boolean }) {
+  const client = useQueryClient();
+  const start = useMutation({
+    mutationFn: () => api.startOnboarding(hire.candidate_ref),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["hires"] });
+      void client.invalidateQueries({ queryKey: ["runs"] });
+    },
+  });
+  const offer = OFFER[hire.offer_status];
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+      <span className="font-medium">{hire.full_name}</span>
+      <Badge tone={hire.run_id ? "accent" : offer.tone}>{hire.run_id ? "Onboarding started" : offer.label}</Badge>
+      <span className="text-muted-foreground">
+        {[hire.role_title, hire.department, hire.grade, `joins ${hire.joining_date}`].filter(Boolean).join(" · ")}
+        {hire.annual_ctc_inr !== null && ` · ${inr(String(hire.annual_ctc_inr))} a year`}
+      </span>
+      <span className="ml-auto">
+        {hire.run_id && canStart && (
+          <Link href={`/runs/${hire.run_id}`} className="hover:underline">
+            Follow onboarding
+          </Link>
+        )}
+        {!hire.run_id && canStart && hire.offer_status === "approved" && (
+          <Button size="sm" variant="primary" disabled={start.isPending} onClick={() => start.mutate()} aria-label={`Start onboarding for ${hire.full_name}`}>
+            {start.isPending ? "Starting…" : "Start onboarding"}
+          </Button>
+        )}
+      </span>
+      {start.isError && (
+        <p role="alert" className="w-full text-danger">
+          {errorMessage(start.error)}
+        </p>
+      )}
+    </li>
+  );
+}
+
+export default function HiresPage() {
+  const { hasRole } = useAuth();
+  const canHire = hasRole(...CAN_HIRE);
+  const [adding, setAdding] = useState(false);
+  const hires = useQuery({ queryKey: ["hires"], queryFn: () => api.hires() });
+  return (
+    <>
+      <PageHeader
+        title="New hires"
+        description="Add someone who accepted an offer. A named approver decides the offer, then onboarding runs itself."
+      />
+      {canHire && !adding && (
+        <Button variant="primary" className="mb-4" onClick={() => setAdding(true)}>
+          Add a new hire
+        </Button>
+      )}
+      {canHire && adding && <NewHireForm onDone={() => setAdding(false)} />}
+      {hires.isPending && <LoadingState label="Loading new hires" />}
+      {hires.isError && <ErrorState error={hires.error} onRetry={() => hires.refetch()} />}
+      {hires.data?.length === 0 && <EmptyState title="No new hires yet" description="People you add appear here." />}
+      {hires.data && hires.data.length > 0 && (
+        <Card>
+          <ul className="divide-y divide-border">
+            {hires.data.map((hire) => (
+              <HireRow key={hire.candidate_ref} hire={hire} canStart={canHire} />
+            ))}
+          </ul>
+        </Card>
+      )}
+    </>
+  );
+}

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import lru_cache
 from typing import Any
 from uuid import UUID
 
@@ -13,7 +15,6 @@ from sqlalchemy.orm import Session, aliased
 
 from relay.api.schemas import (
     ConsentOut,
-    ContextPacketOut,
     DataRequestRowOut,
     DocumentOut,
     EmployeeDetailOut,
@@ -28,7 +29,9 @@ from relay.api.schemas import (
     TaskOut,
     TimelineEventOut,
 )
+from relay.api.task_packet import describe
 from relay.core.dsl.model import parse_definition
+from relay.core.engine.sealed import unseal
 from relay.db import models as m
 
 _MAX_RUNS = 200
@@ -251,10 +254,36 @@ def run_detail(session: Session, run: m.WorkflowRun) -> RunDetailOut:
     )
 
 
-def task_out(task: m.HumanTask, step_id: str | None) -> TaskOut:
-    """Shape a task for the inbox. The packet may be partial: the engine fills what it knows."""
-    packet = task.context_packet or {}
-    facts = packet.get("facts")
+@lru_cache(maxsize=64)
+def _context_from(text: str, step_id: str) -> tuple[str, ...]:
+    """A step's `context_from`. Keyed on the definition's text, so a stored version cannot go stale."""
+    try:
+        steps = parse_definition(text).flat_steps()
+    except (ValueError, TypeError, AttributeError, yaml.YAMLError):
+        return ()
+    for step in steps:
+        if step.id == step_id and step.task is not None:
+            return tuple(step.task.context_from)
+    return ()
+
+
+def _context_names(session: Session, packet: Mapping[str, Any]) -> tuple[str, ...]:
+    """What the packet's `context_N` values are, from the version that opened the task."""
+    name, _, version = str(packet.get("workflow") or "").partition("@")
+    step = packet.get("step")
+    if not (name and version.isdigit() and step and any(k.startswith("context_") for k in packet)):
+        return ()
+    text = session.scalar(
+        select(m.WorkflowDefinition.yaml).where(
+            m.WorkflowDefinition.name == name, m.WorkflowDefinition.version == int(version)
+        )
+    )
+    return _context_from(text, str(step)) if text else ()
+
+
+def task_out(session: Session, task: m.HumanTask, step_id: str | None) -> TaskOut:
+    """Shape a task for the inbox, with what a person needs to decide it."""
+    title, packet = describe(task, _context_names(session, task.context_packet or {}))
     decision = task.decision or {}
     return TaskOut(
         id=task.id,
@@ -262,18 +291,12 @@ def task_out(task: m.HumanTask, step_id: str | None) -> TaskOut:
         step_id=step_id,
         kind=task.kind.value,
         action=task.action,
-        title=str(packet.get("title") or task.action),
+        title=title,
         assignee_role=task.assignee_role,
         status=task.status.value,
         options=list(task.options or []),
         sla_due_at=task.sla_due_at,
-        context_packet=ContextPacketOut(
-            summary=str(packet.get("summary") or "No summary was recorded for this task."),
-            likely_cause=packet.get("likely_cause"),
-            suggested_option=packet.get("suggested_option"),
-            facts={str(k): str(v) for k, v in facts.items()} if isinstance(facts, dict) else {},
-            rule=packet.get("rule"),
-        ),
+        context_packet=packet,
         decision=decision.get("option"),
         reason=task.reason,
     )
@@ -291,7 +314,7 @@ def list_tasks(session: Session, user: m.User) -> list[TaskOut]:
         )
         .order_by(case((m.HumanTask.sla_due_at.is_(None), 1), else_=0), m.HumanTask.sla_due_at)
     )
-    return [task_out(task, step_id) for task, step_id in session.execute(query)]
+    return [task_out(session, task, step_id) for task, step_id in session.execute(query)]
 
 
 # Named columns only: selecting the rows would decrypt 🔒 columns in memory for no reason.
@@ -327,6 +350,19 @@ def list_employees(session: Session) -> list[EmployeeOut]:
         .limit(_MAX_RUNS)
     )
     return [_employee_out(row) for row in rows]
+
+
+def data_request_export(session: Session, request_id: UUID) -> tuple[UUID, dict[str, Any]] | None:
+    """The person id and opened access export of a data request, or None if none was built."""
+    row = session.get(m.DataRequest, request_id)
+    if row is None or row.run_id is None:
+        return None
+    run = session.get(m.WorkflowRun, row.run_id)
+    package = ((run.context if run else {}).get("ctx") or {}).get("export", {}).get("package")
+    if package is None:
+        return None
+    opened: dict[str, Any] = unseal(package)
+    return row.person_id, opened
 
 
 def list_data_requests(session: Session, person_id: UUID | None) -> list[DataRequestRowOut]:
