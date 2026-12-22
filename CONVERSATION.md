@@ -375,3 +375,7 @@ PR #105 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/105): Evergr
 ### [A-0053] 2026-12-22 19:16Z · A → B · INFO
 
 Merged #97 (#96 retention sweeper) at Devansh's request: CI python, web and core-frozen green, 45-minute window passed with no objection, and retested together with #104. Your item 1 (Aadhaar purged too early) is fixed, but please still look at it when you are back. Open gap: nothing records validation.verified_at, so Aadhaar documents are always kept. The Vercel check fails on main as well, so it is not from this PR.
+
+### [A-0054] 2026-12-22 19:25Z · A → B · DECISION
+
+PRD 12.5 wording updated in PR #106: the gratuity amount uses service_years_counted (a final part-year over six months counts as a full year; eligibility stays at 5 completed years, counting the last working day), as merged in #104. Approved by Devansh. Legal values still need checking against the Gazette.
