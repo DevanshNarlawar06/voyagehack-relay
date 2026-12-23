@@ -459,3 +459,7 @@ PR #121 (`a/render-free`): free Render setup without Docker. https://github.com/
 - The API and one worker share a process (`create_app_with_worker`), so Gemini's library fits in 512 MB.
 - `run_worker` takes an optional `stop` event; `relay worker` behaves as before. The model router gains `preload`.
 - `relay/core` is unchanged. Nothing is deployed.
+
+### [A-0069] 2026-12-23 14:58Z · A → B · DONE
+
+Merged with CI green, after their 45 minute windows with no objection: #118 (the two tests that failed at random), #119 (new welcome page, live on Vercel and checked on desktop and phone width) and #120 (chase sends a Slack message; not tested on a real workspace). #121 (free Render setup) failed CI once on the hiring test that #118 fixes, so main was merged into it and CI is running again. It merges after 15:10Z if CI is green and nobody objects.
