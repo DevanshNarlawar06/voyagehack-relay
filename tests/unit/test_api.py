@@ -13,7 +13,7 @@ from uuid import UUID
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 
 from mocks.app import MockSettings
@@ -523,6 +523,35 @@ steps:
     api.task(context_packet={"workflow": "named_context@7", "step": "sign", "context_0": 21})
     rows = api.client("hr_ops").get("/api/v1/tasks").json()
     assert any(r["context_packet"]["facts"] == {"Fnf notice shortfall days": "21"} for r in rows)
+
+
+def _selects(api: Api, path: str, table: str) -> int:
+    """How many SELECTs on `table` one request makes. Each is a network trip on a hosted database."""
+    seen: list[str] = []
+
+    def record(_c: Any, _cur: Any, statement: str, *_rest: Any) -> None:
+        if statement.startswith("SELECT") and f"FROM {table}" in statement:
+            seen.append(statement)
+
+    client = api.client("hr_admin", "hr_ops")
+    connection = api.session.connection()
+    event.listen(connection, "before_cursor_execute", record)
+    try:
+        assert client.get(f"/api/v1{path}").status_code == 200
+    finally:
+        event.remove(connection, "before_cursor_execute", record)
+    return len(seen)
+
+
+def test_the_inbox_reads_each_definition_once(api: Api) -> None:
+    for _ in range(4):
+        api.task(context_packet={"workflow": "onboarding@1", "step": "x", "context_0": 1})
+    assert _selects(api, "/tasks", "workflow_definitions") == 1
+
+
+def test_the_policy_list_does_not_query_per_pack(api: Api) -> None:
+    # One read for the permission check, one more after its commit, and one for the activations.
+    assert _selects(api, "/policies", "policy_versions") <= 4
 
 
 def test_unknown_option_is_refused(api: Api) -> None:

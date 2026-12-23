@@ -428,7 +428,8 @@ Setup is in [docs/slack.md](docs/slack.md). A Microsoft Teams adapter can be add
 
 ## 15. Quick start: fresh clone to running demo
 
-You need Docker, Python 3.12, [uv](https://docs.astral.sh/uv/) and Node 20+.
+You need Docker, Python 3.12, [uv](https://docs.astral.sh/uv/) and Node 20+. No Docker? See
+[docs/run-without-docker.md](docs/run-without-docker.md).
 
 Everything runs offline:
 

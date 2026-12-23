@@ -27,7 +27,7 @@ from relay.core.cost.metrics import MetricsSummary, compute_metrics
 from relay.core.engine.engine import TriggerRefused
 from relay.core.errors import TransientError
 from relay.core.policy import PolicyTestFailure, SubjectRef
-from relay.core.policy.packs import PACK_NAMES, parse_pack
+from relay.core.policy.packs import PACK_NAMES, PolicySet, parse_pack
 from relay.db import models as m
 
 router = APIRouter(prefix="/api/v1")
@@ -239,18 +239,19 @@ def _draft(session: Session, pack: str) -> m.PolicyDraft | None:
     return session.scalar(select(m.PolicyDraft).where(m.PolicyDraft.pack == pack))
 
 
-def _latest_activation(session: Session, pack: str) -> m.PolicyVersion | None:
-    return session.scalar(
+def _latest_activations(session: Session) -> dict[str, m.PolicyVersion]:
+    """The most recent activation of each pack, in one query."""
+    rows = session.scalars(
         select(m.PolicyVersion)
-        .where(m.PolicyVersion.pack == pack, m.PolicyVersion.activated_at.is_not(None))
-        .order_by(m.PolicyVersion.activated_at.desc())
-        .limit(1)
+        .distinct(m.PolicyVersion.pack)
+        .where(m.PolicyVersion.activated_at.is_not(None))
+        .order_by(m.PolicyVersion.pack, m.PolicyVersion.activated_at.desc())
     )
+    return {row.pack: row for row in rows}
 
 
-def _summary(session: Session, services: Services, pack: str) -> s.PolicySummaryOut:
-    active = getattr(services.policy.policies(session), pack)
-    latest = _latest_activation(session, pack)
+def _summary(policies: PolicySet, latest: m.PolicyVersion | None, pack: str) -> s.PolicySummaryOut:
+    active = getattr(policies, pack)
     return s.PolicySummaryOut(
         pack=pack,
         version=active.version,
@@ -264,7 +265,9 @@ def _summary(session: Session, services: Services, pack: str) -> s.PolicySummary
 def list_policies(auth: Auth, session: Db, services: Services) -> list[s.PolicySummaryOut]:
     """List policy packs and their active versions."""
     auth.require("policy.read")
-    return [_summary(session, services, pack) for pack in PACK_NAMES]
+    policies = services.policy.policies(session)
+    latest = _latest_activations(session)
+    return [_summary(policies, latest.get(pack), pack) for pack in PACK_NAMES]
 
 
 @router.get("/policies/{pack}", tags=["policies"])
@@ -272,8 +275,8 @@ def get_policy(pack: str, auth: Auth, session: Db, services: Services) -> s.Poli
     """Return a pack's active source, its draft and its version history."""
     auth.require("policy.read")
     _check_pack(pack)
-    summary = _summary(session, services, pack)
-    latest = _latest_activation(session, pack)
+    latest = _latest_activations(session).get(pack)
+    summary = _summary(services.policy.policies(session), latest, pack)
     content = latest.content if latest else services.policy.bootstrap_source(pack)
     draft = _draft(session, pack)
     history = sorted(
@@ -358,7 +361,7 @@ def activate_policy(pack: str, auth: Auth, session: Db, services: Services) -> s
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, _first_line(exc)) from None
     session.delete(draft)
     session.commit()
-    return _summary(session, services, pack)
+    return _summary(services.policy.policies(session), _latest_activations(session).get(pack), pack)
 
 
 @router.post("/policies/{pack}/rollback", tags=["policies"])
@@ -377,7 +380,7 @@ def rollback_policy(
     except ValueError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, _first_line(exc)) from None
     session.commit()
-    return _summary(session, services, pack)
+    return _summary(services.policy.policies(session), _latest_activations(session).get(pack), pack)
 
 
 # ---------------------------------------------------------------- kill switches and controls

@@ -1,4 +1,5 @@
 # HTTPS for the API. Caddy gets and renews the certificate for RELAY_API_DOMAIN by itself.
+# RELAY_API_UPSTREAM is only set without Docker, where the API is on 127.0.0.1:8000.
 {$RELAY_API_DOMAIN} {
 	encode zstd gzip
 	# A joiner sends several documents of up to 10 MB each in one request.
@@ -10,5 +11,5 @@
 		X-Content-Type-Options nosniff
 		-Server
 	}
-	reverse_proxy api:8000
+	reverse_proxy {$RELAY_API_UPSTREAM:api:8000}
 }
