@@ -21,6 +21,8 @@ import type {
   Definition,
   EmployeeRecord,
   EmployeeSummary,
+  EvaluationRow,
+  EvaluationSummary,
   FaultMode,
   FaultRule,
   Hire,
@@ -34,6 +36,7 @@ import type {
   PolicyTestResult,
   RelayApi,
   RunDetail,
+  RunEvaluation,
   RunSummary,
   Session,
   User,
@@ -147,6 +150,11 @@ function createHttpApi(baseUrl: string): RelayApi {
       return request<RunSummary[]>(`/runs${qs ? `?${qs}` : ""}`);
     },
     run: (id) => request<RunDetail>(`/runs/${encodeURIComponent(id)}`),
+    evaluation: (runId) => request<RunEvaluation | null>(`/runs/${encodeURIComponent(runId)}/evaluation`),
+    reviewEvaluation: (runId, outcome) =>
+      post<RunEvaluation>(`/runs/${encodeURIComponent(runId)}/evaluation/review`, { outcome }),
+    evaluationSummary: () => request<EvaluationSummary>("/evaluations/summary"),
+    evaluationsAwaitingReview: () => request<EvaluationRow[]>("/evaluations/awaiting-review"),
     tasks: () => request<HumanTask[]>("/tasks?mine=true"),
     decideTask: (id, option, reason, output) =>
       post<HumanTask>(`/tasks/${encodeURIComponent(id)}/decide`, { option, reason, output: output ?? {} }),

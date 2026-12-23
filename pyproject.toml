@@ -90,11 +90,11 @@ forbidden_modules = ["relay.connectors", "relay.skills", "relay.api", "relay.sla
 [[tool.importlinter.contracts]]
 name = "only relay.connectors may import httpx (PRD 6.4)"
 type = "forbidden"
-source_modules = ["relay.core", "relay.db", "relay.rules", "relay.skills", "relay.models", "relay.api", "relay.slack", "relay.worker", "relay.cli"]
+source_modules = ["relay.core", "relay.db", "relay.rules", "relay.evaluation", "relay.skills", "relay.models", "relay.api", "relay.slack", "relay.worker", "relay.cli"]
 forbidden_modules = ["httpx"]
 
 [[tool.importlinter.contracts]]
 name = "only relay.models may import litellm (PRD 6.5)"
 type = "forbidden"
-source_modules = ["relay.core", "relay.db", "relay.rules", "relay.skills", "relay.connectors", "relay.api", "relay.slack", "relay.worker", "relay.cli"]
+source_modules = ["relay.core", "relay.db", "relay.rules", "relay.evaluation", "relay.skills", "relay.connectors", "relay.api", "relay.slack", "relay.worker", "relay.cli"]
 forbidden_modules = ["litellm"]

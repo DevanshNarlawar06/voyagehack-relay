@@ -32,8 +32,10 @@ roles:
     - "data_request.correction.decide"   # opens the HR Ops task
     - "data_request.erasure.decide"      # reserved: always goes to HR Admin
     - "data_request.close"
+    - "runs.evaluate"            # score a finished run by fixed rules
   hr_ops:
     - "runs.read"
+    - "runs.evaluation.review"   # say whether a run marked for review had a problem
     - "tasks.*"
     - "employee.*"
     - "documents.*"

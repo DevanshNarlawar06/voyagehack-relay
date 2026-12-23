@@ -1,6 +1,7 @@
 // Invented data for building the screens before the API exists. Nothing here is measured, and the
 // shell labels it as such. All people and identifiers are synthetic.
 import { createDemoPart, decideDemoHiring, demoHiringTasks } from "@/lib/demo/api";
+import { createDemoEvaluations } from "@/lib/demo/evaluations";
 import type {
   DataRequest,
   AuditEvent,
@@ -549,6 +550,10 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
     },
   ];
 
+  const evaluations = createDemoEvaluations(
+    runs,
+    () => USERS.find((user) => user.roles.join() === roles().join())?.display_name ?? "HR",
+  );
   const usedTokens = new Set<string>();
   let kills: KillSwitch[] = [];
   let faults: FaultRule[] = [];
@@ -588,6 +593,10 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
       const run = runs.find((r) => r.id === id);
       return run ? wait(run) : Promise.reject(new Error(`Run ${id} was not found.`));
     },
+    evaluation: (id) => wait(evaluations.one(id)),
+    reviewEvaluation: async (id, outcome) => wait(evaluations.review(id, outcome)),
+    evaluationSummary: () => wait(evaluations.summary()),
+    evaluationsAwaitingReview: () => wait(evaluations.waiting()),
     tasks: async () => [
       ...(await wait(tasks.filter((t) => t.status === "open" || t.status === "claimed"))),
       ...(await demoHiringTasks()),

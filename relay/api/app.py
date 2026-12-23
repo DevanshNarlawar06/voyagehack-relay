@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from relay.api.company_routes import router as company_router
 from relay.api.deps import ApiServices
+from relay.api.evaluation_routes import router as evaluation_router
 from relay.api.hiring_routes import router as hiring_router
 from relay.api.intake_routes import router as intake_router
 from relay.api.leave_routes import router as leave_router
@@ -36,4 +37,5 @@ def create_app(services: ApiServices) -> FastAPI:
     app.include_router(company_router)
     app.include_router(workflow_router)
     app.include_router(talent_router)
+    app.include_router(evaluation_router)
     return app

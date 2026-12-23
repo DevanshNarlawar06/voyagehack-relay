@@ -31,6 +31,7 @@ from relay.core.engine.ports import ConnectorPort, EngineDeps, utcnow
 from relay.core.policy import PolicyService
 from relay.core.registry.store import DefinitionStore
 from relay.db.session import session_factory
+from relay.evaluation import RunEvaluator
 from relay.models.db_sink import IndependentSink
 from relay.models.router import ModelRouter
 from relay.rules import build_rules
@@ -105,13 +106,23 @@ def build_engine(
     return Engine(sessions, deps, policy=policy, definitions=store, worker_id=worker_id)
 
 
+def build_evaluator(engine: Engine) -> RunEvaluator:
+    """Evaluates finished runs with the engine's own database, policy and clock."""
+    return RunEvaluator(engine.sessions, engine.policy, get_config().evaluation, engine.deps.clock)
+
+
 def run_worker(engine: Engine, *, idle_sleep: float = 0.2, max_passes: int | None = None) -> None:
-    """Tick forever (or `max_passes` times): lease steps, fire timers, reclaim expired leases."""
+    """Tick forever (or `max_passes` times): lease steps, fire timers, reclaim expired leases.
+
+    Runs that finished are evaluated after each pass.
+    """
+    evaluator = build_evaluator(engine)
     passes = 0
     while max_passes is None or passes < max_passes:
         result = engine.tick()
+        evaluated = evaluator.evaluate_pending()
         passes += 1
-        if not result.busy:
+        if not result.busy and not evaluated:
             time.sleep(idle_sleep)
 
 
@@ -269,6 +280,14 @@ def simulate(
             mark = "OK " if x.status == "completed" else "!! "
             typer.echo(f"{mark}{x.code} {x.status:10} {x.task_actions}")
         typer.echo(json.dumps(exit_report.summary(), indent=2))
+    build_evaluator(engine).evaluate_all()
+
+
+@cli.command("evaluate-runs")
+def evaluate_runs() -> None:
+    """Evaluate every finished run that has no result yet. The worker does this on its own."""
+    engine = build_engine(register=False)
+    typer.echo(f"runs evaluated: {build_evaluator(engine).evaluate_all()}")
 
 
 @cli.command()

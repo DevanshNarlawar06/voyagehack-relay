@@ -126,6 +126,50 @@ export interface RunDetail extends RunSummary {
   children?: RunLink[];
 }
 
+export type EvaluationVerdict = "pass" | "needs_review";
+export type CheckResult = "pass" | "fail" | "not_applicable";
+export type ReviewOutcome = "no_problem" | "problem_found";
+
+/** How Relay handled one finished run. It never judges the person. */
+export interface RunEvaluation {
+  run_id: string;
+  verdict: EvaluationVerdict;
+  checks: { check: string; result: CheckResult; note: string; reasons: string[] }[];
+  /** Passed, and picked for a person to check the AI's work. */
+  sampled: boolean;
+  awaiting_review: boolean;
+  evaluated_at: string;
+  evaluator_version: number;
+  settings_version: number;
+  review_outcome: ReviewOutcome | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+}
+
+export interface EvaluationRow {
+  run_id: string;
+  definition_name: string;
+  subject_label: string;
+  verdict: EvaluationVerdict;
+  sampled: boolean;
+  failed_checks: string[];
+  evaluated_at: string;
+}
+
+export interface EvaluationTotals {
+  evaluated: number;
+  passed: number;
+  needs_review: number;
+  awaiting_review: number;
+  problems_found: number;
+  failed_checks: Record<string, number>;
+}
+
+export interface EvaluationSummary extends EvaluationTotals {
+  by_workflow: Record<string, EvaluationTotals>;
+  ai_sample_percent: number;
+}
+
 /** Extra fields a decision may carry, checked per action by the API (issue #69). */
 export type DecisionOutput = Record<string, string | boolean>;
 
@@ -603,6 +647,11 @@ export interface RelayApi {
   metrics(workflow?: string): Promise<MetricsSummary>;
   runs(status?: RunStatus, workflow?: string): Promise<RunSummary[]>;
   run(id: string): Promise<RunDetail>;
+  /** Null until the run has ended and been evaluated. */
+  evaluation(runId: string): Promise<RunEvaluation | null>;
+  reviewEvaluation(runId: string, outcome: ReviewOutcome): Promise<RunEvaluation>;
+  evaluationSummary(): Promise<EvaluationSummary>;
+  evaluationsAwaitingReview(): Promise<EvaluationRow[]>;
   tasks(): Promise<HumanTask[]>;
   decideTask(id: string, option: string, reason: string, output?: DecisionOutput): Promise<HumanTask>;
   policies(): Promise<PolicyPackSummary[]>;

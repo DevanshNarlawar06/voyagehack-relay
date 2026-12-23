@@ -1,5 +1,14 @@
 pack: rbac
 cases:
+  - name: the system may evaluate a finished run
+    request: { action: runs.evaluate, actor: {type: system, id: "system:evaluator", roles: [system]} }
+    expect: { effect: ALLOW }
+  - name: the system may not review its own evaluation
+    request: { action: runs.evaluation.review, actor: {type: system, id: "system:evaluator", roles: [system]} }
+    expect: { effect: DENY, rule_ids: [rbac] }
+  - name: a manager may not review an evaluation
+    request: { action: runs.evaluation.review, actor: {type: human, id: u-m, roles: [manager]} }
+    expect: { effect: DENY, rule_ids: [rbac] }
   - name: unknown role is denied
     request: { action: assets.laptop.allocate, actor: {type: human, id: u-x, roles: [new_joiner]}, attributes: { amount_inr: 1 } }
     expect: { effect: DENY, rule_ids: [rbac] }

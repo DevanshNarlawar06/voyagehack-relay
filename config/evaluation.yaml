@@ -1,0 +1,17 @@
+# Evaluation of every finished run (relay/evaluation). Raise `version` with every change here: each
+# stored result names the version it was judged by.
+version: 1
+
+# PLACEHOLDERS, not agreed targets. HR has to set these numbers.
+# working_hours: time with at least one step open that Relay or a person had to finish. Waiting for
+#   a date, or for the joiner or leaver to act, is not counted.
+# variable_cost_inr: model and processing cost of one run, without shared hosting.
+targets:
+  default: { working_hours: 72, variable_cost_inr: 10 }
+  workflows:
+    onboarding: { working_hours: 72, variable_cost_inr: 10 }
+    exit: { working_hours: 72, variable_cost_inr: 10 }
+    hiring: { working_hours: 120, variable_cost_inr: 10 }
+
+# PLACEHOLDER. Share of passing runs with AI output that a person checks, in percent.
+ai_sample_percent: 10
