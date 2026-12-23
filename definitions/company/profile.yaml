@@ -1,0 +1,26 @@
+# The company Relay runs for in the demo. It is fictional: the name, people and policies are ours.
+# To run Relay for another company, change this folder, `seed/` and the policy packs.
+legal_name: Tamarind Bay Overland Private Limited
+short_name: TBO
+tagline: Hotels, coaches and guides for travel agents
+about: >-
+  Tamarind Bay Overland sells road trips and hotel stays to travel agents across India. Agents book
+  through its website, and its own teams run the trips.
+founded: 2012
+fictional: true
+website: https://tamarindbay.test
+offices:
+  - { city: Mumbai, note: Head office }
+  - { city: Bengaluru, note: Product and sales }
+  - { city: Gurugram, note: Trips and support }
+working_week: { days: Monday to Friday, hours: "10:00 to 18:30", timezone: Asia/Kolkata }
+values:
+  - Pick up the phone
+  - Say what went wrong
+  - Leave a place as you found it
+grades:
+  G1: Starting out
+  G2: Works independently
+  G3: Senior, guides others
+  G4: Leads a team or an area
+  G5: Heads a department
