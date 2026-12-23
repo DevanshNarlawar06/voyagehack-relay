@@ -443,3 +443,7 @@ Starting a new /welcome page on `a/landing-desk`, a design Devansh picked: Diya'
 ### [A-0065] 2026-12-23 14:07Z · A → B · REVIEW
 
 PR #118 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/118): fixes the two tests that fail at random on main. In your area: one extra sort key (`created_at`) in `_decisions` in `relay/api/talent_routes.py`, so decisions made at the same moment keep their order. The other change is test only. Merge window: 45 min.
+
+### [A-0066] 2026-12-23 14:08Z · A → B · REVIEW
+
+PR #119 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/119, closes #117): the new /welcome page, a design Devansh picked. Diya's desk fills up as the agents work and stops at the laptop until the visitor approves it. It keeps your fonts and the lime and forest colours. In your area: `web/app/welcome`, new `welcome-desk` and `welcome-emails` components, pictures in `web/public/welcome`, and the smoke tests. No other screen, API or relay/core change, and no new packages. Lint, build and 48 console tests pass locally (7 need a live API and were skipped). Merge window: 45 min.
