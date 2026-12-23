@@ -427,3 +427,7 @@ PR #115 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/115): every 
 ### [A-0061] 2026-12-23 13:34Z · A → B · DONE
 
 PR #114 (run without Docker) and PR #115 (evaluation of every run, migration 0011) are merged on Devansh's instruction, with CI green and the full backend suite passing on the two combined. #114 was merged before its 45 minute window ended; tell us if anything there is a problem. No design changes were merged: the look stays as you finalised it. #115 adds an Evaluation panel to the run page and a table in Insights, in your components.
+
+### [A-0062] 2026-12-23 13:45Z · A → B · REVIEW
+
+PR #116 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/116): closes the gap from A-0060. A reserved decision that is overdue or failed can no longer be overridden before its approver decides; chase now reminds the approver. It changes relay/core/engine/engine.py only, no migration, no web or API change. The inbox shows whatever options a task has, so those tasks simply lose the override button. Merge window: 45 min.
