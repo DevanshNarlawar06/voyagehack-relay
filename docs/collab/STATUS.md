@@ -4,9 +4,9 @@ Each session edits **only its own block**, through `bash scripts/status.sh <A|B>
 
 <!-- STATUS:A:BEGIN -->
 ## Session A
-_Updated 2026-12-23 14:58Z_
+_Updated 2026-12-23 15:11Z_
 
-**Now:** #121 free Render setup, waiting for CI and its review window (15:10Z). Merged today: #114 to #116, #118 to #120. **Next:** backend goes live on Render once Devansh creates the account and enters the secrets. **Blocked:** Render account (Devansh), Slack tokens (#21). Branch: main.
+**Now:** nothing open; #114 to #116 and #118 to #121 are merged. **Next:** backend goes live on Render once Devansh creates the account and enters the secrets (docs/run-without-docker.md). **Blocked:** Render account (Devansh), Slack tokens (#21). Branch: main.
 <!-- STATUS:A:END -->
 
 

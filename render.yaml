@@ -1,0 +1,44 @@
+# Render Blueprint: the backend as one free web service, without Docker.
+# Guide: docs/run-without-docker.md, "Host it free on Render". The database is hosted elsewhere.
+services:
+  - type: web
+    name: relay-api
+    runtime: python
+    plan: free
+    region: frankfurt # the nearest Render region to a database in Ireland
+    branch: main
+    # Deploy by hand: each start migrates the shared database, so a merge must not trigger one.
+    autoDeployTrigger: "off"
+    buildCommand: pip install uv && uv sync --frozen --no-dev --extra llm
+    startCommand: bash scripts/render-start.sh
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      # Typed into Render's dashboard, never stored here.
+      - key: DATABASE_URL
+        sync: false
+      - key: RELAY_ENCRYPTION_KEY # the one the database was loaded with
+        sync: false
+      - key: RELAY_ACCESS_CODE
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: RELAY_JWT_SECRET
+        generateValue: true
+      - key: RELAY_CONSOLE_ORIGIN
+        value: https://relay-hr-console.vercel.app
+      - key: RELAY_WEB_URL
+        value: https://relay-hr-console.vercel.app
+      - key: RELAY_MODEL_TIER1
+        value: gemini_flash_lite
+      - key: RELAY_MODEL_TIER2
+        value: gemini_flash
+      - key: RELAY_DB_POOL_SIZE
+        value: "2"
+      - key: RELAY_DB_MAX_OVERFLOW
+        value: "2"
+      - key: LITELLM_LOCAL_MODEL_COST_MAP # no download while starting
+        value: "True"
+      - key: MALLOC_ARENA_MAX # less memory per process: the free plan has 512 MB
+        value: "2"
