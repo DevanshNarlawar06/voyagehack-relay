@@ -297,6 +297,27 @@ test("HR adds a new hire, and only an approved offer can start onboarding", asyn
   await expect(page.getByRole("listitem").filter({ hasText: "Ira Menon" })).toContainText("Onboarding started");
 });
 
+test("a finished run shows its evaluation and HR can review it", async ({ page }) => {
+  await signIn(page, "Rohan Das");
+  await go(page, "Insights");
+  const totals = page.getByRole("region", { name: "Run evaluations" });
+  await expect(totals).toContainText("25 of 26 finished runs passed all checks");
+  await totals.getByRole("link", { name: /Sara Menon/ }).click();
+  const evaluation = page.getByRole("region", { name: "Evaluation" });
+  await expect(evaluation.getByText("Setup payroll failed.")).toBeVisible();
+  await evaluation.getByRole("button", { name: "Problem found" }).click();
+  await expect(evaluation.getByText(/Problem found by Rohan Das/)).toBeVisible();
+  await go(page, "Insights");
+  await expect(totals.getByRole("link", { name: /Sara Menon/ })).toBeHidden();
+});
+
+test("a run that has not ended has no evaluation", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await page.goto("/runs/run-0030");
+  await expect(page.getByRole("heading", { name: /Diya Kapoor/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Evaluation" })).toBeHidden();
+});
+
 test("insights estimates a month from typed volumes", async ({ page }) => {
   await signIn(page, "Meera Nair");
   await go(page, "Insights");
@@ -514,7 +535,7 @@ test.describe("on a phone", () => {
 
   test("no page scrolls sideways", async ({ page }) => {
     await signIn(page, "Meera Nair");
-    for (const path of ["/", "/inbox?task=task-101", "/runs", "/runs/run-0030", "/insights", "/hires?add=1", "/employees", "/data-requests", "/policies", "/controls", "/audit", "/registry", "/chat", "/hiring", `/hiring/${APPLICANT}`, "/workflows", "/workflows?name=onboarding", "/agents", "/company"]) {
+    for (const path of ["/", "/inbox?task=task-101", "/runs", "/runs/run-0030", "/runs/run-0027", "/insights", "/hires?add=1", "/employees", "/data-requests", "/policies", "/controls", "/audit", "/registry", "/chat", "/hiring", `/hiring/${APPLICANT}`, "/workflows", "/workflows?name=onboarding", "/agents", "/company"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator(".animate-pulse")).toHaveCount(0);

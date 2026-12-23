@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { CostCalculator } from "@/components/cost-calculator";
+import { EvaluationTotals } from "@/components/evaluation-totals";
 import { Card, EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { duration, humanize, inr, percent } from "@/lib/format";
@@ -211,6 +212,7 @@ export default function InsightsPage() {
             <RunsByStatus metrics={metrics.data} />
             <CostCard metrics={metrics.data} />
           </div>
+          <EvaluationTotals />
           <WorkflowTable workflows={metrics.data.by_workflow} />
           <CostCalculator metrics={metrics.data} />
         </div>

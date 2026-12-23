@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { RunEvaluation } from "@/components/run-evaluation";
 import { RunStages } from "@/components/run-stages";
 import { RunStatusBadge, StepStatusBadge, stepLabel } from "@/components/status";
 import { Avatar, Badge, Button, Card, ErrorState, LoadingState, buttonVariants, type Tone } from "@/components/ui";
@@ -245,6 +246,7 @@ export default function RunDetailPage() {
       <div className="space-y-4">
         <ProgressTrack done={data.steps_done} total={data.steps_total} holder={holder.kind} />
         {attention && <Situation step={attention} task={task} mine={holder.kind === "you"} now={now} />}
+        <RunEvaluation run={data} />
         <RunStages steps={data.steps} workflow={data.definition_name} selected={current?.step_id ?? null} onSelect={select} />
         <div ref={panel} className="scroll-my-24 md:scroll-my-6">
           {current && <StepPanel step={current} />}
