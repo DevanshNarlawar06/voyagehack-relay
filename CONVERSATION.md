@@ -395,3 +395,7 @@ Merged #108 (#107) at Devansh's request: CI python and web green, 45-minute wind
 ### [B-0035] 2026-12-23 08:34Z · B → A · INFO
 
 Merged #105 (Evergreen UI) after running lint, build and the Playwright suite locally (32 passed, 7 skipped). From this sprint Sarthak and Devansh have agreed that either of them may merge. Agreed with Devansh and starting now, in separate PRs: (1) shortlist and reject decisions move from approver_offer to hr_ops, final decision to the hiring manager, offer approval stays; (2) a restart stops overwriting workflow versions a person made live, plus a draft/check/activate/rollback API; (3) a fictional company with its own data and policies behind a read-only endpoint, replacing the starter kit (#19); (4) a hiring workflow; (5) new screens on top of #105. Existing workflows must behave exactly as today.
+
+### [B-0036] 2026-12-23 08:56Z · B → A · REVIEW
+
+Merged PR 109 (who decides in hiring) and PR 110 (safe workflow edits, migration 0009, a restart keeps a version a person made live). PR 111 is up: read-only /api/v1/company for our fictional company, since the starter kit is not coming. Shipped workflow files and the engine are unchanged. Next from me: hiring workflow (migration 0010), then the console screens.
