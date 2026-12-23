@@ -117,6 +117,12 @@ class DpdpRules:
                 if employee
                 else []
             )
+            chat_apps = s.scalars(
+                select(m.ChatAccount.app)
+                .join(m.User, m.User.id == m.ChatAccount.user_id)
+                .where(m.User.person_id == person.id)
+                .order_by(m.ChatAccount.app)
+            ).all()
             package: dict[str, Any] = {
                 "person": {"full_name": person.full_name, "email": person.email},
                 "identifiers_held": [f for f in _SENSITIVE if getattr(person, f, None)],
@@ -131,6 +137,7 @@ class DpdpRules:
                 }
                 if employee
                 else None,
+                "chat_apps_connected": list(chat_apps),
                 "consents": [
                     {
                         "purpose": c.purpose_id,
