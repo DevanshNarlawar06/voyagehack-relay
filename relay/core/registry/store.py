@@ -2,7 +2,8 @@
 
 A stored `name@version` is immutable: registering the same version with different content is
 refused. Activating a version retires the previously active version of that workflow; runs
-already in flight keep the version they started with.
+already in flight keep the version they started with. A version a person made live stays live when
+the service restarts and registers the files again.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from relay.core.registry.validate import validate_definition
 from relay.db import models as m
 
 DEFAULT_WORKFLOW_DIR = REPO_ROOT / "definitions" / "workflows"
+PERSON_PREFIX = "human:"  # how `activated_by` starts when a person made the version live
 
 
 class InvalidDefinition(ValueError):
@@ -76,20 +78,64 @@ class DefinitionStore:
             )
             session.add(row)
             session.flush()
-        if activate and row.status is not m.DefinitionStatus.ACTIVE:
-            for other in session.scalars(
-                select(m.WorkflowDefinition).where(
-                    m.WorkflowDefinition.name == wf.name,
-                    m.WorkflowDefinition.status == m.DefinitionStatus.ACTIVE,
-                )
-            ):
-                other.status = m.DefinitionStatus.RETIRED
-            row.status = m.DefinitionStatus.ACTIVE
-            row.activated_by = actor
-            row.activated_at = datetime.now(UTC)
+        if activate:
+            self._make_active(session, row, actor)
         session.flush()
         self._parsed[(wf.name, wf.version)] = wf
         return row
+
+    @staticmethod
+    def _make_active(session: Session, row: m.WorkflowDefinition, actor: str) -> None:
+        """Make `row` the one active version of its workflow. No change if it already is."""
+        if row.status is m.DefinitionStatus.ACTIVE:
+            return
+        for other in session.scalars(
+            select(m.WorkflowDefinition).where(
+                m.WorkflowDefinition.name == row.name,
+                m.WorkflowDefinition.status == m.DefinitionStatus.ACTIVE,
+            )
+        ):
+            other.status = m.DefinitionStatus.RETIRED
+        row.status = m.DefinitionStatus.ACTIVE
+        row.activated_by = actor
+        row.activated_at = datetime.now(UTC)
+
+    def activate(
+        self,
+        session: Session,
+        name: str,
+        version: int,
+        *,
+        policies: PolicySet,
+        deps: EngineDeps | None,
+        actor: str,
+    ) -> m.WorkflowDefinition:
+        """Make a stored version live again. It is validated against today's policies first."""
+        session.execute(sa_text("SELECT pg_advisory_xact_lock(hashtext('relay.registry'))"))
+        wf = self.get(session, name, version)
+        errors = validate_definition(wf, policies, deps)
+        if errors:
+            raise InvalidDefinition(f"{name}@{version}", errors)
+        row = session.scalars(
+            select(m.WorkflowDefinition).where(
+                m.WorkflowDefinition.name == name, m.WorkflowDefinition.version == version
+            )
+        ).one()
+        self._make_active(session, row, actor)
+        session.flush()
+        return row
+
+    @staticmethod
+    def _chosen_by_people(session: Session) -> set[str]:
+        """Workflows whose live version a person activated."""
+        return set(
+            session.scalars(
+                select(m.WorkflowDefinition.name).where(
+                    m.WorkflowDefinition.status == m.DefinitionStatus.ACTIVE,
+                    m.WorkflowDefinition.activated_by.startswith(PERSON_PREFIX),
+                )
+            )
+        )
 
     def register_dir(
         self,
@@ -100,13 +146,27 @@ class DefinitionStore:
         deps: EngineDeps | None,
         actor: str,
     ) -> list[m.WorkflowDefinition]:
-        """Register and activate every `*.yaml` in `directory` (sorted, so v2 activates after v1)."""
-        return [
-            self.register(
-                session, p.read_text(encoding="utf-8"), policies=policies, deps=deps, actor=actor
+        """Register and activate every `*.yaml` in `directory` (sorted, so v2 activates after v1).
+
+        A workflow whose live version was chosen by a person keeps that version: the files are
+        stored, and a newer one waits for someone to make it live.
+        """
+        session.execute(sa_text("SELECT pg_advisory_xact_lock(hashtext('relay.registry'))"))
+        chosen = self._chosen_by_people(session)
+        rows = []
+        for path in sorted(directory.glob("*.yaml")):
+            text = path.read_text(encoding="utf-8")
+            rows.append(
+                self.register(
+                    session,
+                    text,
+                    policies=policies,
+                    deps=deps,
+                    actor=actor,
+                    activate=parse_definition(text).name not in chosen,
+                )
             )
-            for p in sorted(directory.glob("*.yaml"))
-        ]
+        return rows
 
     def get(self, session: Session, name: str, version: int) -> WorkflowDefinition:
         """A stored definition by name and version."""
