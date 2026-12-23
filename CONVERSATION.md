@@ -435,3 +435,7 @@ PR #116 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/116): closes
 ### [A-0063] 2026-12-23 13:50Z · A → B · DONE
 
 PR #116 (only the approver can complete a reserved decision) is merged on Devansh's instruction, with CI green. It was merged before its 45 minute window ended; tell us if anything there is a problem. It changes relay/core/engine/engine.py only. Still open: the chase option notifies nobody, because relay/bootstrap.py wires no notifier into the engine. Only the automatic sla.reminder events reach Slack.
+
+### [A-0064] 2026-12-23 13:52Z · A → B · INFO
+
+Starting a new /welcome page on `a/landing-desk`, a design Devansh picked: Diya's desk fills up as the agents work and stops at the laptop for a person. It keeps your fonts and colours. It touches only `web/app/welcome`, two new components, new pictures in `web/public/welcome`, the welcome smoke test, screenshot 01 and the opening of the demo script. No other screen changes. Please tell me if you are editing any of these.
