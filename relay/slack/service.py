@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from relay.api import chat
 from relay.api import task_decisions as decisions
 from relay.api.deps import ApiServices, Authorizer
+from relay.chat_apps.settings import ChatAppSettings
 from relay.core.engine.engine import ESCALATION_ACTION
 from relay.db import models as m
 from relay.evaluation.subject import person_of
@@ -206,12 +207,16 @@ class SlackService:
                 .order_by(m.HumanTask.created_at)
             ).all()
             out = []
+            console = ChatAppSettings().relay_console_origin
             for task in tasks:
                 channel = self.channel_for(s, task)
                 if channel is not None:
                     out.append(
                         CardPost(
-                            task.id, channel, cards.card_title(task), cards.approval_card(task)
+                            task.id,
+                            channel,
+                            cards.card_title(task),
+                            cards.approval_card(task, console),
                         )
                     )
             return out

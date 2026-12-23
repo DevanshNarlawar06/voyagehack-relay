@@ -19,6 +19,7 @@ REASON_INPUT = "reason_text"
 INPUT_VIEW = "relay_input"
 RELEASE_BLOCK, RELEASE_INPUT = "release_date", "release_date_pick"
 BUYOUT_BLOCK, BUYOUT_INPUT = "buyout", "buyout_check"
+_CONFIDENTIAL = ("posh.", "grievance.", "whistleblower.")
 _MAX_FACTS = 8
 _DANGER = ("reject", "override", "fail", "refer")
 
@@ -27,7 +28,14 @@ def _text(value: str, limit: int = 2900) -> str:
     return value if len(value) <= limit else value[: limit - 1] + "…"
 
 
+def is_confidential(task: m.HumanTask) -> bool:
+    """A report made in confidence. Role channels are shared, so its words never go to Slack."""
+    return task.kind is m.HumanTaskKind.ROUTE_ONLY or task.action.startswith(_CONFIDENTIAL)
+
+
 def _title(task: m.HumanTask) -> str:
+    if is_confidential(task):
+        return "Something confidential is waiting"
     packet = task.context_packet or {}
     title = packet.get("title")
     if isinstance(title, str) and title:
@@ -53,8 +61,18 @@ def parse_button_value(value: str) -> tuple[str, str]:
     return str(data["task_id"]), str(data["option"])
 
 
-def approval_card(task: m.HumanTask) -> list[dict[str, Any]]:
-    """The one-click card: title, the analyst's 3 lines, key facts, the rule, one button per option."""
+def approval_card(task: m.HumanTask, console_url: str = "") -> list[dict[str, Any]]:
+    """The one-click card: title, the analyst's 3 lines, key facts, the rule, one button per option.
+
+    A confidential report gets a line and a link instead: no words from it, and no buttons.
+    """
+    if is_confidential(task):
+        link = f"\n{console_url.rstrip('/')}/inbox?task={task.id}" if console_url else ""
+        text = f"Only the people it is meant for can open it, on the Relay website.{link}"
+        return [
+            {"type": "header", "text": {"type": "plain_text", "text": _title(task)}},
+            {"type": "section", "text": {"type": "mrkdwn", "text": text}},
+        ]
     packet = task.context_packet or {}
     blocks: list[dict[str, Any]] = [
         {"type": "header", "text": {"type": "plain_text", "text": _text(_title(task), 150)}}

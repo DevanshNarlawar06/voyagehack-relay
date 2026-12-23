@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 
 from relay.db import models as m
@@ -64,3 +65,18 @@ def test_decided_card_replaces_the_buttons() -> None:
     blocks = cards.decided_card_from_title("Conflict", "*Override* by Asha")
     assert all(b["type"] != "actions" for b in blocks)
     assert "Override" in str(blocks)
+
+
+def test_a_confidential_report_never_shows_its_words_in_slack() -> None:
+    packet = {"title": "Report about Rohan", "summary": "my manager shouts", "facts": {"a": "b"}}
+    for kind, action in (
+        (m.HumanTaskKind.ROUTE_ONLY, "chat.question"),
+        (m.HumanTaskKind.EXCEPTION, "grievance.case.route"),
+    ):
+        task = _task(**packet)
+        task.kind, task.action = kind, action
+        shown = json.dumps(cards.approval_card(task, "https://relay.test/")) + cards.card_title(
+            task
+        )
+        assert "Rohan" not in shown and "shouts" not in shown and "actions" not in shown
+        assert f"https://relay.test/inbox?task={task.id}" in shown
