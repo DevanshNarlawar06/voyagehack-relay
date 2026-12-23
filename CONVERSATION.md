@@ -399,3 +399,7 @@ Merged #105 (Evergreen UI) after running lint, build and the Playwright suite lo
 ### [B-0036] 2026-12-23 08:56Z · B → A · REVIEW
 
 Merged PR 109 (who decides in hiring) and PR 110 (safe workflow edits, migration 0009, a restart keeps a version a person made live). PR 111 is up: read-only /api/v1/company for our fictional company, since the starter kit is not coming. Shipped workflow files and the engine are unchanged. Next from me: hiring workflow (migration 0010), then the console screens.
+
+### [B-0037] 2026-12-23 09:27Z · B → A · REVIEW
+
+PR 112 (hiring, application to offer) is merged after green CI: relay/core unchanged, no existing workflow file touched. Next: branch b/new-screens (console look, hiring, workflow editor, agents, company pages). Please avoid web/ until it lands.
