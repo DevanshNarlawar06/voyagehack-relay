@@ -12,13 +12,15 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import exists, select
+from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from relay.api import chat
 from relay.api import task_decisions as decisions
 from relay.api.deps import ApiServices, Authorizer
+from relay.core.engine.engine import ESCALATION_ACTION
 from relay.db import models as m
+from relay.evaluation.subject import person_of
 from relay.models.pii_gateway import PiiGateway
 from relay.slack import cards
 
@@ -49,14 +51,16 @@ class CardPost:
 
 @dataclass(frozen=True)
 class Notice:
-    """An SLA reminder waiting to be posted to a team channel."""
+    """A reminder waiting to be posted to a person or a team channel."""
 
     audit_seq: int
     channel: str
     text: str
 
 
-SLA_REMINDER = "sla.reminder"
+SLA_REMINDER = "sla.reminder"  # sent by a timer
+SLA_CHASED = "sla.chased"  # someone chose "chase" on an overdue step
+_WAITING = (m.StepStatus.WAITING_HUMAN, m.StepStatus.WAITING_TIMER)
 
 
 @dataclass(frozen=True)
@@ -218,24 +222,37 @@ class SlackService:
             if s.scalar(select(m.SlackPost).where(m.SlackPost.task_id == task_id)) is None:
                 s.add(m.SlackPost(task_id=task_id, channel=channel, ts=ts))
 
-    # ------------------------------------------------------------ SLA reminders to team channels
+    # ------------------------------------------------------------ reminders
 
     def notices_to_post(self, limit: int = 50) -> list[Notice]:
-        """SLA reminders from the audit log not yet posted, oldest first (PRD 16.2).
+        """SLA reminders and chases from the audit log not yet posted, oldest first (PRD 16.2).
 
         Read from the append-only audit log, outside any run's transaction, so a slow Slack never
-        holds the engine's locks and a reminder is posted only once it is committed.
+        holds the engine's locks and a reminder is posted only once it is committed. A chase is
+        dropped if the step has moved on by then, so nobody is chased for something they did.
         """
         posted = exists().where(m.SlackNotice.audit_seq == m.AuditEvent.seq)
         with self.sessions() as s:
             events = s.scalars(
                 select(m.AuditEvent)
-                .where(m.AuditEvent.action == SLA_REMINDER, ~posted)
+                .outerjoin(m.StepRun, m.StepRun.id == m.AuditEvent.step_run_id)
+                .where(
+                    or_(
+                        m.AuditEvent.action == SLA_REMINDER,
+                        and_(m.AuditEvent.action == SLA_CHASED, m.StepRun.status.in_(_WAITING)),
+                    ),
+                    ~posted,
+                )
                 .order_by(m.AuditEvent.seq)
                 .limit(limit)
             ).all()
             out = []
             for event in events:
+                if event.action == SLA_CHASED:
+                    chase = self._chase(s, event)
+                    if chase is not None:
+                        out.append(chase)
+                    continue
                 team = str((event.data or {}).get("team") or "hr_ops")
                 channel = self.channels.get(team)
                 if channel is None:
@@ -243,15 +260,73 @@ class SlackService:
                 out.append(Notice(event.seq, channel, self._reminder_text(s, event, team)))
             return out
 
-    @staticmethod
-    def _reminder_text(session: Session, event: m.AuditEvent, team: str) -> str:
+    def _chase(self, session: Session, event: m.AuditEvent) -> Notice | None:
+        """The message to whoever an overdue step waits on: the person or team that has to act on
+        it, else the joiner or leaver. Someone Relay cannot reach on Slack goes to HR instead."""
         step = session.get(m.StepRun, event.step_run_id) if event.step_run_id else None
-        run = session.get(m.WorkflowRun, event.run_id) if event.run_id else None
+        run = session.get(m.WorkflowRun, step.run_id) if step else None
+        if step is None or run is None:
+            return None
+        by = (event.data or {}).get("by")
+        chaser = session.get(m.User, uuid.UUID(str(by))) if by else None
+        what = self._what(event, step, run)
+        overdue = (
+            f"{what} is overdue. {chaser.display_name if chaser else 'HR'} asked for an update"
+        )
+        whom, channel = self._waited_on(session, step, run)
+        if channel is not None:
+            return Notice(event.seq, channel, f"Reminder for {whom}: {overdue}.")
+        hr = self.channels.get("hr_ops")
+        if hr is None:
+            return None
+        text = f"{overdue}, but Relay can't reach {whom} on Slack. Please contact them directly."
+        return Notice(event.seq, hr, text)
+
+    def _waited_on(
+        self, session: Session, step: m.StepRun, run: m.WorkflowRun
+    ) -> tuple[str, str | None]:
+        """Who has to act on a waiting step, and where to reach them on Slack (None: nowhere)."""
+        task = session.scalar(
+            select(m.HumanTask)
+            .where(
+                m.HumanTask.step_run_id == step.id,
+                m.HumanTask.status.in_(_OPEN),
+                m.HumanTask.action != ESCALATION_ACTION,
+            )
+            .order_by(m.HumanTask.created_at)
+            .limit(1)
+        )
+        if task is not None:
+            named = session.get(m.User, task.assignee_user_id) if task.assignee_user_id else None
+            whom = named.display_name if named else task.assignee_role.replace("_", " ")
+            return whom, self.channel_for(session, task)
+        # An applicant is never chased: in hiring, a step without a task waits for HR.
+        if step.kind is m.StepKind.WAIT and run.subject_type == "employee":
+            person = person_of(session, run)
+            if person is not None:
+                slack_id = session.scalar(
+                    select(m.User.slack_user_id).where(
+                        m.User.person_id == person.id, m.User.slack_user_id.is_not(None)
+                    )
+                )
+                return person.full_name, slack_id
+        return "hr ops", self.channels.get("hr_ops")
+
+    @staticmethod
+    def _what(event: m.AuditEvent, step: m.StepRun | None, run: m.WorkflowRun | None) -> str:
+        """The step, who it is about and the run, for example "*final choice* for Asha (run 1a2b)"."""
         label = (run.context or {}).get("subject_label") if run else None
-        what = (step.step_id if step else "a step").replace("_", " ")
+        name = (step.step_id if step else "a step").replace("_", " ")
         who = f" for {label}" if label else ""
         run_ref = f" (run {str(event.run_id)[:8]})" if event.run_id else ""
-        return f"Reminder for {team.replace('_', ' ')}: *{what}*{who} is still waiting{run_ref}."
+        return f"*{name}*{who}{run_ref}"
+
+    @classmethod
+    def _reminder_text(cls, session: Session, event: m.AuditEvent, team: str) -> str:
+        step = session.get(m.StepRun, event.step_run_id) if event.step_run_id else None
+        run = session.get(m.WorkflowRun, event.run_id) if event.run_id else None
+        what = cls._what(event, step, run)
+        return f"Reminder for {team.replace('_', ' ')}: {what} is still waiting."
 
     def mark_notice_posted(self, audit_seq: int, channel: str, ts: str | None) -> None:
         """Remember a posted reminder so it is never posted twice."""
