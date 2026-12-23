@@ -1,0 +1,117 @@
+# Plain words for each workflow and step, for people who are not technical. Display only: nothing
+# here changes what runs. `labels` names the facts a step is given (the first part after `ctx.`).
+# `message_to` is who an added "Send a message" step writes to; `keep` says why a step stays.
+workflows:
+  onboarding:
+    label: Onboarding
+    editable: true
+    message_to: { to: "ctx.employee.personal_email", who: the joiner }
+    labels:
+      candidate_ref: Candidate number
+      manager_code: Manager
+      employee: Joiner and offer details
+      terms: Joining terms
+      invite: Upload link
+      upload: Which documents arrived
+      consented_purposes: What the joiner agreed to
+      bundle: Uploaded documents
+      extracted: Facts read from the documents
+      identity: Whether the details match
+      verification: When documents were checked
+      code: Employee number
+      work_email: Work email
+      laptop: Laptop for the grade
+      buddy: Buddy
+      brief: Welcome note
+    steps:
+      create_prehire: { title: Open the joiner's record, does: Uses the approved offer to open a record. }
+      compute_terms: { title: Work out the joining terms, does: Applies your probation and joining rules. }
+      issue_upload_link: { title: Prepare the upload link, does: Makes a private link that works once., agent: tempo }
+      request_documents_and_consent: { title: Ask for documents, does: Sends the joiner the link., agent: tempo }
+      await_documents: { title: Wait for documents, does: Reminds the joiner and tells HR if nothing arrives. }
+      collect_documents: { title: Collect the documents, does: Brings the uploaded files together., agent: folio }
+      extract_documents: { title: Read the documents, does: "Reads the PAN, Aadhaar and bank proof." }
+      cross_check: { title: Compare the details, does: Checks that every document agrees with the offer. }
+      record_verification: { title: Note when documents were checked, does: Starts the clock for deleting ID copies. }
+      activate_employee_id: { title: Give an employee number, does: Creates the number and work email., agent: dispatch }
+      provision_identity: { title: Create the email account, does: Sets up the work account. }
+      select_laptop_spec: { title: Choose the laptop, does: Picks the laptop for the grade. }
+      order_laptop: { title: Order the laptop, does: Orders it once. A costly one needs approval. }
+      issue_access_card: { title: Issue the access card, does: Asks Admin for a building card. }
+      setup_payroll: { title: Set up payroll, does: Uses exactly the pay that was approved. }
+      register_statutory: { title: Register for provident fund, does: Registers the joiner as the law requires. }
+      assign_buddy: { title: Choose a buddy, does: Finds someone in the team who is free to help. }
+      draft_manager_brief: { title: Write the welcome note, does: Drafts a note to the manager. }
+      notify_manager: { title: Send the welcome note, does: Emails the note to the manager. }
+      schedule_day_one: { title: Plan day one, does: Books the first-day sessions. }
+      policy_acknowledgements: { title: Wait for policies to be read, does: Waits until the joiner confirms. }
+      readiness_gate: { title: Ready for day one, does: Checks that nothing is missing. }
+  onboarding_probation:
+    label: Probation
+    editable: true
+    labels: { employee_id: Employee, probation_end: Probation end date, manager_user_id: Manager }
+    steps:
+      wait_for_probation_end: { title: Wait for probation to end, does: Waits until the last day of probation. }
+      probation_confirmation: { title: Confirm the employee, does: "The manager confirms, extends or asks HR." }
+  exit:
+    label: Exit
+    editable: true
+    message_to: { to: "ctx.leaver.email", who: the person leaving }
+    labels:
+      employee_code: Employee number
+      resignation_date: Date they resigned
+      requested_last_day: Last day they asked for
+      reason: Their reason
+      buyout_requested: Whether they asked to buy out notice
+      leaver: Employee and manager
+      acceptance: What the manager agreed
+      exit_terms: Last working day
+      kt_plan: Handover plan
+      laptop_id: Laptop
+      card_id: Access card
+      account_id: Work account
+      payroll_id: Payroll record
+      fnf: Settlement figures
+      signoff: Finance approval
+      relieving: Relieving letter
+    steps:
+      route_resignation: { title: Read the resignation, does: Finds the employee and the manager who decides., agent: folio }
+      accept_resignation: { title: Accept the resignation, does: The manager accepts and agrees the last day. }
+      compute_last_day: { title: Work out the last day, does: Applies your notice period rules. }
+      knowledge_transfer_plan: { title: Write the handover plan, does: Drafts a plan for the team. }
+      send_kt_plan: { title: Send the handover plan, does: Emails the plan. }
+      schedule_access_revocation: { title: Wait for the last day, does: Keeps access open until the end of the last day. }
+      find_laptop: { title: Find the laptop, does: Looks up what was issued. }
+      recover_assets: { title: Collect the laptop, does: Arranges its return. }
+      find_access_card: { title: Find the access card, does: Looks up the card. }
+      revoke_access_card: { title: Cancel the access card, does: Turns the card off. }
+      find_directory_account: { title: Find the work account, does: Looks up the account. }
+      disable_directory: { title: Close the work account, does: Turns the account off. }
+      find_payroll_record: { title: Find the payroll record, does: Looks up payroll. }
+      notify_payroll_exit: { title: Tell payroll, does: Tells payroll the employee is leaving. }
+      compute_fnf_inputs: { title: Work out the settlement, does: "Applies gratuity, leave and notice rules." }
+      fnf_signoff: { title: Approve the settlement, does: Finance checks the sums and signs. }
+      issue_relieving_letter: { title: Write the relieving letter, does: Prepares the letter once Finance has signed., agent: quill }
+      send_relieving_letter: { title: Send the relieving letter, does: Emails the letter., keep: The person leaving must get this letter. }
+      exit_survey: { title: Ask for feedback, does: Sends the exit survey. }
+      close_exit: { title: Close the record, does: Marks the employee as left. }
+  data_request:
+    label: Personal data requests
+    editable: false
+    why_locked: The law sets how these requests are answered.
+    labels: { data_request_id: Request, request: What was asked for, export: Copy of their data }
+    steps:
+      verify_requester: { title: Check the request, does: Confirms who is asking. }
+      build_export: { title: Prepare a copy of their data, does: Gathers what Relay holds., agent: folio }
+      review_correction: { title: Decide on the correction, does: HR approves or refuses. }
+      decide_erasure: { title: Decide on erasing data, does: "HR admin erases, or keeps what the law requires." }
+      close_request: { title: Close the request, does: Records how it ended. }
+      notify_requester: { title: Tell the person, does: Sends the answer. }
+  retention_sweeper:
+    label: Deleting old documents
+    editable: false
+    why_locked: The law and your data policy set when documents are deleted.
+    labels: { as_of: Date, expired: Documents past their date }
+    steps:
+      find_expired: { title: Find old documents, does: Lists what is past its date. }
+      purge_documents: { title: Delete them, does: Deletes the files and records it., agent: dispatch }

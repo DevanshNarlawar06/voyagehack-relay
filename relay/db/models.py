@@ -521,6 +521,21 @@ class PolicyDraft(Timestamped, Base):
     updated_by: Mapped[str] = mapped_column(String(200))
 
 
+class WorkflowDraft(Timestamped, Base):
+    """HR's unactivated changes to a workflow. One per workflow; deleted when made live.
+
+    `changes` is the structured edit, never YAML: the server builds the new version from
+    `base_version`, so a draft cannot hold anything the editor does not allow.
+    """
+
+    __tablename__ = "workflow_drafts"
+
+    workflow: Mapped[str] = mapped_column(String(100), unique=True)
+    base_version: Mapped[int] = mapped_column(Integer)
+    changes: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    updated_by: Mapped[str] = mapped_column(String(200))
+
+
 class UploadLink(Timestamped, Base):
     """A signed one-time upload link. Only the random part is kept, never the signed token."""
 

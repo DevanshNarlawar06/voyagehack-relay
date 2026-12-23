@@ -15,6 +15,7 @@ from relay.db import models as m
 
 NO_SUMMARY = "No summary was recorded for this task."
 _CONTEXT_PREFIX = "context_"
+_TITLES = {"hr.check": "A check in the workflow"}
 
 
 def _analysis(packet: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -58,6 +59,8 @@ def _context_facts(packet: Mapping[str, Any], names: Sequence[str]) -> Iterator[
         if shown is None:
             continue
         label = names[index].removeprefix("ctx.") if index < len(names) else None
+        if label and label.startswith('"'):  # HR's own words, in a check they added
+            label = "What to check"
         yield (_humanize(label) if label else f"Detail {index + 1}"), shown
 
 
@@ -100,7 +103,11 @@ def describe(task: m.HumanTask, context_names: Sequence[str]) -> tuple[str, Cont
     facts = _facts(packet, context_names)
     if analysis.get("summary") and recorded and str(recorded) not in str(summary):
         facts["Recorded reason"] = str(recorded)
-    title = packet.get("title") or f"{_humanize(task.kind.value)}: {_humanize(task.action).lower()}"
+    title = (
+        packet.get("title")
+        or _TITLES.get(task.action)
+        or f"{_humanize(task.kind.value)}: {_humanize(task.action).lower()}"
+    )
     return str(title), ContextPacketOut(
         summary=str(summary),
         from_analysis=bool(analysis.get("summary")),
