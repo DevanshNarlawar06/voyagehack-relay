@@ -69,6 +69,19 @@ class _LiteLLMProvider:
         )
 
 
+def preload(config: ModelsConfig) -> bool:
+    """Load the model library now if a tier uses a hosted model. Returns whether it did.
+
+    It takes minutes on a very slow machine, and would otherwise hold up the first model call.
+    """
+    tiers = (config.provider_for_tier("tier1"), config.provider_for_tier("tier2"))
+    if all(tier.litellm_model.startswith(_MOCK_PREFIX) for tier in tiers):
+        return False
+    import litellm  # noqa: F401
+
+    return True
+
+
 def _select_provider(config: Provider) -> ModelProvider:
     if config.litellm_model.startswith(_MOCK_PREFIX):
         return MockProvider()

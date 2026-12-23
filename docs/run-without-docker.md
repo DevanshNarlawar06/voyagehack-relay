@@ -104,6 +104,55 @@ Then start the console as in the README's quick start.
 - Free hosted databases can pause when unused. Open the project before a demo.
 - The tests create and drop whole databases. Run them against a local Postgres or in CI, not Supabase.
 
+## Host it free on Render
+
+For a demo with synthetic data. `render.yaml` describes one free web service in Frankfurt that runs
+the API with one worker in the same process, plus the mocks. No server, domain or Docker is needed;
+Render provides the `https` address.
+
+**What the free plan means**
+
+- It [sleeps after 15 minutes without a visitor](https://render.com/docs/free), and that can't be
+  changed. Asleep, workflows and reminders wait. Step 3 keeps it awake during set hours.
+- It is slow. Limited to 512 MB and a tenth of a CPU on a test machine, it answered
+  1.5 to 2.5 minutes after starting and began background work after 3 to 7. Memory peaked at 409 MB.
+- It has no lasting disk. The original files people upload are lost at each restart. What Relay read
+  from them, and everything else, is in the database. The mocks start empty each time.
+
+**1. Create the service**
+
+1. In Render, choose **New > Blueprint** and connect this repository.
+2. Fill in the values it asks for:
+   - `DATABASE_URL` and `RELAY_ENCRYPTION_KEY`: the same as in the `.env` the database was loaded with.
+   - `RELAY_ACCESS_CODE`: a long code that people type to sign in, for example from `openssl rand -hex 8`.
+   - `GEMINI_API_KEY`. To use the offline mock model instead, set both `RELAY_MODEL_TIER1` and
+     `RELAY_MODEL_TIER2` to `mock`.
+3. Create it and open `https://YOUR-SERVICE.onrender.com/api/v1/health`. It should show `{"status":"ok"}`.
+4. Sign in and raise a data request. If it stays on "waiting", the encryption key is probably wrong:
+   the service starts with any valid key, but can't read data that was stored with another one.
+
+Starting applies new migrations and updates the demo users. It never loads or resets the demo data.
+While it is live, don't run `relay up` or another copy against the same database.
+
+**2. Connect the console:** in Vercel, set `NEXT_PUBLIC_RELAY_API_URL` to the service's address and
+redeploy, as in [deployment.md](deployment.md#3-connect-the-console).
+
+**3. Keep it awake from 8:00 AM to 1:00 PM**
+
+Create a free job at [cron-job.org](https://cron-job.org) for the health address above, with the time
+zone **Asia/Kolkata** and the custom schedule:
+
+```
+*/10 8-12 * * *
+```
+
+The last visit is at 12:50 PM, so the service sleeps at about 1:05 PM. The 8:00 visit wakes it, and it
+is fully ready by about 8:10; to be ready at 8:00, add a second job with `50 7 * * *`. The first visit
+may be reported as timed out, because the service is still starting. That is expected.
+
+**To update,** choose **Manual Deploy** in Render. Merging to `main` does not deploy, because each start
+changes the shared database. Back up first.
+
 ## Host it publicly
 
 For an Ubuntu server with 2 GB of RAM or more, in the **same region as the database**, and a domain
