@@ -568,8 +568,8 @@ Built by a two-person team, each working with a Claude Code session (Anthropic).
 All runtime dependencies are permissively licensed. Check each at its pinned version (see `uv.lock` and `web/package-lock.json`) before submission.
 
 | Dependency | Licence | Used for |
-| pypdf | BSD-3-Clause | Reading the text of an uploaded resume |
 |---|---|---|
+| pypdf | BSD-3-Clause | Reading the text of an uploaded resume |
 | FastAPI, Pydantic, pydantic-settings | MIT | API and typed contracts |
 | SQLAlchemy, Alembic | MIT | ORM and migrations |
 | psycopg | LGPL-3.0 (used unmodified as a library) | Postgres driver |
