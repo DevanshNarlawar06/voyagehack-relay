@@ -1,0 +1,3027 @@
+{
+ "jobs": [
+  {
+   "ref": "JOB-4F39EB78",
+   "title": "Travel Operations Lead",
+   "department": "Operations",
+   "location": "Gurugram",
+   "manager_name": "Arjun Rao",
+   "open": true,
+   "requirements": [
+    {
+     "text": "4+ years in travel operations",
+     "importance": "high",
+     "must_have": true,
+     "id": "r1"
+    },
+    {
+     "text": "Handled customer complaints",
+     "importance": "high",
+     "must_have": false,
+     "id": "r2"
+    },
+    {
+     "text": "Managed a team",
+     "importance": "medium",
+     "must_have": false,
+     "id": "r3"
+    },
+    {
+     "text": "Knows coach and hotel suppliers",
+     "importance": "medium",
+     "must_have": false,
+     "id": "r4"
+    }
+   ],
+   "applicants": 2,
+   "stages": {
+    "shortlist": 1,
+    "offer": 1
+   }
+  },
+  {
+   "ref": "JOB-DE584A88",
+   "title": "Software Engineer",
+   "department": "Engineering",
+   "location": "Mumbai",
+   "manager_name": "Arjun Rao",
+   "open": true,
+   "requirements": [
+    {
+     "text": "3+ years building web services",
+     "importance": "high",
+     "must_have": true,
+     "id": "r1"
+    },
+    {
+     "text": "Works with databases",
+     "importance": "medium",
+     "must_have": false,
+     "id": "r2"
+    },
+    {
+     "text": "Writes automated tests",
+     "importance": "medium",
+     "must_have": false,
+     "id": "r3"
+    },
+    {
+     "text": "Runs live systems",
+     "importance": "low",
+     "must_have": false,
+     "id": "r4"
+    }
+   ],
+   "applicants": 3,
+   "stages": {
+    "shortlist": 1,
+    "final_choice": 1,
+    "interview": 1
+   }
+  },
+  {
+   "ref": "JOB-3AB006B5",
+   "title": "Key Account Manager",
+   "department": "Sales",
+   "location": "Bengaluru",
+   "manager_name": "Arjun Rao",
+   "open": true,
+   "requirements": [
+    {
+     "text": "3+ years managing business accounts",
+     "importance": "high",
+     "must_have": true,
+     "id": "r1"
+    },
+    {
+     "text": "Speaks Hindi and English",
+     "importance": "medium",
+     "must_have": true,
+     "id": "r2"
+    },
+    {
+     "text": "Owned a sales target",
+     "importance": "high",
+     "must_have": false,
+     "id": "r3"
+    },
+    {
+     "text": "Hotel or travel sales",
+     "importance": "medium",
+     "must_have": false,
+     "id": "r4"
+    },
+    {
+     "text": "CRM software",
+     "importance": "low",
+     "must_have": false,
+     "id": "r5"
+    }
+   ],
+   "applicants": 5,
+   "stages": {
+    "shortlist": 4,
+    "declined": 1
+   }
+  }
+ ],
+ "managers": [
+  {
+   "id": "0e6a5b7e-4103-4e44-8608-456a204da3d5",
+   "name": "Arjun Rao"
+  }
+ ],
+ "applicants": [
+  {
+   "ref": "APP-607E77B1",
+   "name": "Rhea Thomas",
+   "job_ref": "JOB-4F39EB78",
+   "job_title": "Travel Operations Lead",
+   "applied_at": "2026-12-23T14:54:05.436331+05:30",
+   "stage": "shortlist",
+   "score": 60,
+   "not_shown": [
+    "4+ years in travel operations"
+   ],
+   "run_id": "33fda360-2d0b-42b5-b957-8f7190a7d96f",
+   "email": "rhea.thomas@applicant.test",
+   "manager_name": "Arjun Rao",
+   "resume": "Rhea Thomas\nAddress: 14 Lake Road, Kochi\nPhone: 90000 11010\nEmail: rhea.thomas@relay.test\nDate of birth: 12/04/1996\nExperience\nFront desk manager, Backwater Inn, 2020 to 2025\nHandled customer complaints at the front desk\nManaged a team of five\nWorked with local hotel suppliers",
+   "resume_seen": "Phone: [hidden]\nEmail: [hidden]\nExperience\nFront desk manager, Backwater Inn, 2020 to 2025\nHandled customer complaints at the front desk\nManaged a team of five\nWorked with local hotel suppliers",
+   "score_hidden": false,
+   "proof": [
+    {
+     "text": "4+ years in travel operations",
+     "importance": "high",
+     "must_have": true,
+     "level": "none",
+     "quote": null
+    },
+    {
+     "text": "Handled customer complaints",
+     "importance": "high",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Handled customer complaints at the front desk"
+    },
+    {
+     "text": "Managed a team",
+     "importance": "medium",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Managed a team of five"
+    },
+    {
+     "text": "Knows coach and hotel suppliers",
+     "importance": "medium",
+     "must_have": false,
+     "level": "some",
+     "quote": "Worked with local hotel suppliers"
+    }
+   ],
+   "interview": null,
+   "steps": [
+    {
+     "id": "open_application",
+     "title": "Open the application",
+     "does": "Hides the name, contact details and birth date.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.677738+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": [
+      "Name, email and hiring manager",
+      "Resume with personal details hidden",
+      "What the job needs",
+      "Consented purposes"
+     ]
+    },
+    {
+     "id": "read_resume",
+     "title": "Read the resume",
+     "does": "Lists the facts without knowing what the job needs.",
+     "agent": "folio",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.858223+05:30",
+     "sees": [
+      "Resume with personal details hidden"
+     ],
+     "passes_on": [
+      "Facts from the resume"
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Compare with the job",
+     "does": "Finds the line that shows each need is met.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.014743+05:30",
+     "sees": [
+      "Facts from the resume",
+      "What the job needs"
+     ],
+     "passes_on": [
+      "Proof for each need"
+     ]
+    },
+    {
+     "id": "add_up_score",
+     "title": "Add up the score",
+     "does": "Adds up the proof. More important needs count for more.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.136081+05:30",
+     "sees": [
+      "Application number",
+      "What the job needs",
+      "Proof for each need"
+     ],
+     "passes_on": [
+      "Score"
+     ]
+    },
+    {
+     "id": "shortlist",
+     "title": "Choose who to meet",
+     "does": "HR decides. The score is only a suggestion.",
+     "agent": null,
+     "role": "hr_ops",
+     "status": "WAITING_HUMAN",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score"
+     ],
+     "passes_on": [
+      "HR's decision"
+     ]
+    },
+    {
+     "id": "plan_interview",
+     "title": "Pick an interview time",
+     "does": "Finds a morning at least two working days away.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Interview time"
+     ]
+    },
+    {
+     "id": "book_interview",
+     "title": "Book the interview",
+     "does": "Puts it in the calendar.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number",
+      "Interview time"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "write_invite",
+     "title": "Write the invite",
+     "does": "Writes a short invite.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview invite"
+     ]
+    },
+    {
+     "id": "send_invite",
+     "title": "Send the invite",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview invite"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "interview_notes",
+     "title": "Add interview notes",
+     "does": "The hiring manager writes them before seeing the score.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview notes"
+     ]
+    },
+    {
+     "id": "final_choice",
+     "title": "Make the final choice",
+     "does": "The hiring manager decides.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score",
+      "Interview notes"
+     ],
+     "passes_on": [
+      "Final choice"
+     ]
+    },
+    {
+     "id": "write_decline",
+     "title": "Write a kind no",
+     "does": "Writes only after a person has said no, without the reason.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager"
+     ],
+     "passes_on": [
+      "Reply to the applicant"
+     ]
+    },
+    {
+     "id": "send_decline",
+     "title": "Send the no",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Reply to the applicant"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "close_declined",
+     "title": "Close the application",
+     "does": "Starts the time until their data is deleted.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "await_offer",
+     "title": "Wait for the offer",
+     "does": "Reminds HR to prepare the offer.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Offer"
+     ]
+    }
+   ],
+   "decisions": [],
+   "open_task_id": "cc5119bf-da23-467c-b5bc-23de10d25fd7",
+   "hire_ref": null
+  },
+  {
+   "ref": "APP-FE5B7A2A",
+   "name": "Harpreet Bedi",
+   "job_ref": "JOB-4F39EB78",
+   "job_title": "Travel Operations Lead",
+   "applied_at": "2026-12-23T14:54:05.436331+05:30",
+   "stage": "offer",
+   "score": 100,
+   "not_shown": [],
+   "run_id": "05733c91-dec2-4bb8-98b2-414e0e4658e0",
+   "email": "harpreet.bedi@applicant.test",
+   "manager_name": "Arjun Rao",
+   "resume": "Harpreet Bedi\nAddress: 14 Lake Road, Gurugram\nPhone: 90000 11009\nEmail: harpreet.bedi@relay.test\nDate of birth: 12/04/1989\nExperience\nOperations lead, Ridgeway Trips, 2017 to 2025\nRan travel operations for 60 coach departures a month\nManaged a team of eight coordinators\nHandled customer complaints and refunds\nAgreed yearly rates with coach and hotel suppliers",
+   "resume_seen": "Phone: [hidden]\nEmail: [hidden]\nExperience\nOperations lead, Ridgeway Trips, 2017 to 2025\nRan travel operations for 60 coach departures a month\nManaged a team of eight coordinators\nHandled customer complaints and refunds\nAgreed yearly rates with coach and hotel suppliers",
+   "score_hidden": false,
+   "proof": [
+    {
+     "text": "4+ years in travel operations",
+     "importance": "high",
+     "must_have": true,
+     "level": "clear",
+     "quote": "Ran travel operations for 60 coach departures a month"
+    },
+    {
+     "text": "Handled customer complaints",
+     "importance": "high",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Handled customer complaints and refunds"
+    },
+    {
+     "text": "Managed a team",
+     "importance": "medium",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Managed a team of eight coordinators"
+    },
+    {
+     "text": "Knows coach and hotel suppliers",
+     "importance": "medium",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Agreed yearly rates with coach and hotel suppliers"
+    }
+   ],
+   "interview": "Friday 25 December, 11:00 am",
+   "steps": [
+    {
+     "id": "open_application",
+     "title": "Open the application",
+     "does": "Hides the name, contact details and birth date.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.665586+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": [
+      "Name, email and hiring manager",
+      "Resume with personal details hidden",
+      "What the job needs",
+      "Consented purposes"
+     ]
+    },
+    {
+     "id": "read_resume",
+     "title": "Read the resume",
+     "does": "Lists the facts without knowing what the job needs.",
+     "agent": "folio",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.841697+05:30",
+     "sees": [
+      "Resume with personal details hidden"
+     ],
+     "passes_on": [
+      "Facts from the resume"
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Compare with the job",
+     "does": "Finds the line that shows each need is met.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.998848+05:30",
+     "sees": [
+      "Facts from the resume",
+      "What the job needs"
+     ],
+     "passes_on": [
+      "Proof for each need"
+     ]
+    },
+    {
+     "id": "add_up_score",
+     "title": "Add up the score",
+     "does": "Adds up the proof. More important needs count for more.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.124730+05:30",
+     "sees": [
+      "Application number",
+      "What the job needs",
+      "Proof for each need"
+     ],
+     "passes_on": [
+      "Score"
+     ]
+    },
+    {
+     "id": "shortlist",
+     "title": "Choose who to meet",
+     "does": "HR decides. The score is only a suggestion.",
+     "agent": null,
+     "role": "hr_ops",
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:45.683270+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Score"
+     ],
+     "passes_on": [
+      "HR's decision"
+     ]
+    },
+    {
+     "id": "plan_interview",
+     "title": "Pick an interview time",
+     "does": "Finds a morning at least two working days away.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:45.747055+05:30",
+     "sees": [],
+     "passes_on": [
+      "Interview time"
+     ]
+    },
+    {
+     "id": "book_interview",
+     "title": "Book the interview",
+     "does": "Puts it in the calendar.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:46.261947+05:30",
+     "sees": [
+      "Application number",
+      "Interview time"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "write_invite",
+     "title": "Write the invite",
+     "does": "Writes a short invite.",
+     "agent": "quill",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:46.298208+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview invite"
+     ]
+    },
+    {
+     "id": "send_invite",
+     "title": "Send the invite",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:46.831169+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview invite"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "interview_notes",
+     "title": "Add interview notes",
+     "does": "The hiring manager writes them before seeing the score.",
+     "agent": null,
+     "role": "manager",
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:49.825446+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview notes"
+     ]
+    },
+    {
+     "id": "final_choice",
+     "title": "Make the final choice",
+     "does": "The hiring manager decides.",
+     "agent": null,
+     "role": "manager",
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:53.960771+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Score",
+      "Interview notes"
+     ],
+     "passes_on": [
+      "Final choice"
+     ]
+    },
+    {
+     "id": "write_decline",
+     "title": "Write a kind no",
+     "does": "Writes only after a person has said no, without the reason.",
+     "agent": "quill",
+     "role": null,
+     "status": "SKIPPED",
+     "finished_at": "2026-12-23T14:54:53.964280+05:30",
+     "sees": [
+      "Name, email and hiring manager"
+     ],
+     "passes_on": [
+      "Reply to the applicant"
+     ]
+    },
+    {
+     "id": "send_decline",
+     "title": "Send the no",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SKIPPED",
+     "finished_at": "2026-12-23T14:54:53.964280+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Reply to the applicant"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "close_declined",
+     "title": "Close the application",
+     "does": "Starts the time until their data is deleted.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SKIPPED",
+     "finished_at": "2026-12-23T14:54:53.964280+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "await_offer",
+     "title": "Wait for the offer",
+     "does": "Reminds HR to prepare the offer.",
+     "agent": "tempo",
+     "role": null,
+     "status": "WAITING_TIMER",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Offer"
+     ]
+    }
+   ],
+   "decisions": [
+    {
+     "title": "Choose who to meet",
+     "by": "Meera Nair",
+     "option": "shortlist",
+     "reason": "Clear match on what matters",
+     "notes": null,
+     "at": "2026-12-23T14:54:45.673908+05:30"
+    },
+    {
+     "title": "Add interview notes",
+     "by": "Arjun Rao",
+     "option": "yes",
+     "reason": null,
+     "notes": "Explained trade-offs without being asked. Calm under pressure.",
+     "at": "2026-12-23T14:54:49.816865+05:30"
+    },
+    {
+     "title": "Make the final choice",
+     "by": "Arjun Rao",
+     "option": "choose",
+     "reason": "Best interview of the group",
+     "notes": null,
+     "at": "2026-12-23T14:54:53.950455+05:30"
+    }
+   ],
+   "open_task_id": null,
+   "hire_ref": null
+  },
+  {
+   "ref": "APP-3743A528",
+   "name": "Nikhil Verma",
+   "job_ref": "JOB-DE584A88",
+   "job_title": "Software Engineer",
+   "applied_at": "2026-12-23T14:54:05.391622+05:30",
+   "stage": "shortlist",
+   "score": 44,
+   "not_shown": [],
+   "run_id": "c222b0c5-6d49-4da6-872d-37863d0cc6e5",
+   "email": "nikhil.verma@applicant.test",
+   "manager_name": "Arjun Rao",
+   "resume": "Nikhil Verma\nAddress: 14 Lake Road, Indore\nPhone: 90000 11008\nEmail: nikhil.verma@relay.test\nDate of birth: 12/04/2001\nExperience\nJunior developer, Tallgrass IT, 2024 to 2025\nOne year on an internal web portal in PHP\nSkills\nMySQL databases, reports and backups\nEducation\nBCA",
+   "resume_seen": "Phone: [hidden]\nEmail: [hidden]\nExperience\nJunior developer, Tallgrass IT, 2024 to 2025\nOne year on an internal web portal in PHP\nSkills\nMySQL databases, reports and backups\nEducation\nBCA",
+   "score_hidden": false,
+   "proof": [
+    {
+     "text": "3+ years building web services",
+     "importance": "high",
+     "must_have": true,
+     "level": "some",
+     "quote": "One year on an internal web portal in PHP"
+    },
+    {
+     "text": "Works with databases",
+     "importance": "medium",
+     "must_have": false,
+     "level": "clear",
+     "quote": "MySQL databases, reports and backups"
+    },
+    {
+     "text": "Writes automated tests",
+     "importance": "medium",
+     "must_have": false,
+     "level": "none",
+     "quote": null
+    },
+    {
+     "text": "Runs live systems",
+     "importance": "low",
+     "must_have": false,
+     "level": "none",
+     "quote": null
+    }
+   ],
+   "interview": null,
+   "steps": [
+    {
+     "id": "open_application",
+     "title": "Open the application",
+     "does": "Hides the name, contact details and birth date.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.653794+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": [
+      "Name, email and hiring manager",
+      "Resume with personal details hidden",
+      "What the job needs",
+      "Consented purposes"
+     ]
+    },
+    {
+     "id": "read_resume",
+     "title": "Read the resume",
+     "does": "Lists the facts without knowing what the job needs.",
+     "agent": "folio",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.819982+05:30",
+     "sees": [
+      "Resume with personal details hidden"
+     ],
+     "passes_on": [
+      "Facts from the resume"
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Compare with the job",
+     "does": "Finds the line that shows each need is met.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.984387+05:30",
+     "sees": [
+      "Facts from the resume",
+      "What the job needs"
+     ],
+     "passes_on": [
+      "Proof for each need"
+     ]
+    },
+    {
+     "id": "add_up_score",
+     "title": "Add up the score",
+     "does": "Adds up the proof. More important needs count for more.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.114495+05:30",
+     "sees": [
+      "Application number",
+      "What the job needs",
+      "Proof for each need"
+     ],
+     "passes_on": [
+      "Score"
+     ]
+    },
+    {
+     "id": "shortlist",
+     "title": "Choose who to meet",
+     "does": "HR decides. The score is only a suggestion.",
+     "agent": null,
+     "role": "hr_ops",
+     "status": "WAITING_HUMAN",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score"
+     ],
+     "passes_on": [
+      "HR's decision"
+     ]
+    },
+    {
+     "id": "plan_interview",
+     "title": "Pick an interview time",
+     "does": "Finds a morning at least two working days away.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Interview time"
+     ]
+    },
+    {
+     "id": "book_interview",
+     "title": "Book the interview",
+     "does": "Puts it in the calendar.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number",
+      "Interview time"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "write_invite",
+     "title": "Write the invite",
+     "does": "Writes a short invite.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview invite"
+     ]
+    },
+    {
+     "id": "send_invite",
+     "title": "Send the invite",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview invite"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "interview_notes",
+     "title": "Add interview notes",
+     "does": "The hiring manager writes them before seeing the score.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview notes"
+     ]
+    },
+    {
+     "id": "final_choice",
+     "title": "Make the final choice",
+     "does": "The hiring manager decides.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score",
+      "Interview notes"
+     ],
+     "passes_on": [
+      "Final choice"
+     ]
+    },
+    {
+     "id": "write_decline",
+     "title": "Write a kind no",
+     "does": "Writes only after a person has said no, without the reason.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager"
+     ],
+     "passes_on": [
+      "Reply to the applicant"
+     ]
+    },
+    {
+     "id": "send_decline",
+     "title": "Send the no",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Reply to the applicant"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "close_declined",
+     "title": "Close the application",
+     "does": "Starts the time until their data is deleted.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "await_offer",
+     "title": "Wait for the offer",
+     "does": "Reminds HR to prepare the offer.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Offer"
+     ]
+    }
+   ],
+   "decisions": [],
+   "open_task_id": "53ae3ce8-757e-4ff5-9a0f-57604dd834da",
+   "hire_ref": null
+  },
+  {
+   "ref": "APP-CA4B9CDC",
+   "name": "Arnav Iyer",
+   "job_ref": "JOB-DE584A88",
+   "job_title": "Software Engineer",
+   "applied_at": "2026-12-23T14:54:05.391622+05:30",
+   "stage": "final_choice",
+   "score": 100,
+   "not_shown": [],
+   "run_id": "c5937a72-0580-4eb1-81ef-d058ba90e63f",
+   "email": "arnav.iyer@applicant.test",
+   "manager_name": "Arjun Rao",
+   "resume": "Arnav Iyer\nAddress: 14 Lake Road, Mumbai\nPhone: 90000 11006\nEmail: arnav.iyer@relay.test\nDate of birth: 12/04/1995\nExperience\nBackend developer, Lanternworks, 2020 to 2025\nBuilt and ran web services in Python for five years\nShared the on-call rota for live systems\nSkills\nPostgreSQL databases and query tuning\nWrote automated tests that raised coverage from 40% to 85%\nEducation\nB.E. Computer Engineering",
+   "resume_seen": "Phone: [hidden]\nEmail: [hidden]\nExperience\nBackend developer, Lanternworks, 2020 to 2025\nBuilt and ran web services in Python for five years\nShared the on-call rota for live systems\nSkills\nPostgreSQL databases and query tuning\nWrote automated tests that raised coverage from 40% to 85%\nEducation\nB.E. Computer Engineering",
+   "score_hidden": false,
+   "proof": [
+    {
+     "text": "3+ years building web services",
+     "importance": "high",
+     "must_have": true,
+     "level": "clear",
+     "quote": "Built and ran web services in Python for five years"
+    },
+    {
+     "text": "Works with databases",
+     "importance": "medium",
+     "must_have": false,
+     "level": "clear",
+     "quote": "PostgreSQL databases and query tuning"
+    },
+    {
+     "text": "Writes automated tests",
+     "importance": "medium",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Wrote automated tests that raised coverage from 40% to 85%"
+    },
+    {
+     "text": "Runs live systems",
+     "importance": "low",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Shared the on-call rota for live systems"
+    }
+   ],
+   "interview": "Friday 25 December, 11:00 am",
+   "steps": [
+    {
+     "id": "open_application",
+     "title": "Open the application",
+     "does": "Hides the name, contact details and birth date.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.627202+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": [
+      "Name, email and hiring manager",
+      "Resume with personal details hidden",
+      "What the job needs",
+      "Consented purposes"
+     ]
+    },
+    {
+     "id": "read_resume",
+     "title": "Read the resume",
+     "does": "Lists the facts without knowing what the job needs.",
+     "agent": "folio",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.785051+05:30",
+     "sees": [
+      "Resume with personal details hidden"
+     ],
+     "passes_on": [
+      "Facts from the resume"
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Compare with the job",
+     "does": "Finds the line that shows each need is met.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.955472+05:30",
+     "sees": [
+      "Facts from the resume",
+      "What the job needs"
+     ],
+     "passes_on": [
+      "Proof for each need"
+     ]
+    },
+    {
+     "id": "add_up_score",
+     "title": "Add up the score",
+     "does": "Adds up the proof. More important needs count for more.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.091540+05:30",
+     "sees": [
+      "Application number",
+      "What the job needs",
+      "Proof for each need"
+     ],
+     "passes_on": [
+      "Score"
+     ]
+    },
+    {
+     "id": "shortlist",
+     "title": "Choose who to meet",
+     "does": "HR decides. The score is only a suggestion.",
+     "agent": null,
+     "role": "hr_ops",
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:00.168101+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Score"
+     ],
+     "passes_on": [
+      "HR's decision"
+     ]
+    },
+    {
+     "id": "plan_interview",
+     "title": "Pick an interview time",
+     "does": "Finds a morning at least two working days away.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:00.279704+05:30",
+     "sees": [],
+     "passes_on": [
+      "Interview time"
+     ]
+    },
+    {
+     "id": "book_interview",
+     "title": "Book the interview",
+     "does": "Puts it in the calendar.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:00.858660+05:30",
+     "sees": [
+      "Application number",
+      "Interview time"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "write_invite",
+     "title": "Write the invite",
+     "does": "Writes a short invite.",
+     "agent": "quill",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:00.902424+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview invite"
+     ]
+    },
+    {
+     "id": "send_invite",
+     "title": "Send the invite",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:01.438038+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview invite"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "interview_notes",
+     "title": "Add interview notes",
+     "does": "The hiring manager writes them before seeing the score.",
+     "agent": null,
+     "role": "manager",
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:04.323976+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview notes"
+     ]
+    },
+    {
+     "id": "final_choice",
+     "title": "Make the final choice",
+     "does": "The hiring manager decides.",
+     "agent": null,
+     "role": "manager",
+     "status": "WAITING_HUMAN",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score",
+      "Interview notes"
+     ],
+     "passes_on": [
+      "Final choice"
+     ]
+    },
+    {
+     "id": "write_decline",
+     "title": "Write a kind no",
+     "does": "Writes only after a person has said no, without the reason.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager"
+     ],
+     "passes_on": [
+      "Reply to the applicant"
+     ]
+    },
+    {
+     "id": "send_decline",
+     "title": "Send the no",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Reply to the applicant"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "close_declined",
+     "title": "Close the application",
+     "does": "Starts the time until their data is deleted.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "await_offer",
+     "title": "Wait for the offer",
+     "does": "Reminds HR to prepare the offer.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Offer"
+     ]
+    }
+   ],
+   "decisions": [
+    {
+     "title": "Choose who to meet",
+     "by": "Meera Nair",
+     "option": "shortlist",
+     "reason": "Strong background for this job",
+     "notes": null,
+     "at": "2026-12-23T14:55:00.157916+05:30"
+    },
+    {
+     "title": "Add interview notes",
+     "by": "Arjun Rao",
+     "option": "yes",
+     "reason": null,
+     "notes": "Good listener. Would need some help in the first month.",
+     "at": "2026-12-23T14:55:04.312825+05:30"
+    }
+   ],
+   "open_task_id": null,
+   "hire_ref": null
+  },
+  {
+   "ref": "APP-E58CE44C",
+   "name": "Zoya Fernandes",
+   "job_ref": "JOB-DE584A88",
+   "job_title": "Software Engineer",
+   "applied_at": "2026-12-23T14:54:05.391622+05:30",
+   "stage": "interview",
+   "score": 100,
+   "not_shown": [],
+   "run_id": "a9d3296e-bcc5-4cd1-8d9d-1d1918e6b2d8",
+   "email": "zoya.fernandes@applicant.test",
+   "manager_name": "Arjun Rao",
+   "resume": "Zoya Fernandes\nAddress: 14 Lake Road, Pune\nPhone: 90000 11007\nEmail: zoya.fernandes@relay.test\nDate of birth: 12/04/1997\nExperience\nSoftware engineer, Quarry Labs, 2021 to 2025\nFour years building web services in Node and Go\nRuns live systems on AWS for three products\nSkills\nSome work with MongoDB databases\nAutomated tests for the browser\nEducation\nB.Tech Information Technology",
+   "resume_seen": "Phone: [hidden]\nEmail: [hidden]\nExperience\nSoftware engineer, Quarry Labs, 2021 to 2025\nFour years building web services in Node and Go\nRuns live systems on AWS for three products\nSkills\nSome work with MongoDB databases\nAutomated tests for the browser\nEducation\nB.Tech Information Technology",
+   "score_hidden": false,
+   "proof": [
+    {
+     "text": "3+ years building web services",
+     "importance": "high",
+     "must_have": true,
+     "level": "clear",
+     "quote": "Four years building web services in Node and Go"
+    },
+    {
+     "text": "Works with databases",
+     "importance": "medium",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Some work with MongoDB databases"
+    },
+    {
+     "text": "Writes automated tests",
+     "importance": "medium",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Automated tests for the browser"
+    },
+    {
+     "text": "Runs live systems",
+     "importance": "low",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Runs live systems on AWS for three products"
+    }
+   ],
+   "interview": "Friday 25 December, 11:00 am",
+   "steps": [
+    {
+     "id": "open_application",
+     "title": "Open the application",
+     "does": "Hides the name, contact details and birth date.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.640723+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": [
+      "Name, email and hiring manager",
+      "Resume with personal details hidden",
+      "What the job needs",
+      "Consented purposes"
+     ]
+    },
+    {
+     "id": "read_resume",
+     "title": "Read the resume",
+     "does": "Lists the facts without knowing what the job needs.",
+     "agent": "folio",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.799266+05:30",
+     "sees": [
+      "Resume with personal details hidden"
+     ],
+     "passes_on": [
+      "Facts from the resume"
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Compare with the job",
+     "does": "Finds the line that shows each need is met.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.970196+05:30",
+     "sees": [
+      "Facts from the resume",
+      "What the job needs"
+     ],
+     "passes_on": [
+      "Proof for each need"
+     ]
+    },
+    {
+     "id": "add_up_score",
+     "title": "Add up the score",
+     "does": "Adds up the proof. More important needs count for more.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.104000+05:30",
+     "sees": [
+      "Application number",
+      "What the job needs",
+      "Proof for each need"
+     ],
+     "passes_on": [
+      "Score"
+     ]
+    },
+    {
+     "id": "shortlist",
+     "title": "Choose who to meet",
+     "does": "HR decides. The score is only a suggestion.",
+     "agent": null,
+     "role": "hr_ops",
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:10.490898+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Score"
+     ],
+     "passes_on": [
+      "HR's decision"
+     ]
+    },
+    {
+     "id": "plan_interview",
+     "title": "Pick an interview time",
+     "does": "Finds a morning at least two working days away.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:10.654998+05:30",
+     "sees": [],
+     "passes_on": [
+      "Interview time"
+     ]
+    },
+    {
+     "id": "book_interview",
+     "title": "Book the interview",
+     "does": "Puts it in the calendar.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:11.182301+05:30",
+     "sees": [
+      "Application number",
+      "Interview time"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "write_invite",
+     "title": "Write the invite",
+     "does": "Writes a short invite.",
+     "agent": "quill",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:11.211217+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview invite"
+     ]
+    },
+    {
+     "id": "send_invite",
+     "title": "Send the invite",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:55:11.721087+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview invite"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "interview_notes",
+     "title": "Add interview notes",
+     "does": "The hiring manager writes them before seeing the score.",
+     "agent": null,
+     "role": "manager",
+     "status": "WAITING_HUMAN",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview notes"
+     ]
+    },
+    {
+     "id": "final_choice",
+     "title": "Make the final choice",
+     "does": "The hiring manager decides.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score",
+      "Interview notes"
+     ],
+     "passes_on": [
+      "Final choice"
+     ]
+    },
+    {
+     "id": "write_decline",
+     "title": "Write a kind no",
+     "does": "Writes only after a person has said no, without the reason.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager"
+     ],
+     "passes_on": [
+      "Reply to the applicant"
+     ]
+    },
+    {
+     "id": "send_decline",
+     "title": "Send the no",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Reply to the applicant"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "close_declined",
+     "title": "Close the application",
+     "does": "Starts the time until their data is deleted.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "await_offer",
+     "title": "Wait for the offer",
+     "does": "Reminds HR to prepare the offer.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Offer"
+     ]
+    }
+   ],
+   "decisions": [
+    {
+     "title": "Choose who to meet",
+     "by": "Meera Nair",
+     "option": "shortlist",
+     "reason": "Has done this work before",
+     "notes": null,
+     "at": "2026-12-23T14:55:10.478026+05:30"
+    }
+   ],
+   "open_task_id": null,
+   "hire_ref": null
+  },
+  {
+   "ref": "APP-1FA38708",
+   "name": "Leah Dsouza",
+   "job_ref": "JOB-3AB006B5",
+   "job_title": "Key Account Manager",
+   "applied_at": "2026-12-23T14:54:05.276921+05:30",
+   "stage": "shortlist",
+   "score": 73,
+   "not_shown": [
+    "Speaks Hindi and English"
+   ],
+   "run_id": "e946ffba-fa2c-47a0-814a-3d247e80ecb7",
+   "email": "leah.dsouza@applicant.test",
+   "manager_name": "Arjun Rao",
+   "resume": "Leah Dsouza\nAddress: 14 Lake Road, Panaji\nPhone: 90000 11004\nEmail: leah.dsouza@relay.test\nDate of birth: 12/04/1990\nExperience\nCorporate sales manager, Palmline Air, 2018 to 2025\nSeven years managing key business accounts\nSold airline seats to corporate travel desks\nOwned a sales target and grew accounts by 28% in one year\nSkills\nZoho and Salesforce CRM software\nLanguages\nKonkani and Portuguese",
+   "resume_seen": "Phone: [hidden]\nEmail: [hidden]\nExperience\nCorporate sales manager, Palmline Air, 2018 to 2025\nSeven years managing key business accounts\nSold airline seats to corporate travel desks\nOwned a sales target and grew accounts by 28% in one year\nSkills\nZoho and Salesforce CRM software\nLanguages\nKonkani and Portuguese",
+   "score_hidden": false,
+   "proof": [
+    {
+     "text": "3+ years managing business accounts",
+     "importance": "high",
+     "must_have": true,
+     "level": "clear",
+     "quote": "Seven years managing key business accounts"
+    },
+    {
+     "text": "Speaks Hindi and English",
+     "importance": "medium",
+     "must_have": true,
+     "level": "none",
+     "quote": null
+    },
+    {
+     "text": "Owned a sales target",
+     "importance": "high",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Owned a sales target and grew accounts by 28% in one year"
+    },
+    {
+     "text": "Hotel or travel sales",
+     "importance": "medium",
+     "must_have": false,
+     "level": "some",
+     "quote": "Corporate sales manager, Palmline Air, 2018 to 2025"
+    },
+    {
+     "text": "CRM software",
+     "importance": "low",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Zoho and Salesforce CRM software"
+    }
+   ],
+   "interview": null,
+   "steps": [
+    {
+     "id": "open_application",
+     "title": "Open the application",
+     "does": "Hides the name, contact details and birth date.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.586696+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": [
+      "Name, email and hiring manager",
+      "Resume with personal details hidden",
+      "What the job needs",
+      "Consented purposes"
+     ]
+    },
+    {
+     "id": "read_resume",
+     "title": "Read the resume",
+     "does": "Lists the facts without knowing what the job needs.",
+     "agent": "folio",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.757331+05:30",
+     "sees": [
+      "Resume with personal details hidden"
+     ],
+     "passes_on": [
+      "Facts from the resume"
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Compare with the job",
+     "does": "Finds the line that shows each need is met.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.926504+05:30",
+     "sees": [
+      "Facts from the resume",
+      "What the job needs"
+     ],
+     "passes_on": [
+      "Proof for each need"
+     ]
+    },
+    {
+     "id": "add_up_score",
+     "title": "Add up the score",
+     "does": "Adds up the proof. More important needs count for more.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.066224+05:30",
+     "sees": [
+      "Application number",
+      "What the job needs",
+      "Proof for each need"
+     ],
+     "passes_on": [
+      "Score"
+     ]
+    },
+    {
+     "id": "shortlist",
+     "title": "Choose who to meet",
+     "does": "HR decides. The score is only a suggestion.",
+     "agent": null,
+     "role": "hr_ops",
+     "status": "WAITING_HUMAN",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score"
+     ],
+     "passes_on": [
+      "HR's decision"
+     ]
+    },
+    {
+     "id": "plan_interview",
+     "title": "Pick an interview time",
+     "does": "Finds a morning at least two working days away.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Interview time"
+     ]
+    },
+    {
+     "id": "book_interview",
+     "title": "Book the interview",
+     "does": "Puts it in the calendar.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number",
+      "Interview time"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "write_invite",
+     "title": "Write the invite",
+     "does": "Writes a short invite.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview invite"
+     ]
+    },
+    {
+     "id": "send_invite",
+     "title": "Send the invite",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview invite"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "interview_notes",
+     "title": "Add interview notes",
+     "does": "The hiring manager writes them before seeing the score.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview notes"
+     ]
+    },
+    {
+     "id": "final_choice",
+     "title": "Make the final choice",
+     "does": "The hiring manager decides.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score",
+      "Interview notes"
+     ],
+     "passes_on": [
+      "Final choice"
+     ]
+    },
+    {
+     "id": "write_decline",
+     "title": "Write a kind no",
+     "does": "Writes only after a person has said no, without the reason.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager"
+     ],
+     "passes_on": [
+      "Reply to the applicant"
+     ]
+    },
+    {
+     "id": "send_decline",
+     "title": "Send the no",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Reply to the applicant"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "close_declined",
+     "title": "Close the application",
+     "does": "Starts the time until their data is deleted.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "await_offer",
+     "title": "Wait for the offer",
+     "does": "Reminds HR to prepare the offer.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Offer"
+     ]
+    }
+   ],
+   "decisions": [],
+   "open_task_id": "b02f2303-88c5-4acb-9eb0-40ab8a81cb9a",
+   "hire_ref": null
+  },
+  {
+   "ref": "APP-B95DA8C0",
+   "name": "Sneha Pawar",
+   "job_ref": "JOB-3AB006B5",
+   "job_title": "Key Account Manager",
+   "applied_at": "2026-12-23T14:54:05.276921+05:30",
+   "stage": "declined",
+   "score": 36,
+   "not_shown": [
+    "3+ years managing business accounts"
+   ],
+   "run_id": "94d3e9cf-0ca3-4e64-aab5-43e66bfb59fd",
+   "email": "sneha.pawar@applicant.test",
+   "manager_name": "Arjun Rao",
+   "resume": "Sneha Pawar\nAddress: 14 Lake Road, Nashik\nPhone: 90000 11005\nEmail: sneha.pawar@relay.test\nDate of birth: 12/04/1999\nExperience\nStore supervisor, Harbour Retail, 2021 to 2025\nMet the monthly store target\nTrained four new staff\nSkills\nBilling and loyalty card software\nLanguages\nSpeaks Hindi and English",
+   "resume_seen": "Phone: [hidden]\nEmail: [hidden]\nExperience\nStore supervisor, Harbour Retail, 2021 to 2025\nMet the monthly store target\nTrained four new staff\nSkills\nBilling and loyalty card software\nLanguages\nSpeaks Hindi and English",
+   "score_hidden": false,
+   "proof": [
+    {
+     "text": "3+ years managing business accounts",
+     "importance": "high",
+     "must_have": true,
+     "level": "none",
+     "quote": null
+    },
+    {
+     "text": "Speaks Hindi and English",
+     "importance": "medium",
+     "must_have": true,
+     "level": "clear",
+     "quote": "Speaks Hindi and English"
+    },
+    {
+     "text": "Owned a sales target",
+     "importance": "high",
+     "must_have": false,
+     "level": "some",
+     "quote": "Met the monthly store target"
+    },
+    {
+     "text": "Hotel or travel sales",
+     "importance": "medium",
+     "must_have": false,
+     "level": "none",
+     "quote": null
+    },
+    {
+     "text": "CRM software",
+     "importance": "low",
+     "must_have": false,
+     "level": "some",
+     "quote": "Billing and loyalty card software"
+    }
+   ],
+   "interview": null,
+   "steps": [
+    {
+     "id": "open_application",
+     "title": "Open the application",
+     "does": "Hides the name, contact details and birth date.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.612847+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": [
+      "Name, email and hiring manager",
+      "Resume with personal details hidden",
+      "What the job needs",
+      "Consented purposes"
+     ]
+    },
+    {
+     "id": "read_resume",
+     "title": "Read the resume",
+     "does": "Lists the facts without knowing what the job needs.",
+     "agent": "folio",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.770837+05:30",
+     "sees": [
+      "Resume with personal details hidden"
+     ],
+     "passes_on": [
+      "Facts from the resume"
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Compare with the job",
+     "does": "Finds the line that shows each need is met.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.940554+05:30",
+     "sees": [
+      "Facts from the resume",
+      "What the job needs"
+     ],
+     "passes_on": [
+      "Proof for each need"
+     ]
+    },
+    {
+     "id": "add_up_score",
+     "title": "Add up the score",
+     "does": "Adds up the proof. More important needs count for more.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.076909+05:30",
+     "sees": [
+      "Application number",
+      "What the job needs",
+      "Proof for each need"
+     ],
+     "passes_on": [
+      "Score"
+     ]
+    },
+    {
+     "id": "shortlist",
+     "title": "Choose who to meet",
+     "does": "HR decides. The score is only a suggestion.",
+     "agent": null,
+     "role": "hr_ops",
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:41.485243+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Score"
+     ],
+     "passes_on": [
+      "HR's decision"
+     ]
+    },
+    {
+     "id": "plan_interview",
+     "title": "Pick an interview time",
+     "does": "Finds a morning at least two working days away.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SKIPPED",
+     "finished_at": "2026-12-23T14:54:41.493810+05:30",
+     "sees": [],
+     "passes_on": [
+      "Interview time"
+     ]
+    },
+    {
+     "id": "book_interview",
+     "title": "Book the interview",
+     "does": "Puts it in the calendar.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SKIPPED",
+     "finished_at": "2026-12-23T14:54:41.493810+05:30",
+     "sees": [
+      "Application number",
+      "Interview time"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "write_invite",
+     "title": "Write the invite",
+     "does": "Writes a short invite.",
+     "agent": "quill",
+     "role": null,
+     "status": "SKIPPED",
+     "finished_at": "2026-12-23T14:54:41.493810+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview invite"
+     ]
+    },
+    {
+     "id": "send_invite",
+     "title": "Send the invite",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SKIPPED",
+     "finished_at": "2026-12-23T14:54:41.493810+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview invite"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "interview_notes",
+     "title": "Add interview notes",
+     "does": "The hiring manager writes them before seeing the score.",
+     "agent": null,
+     "role": "manager",
+     "status": "SKIPPED",
+     "finished_at": "2026-12-23T14:54:41.493810+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview notes"
+     ]
+    },
+    {
+     "id": "final_choice",
+     "title": "Make the final choice",
+     "does": "The hiring manager decides.",
+     "agent": null,
+     "role": "manager",
+     "status": "SKIPPED",
+     "finished_at": "2026-12-23T14:54:41.493810+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Score",
+      "Interview notes"
+     ],
+     "passes_on": [
+      "Final choice"
+     ]
+    },
+    {
+     "id": "write_decline",
+     "title": "Write a kind no",
+     "does": "Writes only after a person has said no, without the reason.",
+     "agent": "quill",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:41.793968+05:30",
+     "sees": [
+      "Name, email and hiring manager"
+     ],
+     "passes_on": [
+      "Reply to the applicant"
+     ]
+    },
+    {
+     "id": "send_decline",
+     "title": "Send the no",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:43.371455+05:30",
+     "sees": [
+      "Name, email and hiring manager",
+      "Reply to the applicant"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "close_declined",
+     "title": "Close the application",
+     "does": "Starts the time until their data is deleted.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:43.414090+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "await_offer",
+     "title": "Wait for the offer",
+     "does": "Reminds HR to prepare the offer.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SKIPPED",
+     "finished_at": "2026-12-23T14:54:41.493810+05:30",
+     "sees": [],
+     "passes_on": [
+      "Offer"
+     ]
+    }
+   ],
+   "decisions": [
+    {
+     "title": "Choose who to meet",
+     "by": "Meera Nair",
+     "option": "reject",
+     "reason": "No work with business accounts yet. A store role would suit them better.",
+     "notes": null,
+     "at": "2026-12-23T14:54:41.468982+05:30"
+    }
+   ],
+   "open_task_id": null,
+   "hire_ref": null
+  },
+  {
+   "ref": "APP-CCD4EE8E",
+   "name": "Ishaan Kulkarni",
+   "job_ref": "JOB-3AB006B5",
+   "job_title": "Key Account Manager",
+   "applied_at": "2026-12-23T14:54:05.276921+05:30",
+   "stage": "shortlist",
+   "score": 91,
+   "not_shown": [],
+   "run_id": "97a8c8e5-1f85-48a7-97db-c6dfcf550b81",
+   "email": "ishaan.kulkarni@applicant.test",
+   "manager_name": "Arjun Rao",
+   "resume": "Ishaan Kulkarni\nAddress: 14 Lake Road, Pune\nPhone: 90000 11001\nEmail: ishaan.kulkarni@relay.test\nDate of birth: 12/04/1994\nExperience\nSenior account executive, Northbay Supplies, 2020 to 2025\nManaged 42 business accounts across five cities\nOwned a yearly sales target of 3.2 crore\nTwo hotel chains among main clients\nSkills\nSalesforce CRM software, used daily\nLanguages\nSpeaks English, Hindi and Marathi",
+   "resume_seen": "Phone: [hidden]\nEmail: [hidden]\nExperience\nSenior account executive, Northbay Supplies, 2020 to 2025\nManaged 42 business accounts across five cities\nOwned a yearly sales target of 3.2 crore\nTwo hotel chains among main clients\nSkills\nSalesforce CRM software, used daily\nLanguages\nSpeaks English, Hindi and Marathi",
+   "score_hidden": false,
+   "proof": [
+    {
+     "text": "3+ years managing business accounts",
+     "importance": "high",
+     "must_have": true,
+     "level": "clear",
+     "quote": "Managed 42 business accounts across five cities"
+    },
+    {
+     "text": "Speaks Hindi and English",
+     "importance": "medium",
+     "must_have": true,
+     "level": "clear",
+     "quote": "Speaks English, Hindi and Marathi"
+    },
+    {
+     "text": "Owned a sales target",
+     "importance": "high",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Owned a yearly sales target of 3.2 crore"
+    },
+    {
+     "text": "Hotel or travel sales",
+     "importance": "medium",
+     "must_have": false,
+     "level": "some",
+     "quote": "Owned a yearly sales target of 3.2 crore"
+    },
+    {
+     "text": "CRM software",
+     "importance": "low",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Salesforce CRM software, used daily"
+    }
+   ],
+   "interview": null,
+   "steps": [
+    {
+     "id": "open_application",
+     "title": "Open the application",
+     "does": "Hides the name, contact details and birth date.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.521026+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": [
+      "Name, email and hiring manager",
+      "Resume with personal details hidden",
+      "What the job needs",
+      "Consented purposes"
+     ]
+    },
+    {
+     "id": "read_resume",
+     "title": "Read the resume",
+     "does": "Lists the facts without knowing what the job needs.",
+     "agent": "folio",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.707557+05:30",
+     "sees": [
+      "Resume with personal details hidden"
+     ],
+     "passes_on": [
+      "Facts from the resume"
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Compare with the job",
+     "does": "Finds the line that shows each need is met.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.880867+05:30",
+     "sees": [
+      "Facts from the resume",
+      "What the job needs"
+     ],
+     "passes_on": [
+      "Proof for each need"
+     ]
+    },
+    {
+     "id": "add_up_score",
+     "title": "Add up the score",
+     "does": "Adds up the proof. More important needs count for more.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.031859+05:30",
+     "sees": [
+      "Application number",
+      "What the job needs",
+      "Proof for each need"
+     ],
+     "passes_on": [
+      "Score"
+     ]
+    },
+    {
+     "id": "shortlist",
+     "title": "Choose who to meet",
+     "does": "HR decides. The score is only a suggestion.",
+     "agent": null,
+     "role": "hr_ops",
+     "status": "WAITING_HUMAN",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score"
+     ],
+     "passes_on": [
+      "HR's decision"
+     ]
+    },
+    {
+     "id": "plan_interview",
+     "title": "Pick an interview time",
+     "does": "Finds a morning at least two working days away.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Interview time"
+     ]
+    },
+    {
+     "id": "book_interview",
+     "title": "Book the interview",
+     "does": "Puts it in the calendar.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number",
+      "Interview time"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "write_invite",
+     "title": "Write the invite",
+     "does": "Writes a short invite.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview invite"
+     ]
+    },
+    {
+     "id": "send_invite",
+     "title": "Send the invite",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview invite"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "interview_notes",
+     "title": "Add interview notes",
+     "does": "The hiring manager writes them before seeing the score.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview notes"
+     ]
+    },
+    {
+     "id": "final_choice",
+     "title": "Make the final choice",
+     "does": "The hiring manager decides.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score",
+      "Interview notes"
+     ],
+     "passes_on": [
+      "Final choice"
+     ]
+    },
+    {
+     "id": "write_decline",
+     "title": "Write a kind no",
+     "does": "Writes only after a person has said no, without the reason.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager"
+     ],
+     "passes_on": [
+      "Reply to the applicant"
+     ]
+    },
+    {
+     "id": "send_decline",
+     "title": "Send the no",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Reply to the applicant"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "close_declined",
+     "title": "Close the application",
+     "does": "Starts the time until their data is deleted.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "await_offer",
+     "title": "Wait for the offer",
+     "does": "Reminds HR to prepare the offer.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Offer"
+     ]
+    }
+   ],
+   "decisions": [],
+   "open_task_id": "e87aa33e-e05c-4738-ab13-218983aa912a",
+   "hire_ref": null
+  },
+  {
+   "ref": "APP-D48A50EB",
+   "name": "Farhan Qureshi",
+   "job_ref": "JOB-3AB006B5",
+   "job_title": "Key Account Manager",
+   "applied_at": "2026-12-23T14:54:05.276921+05:30",
+   "stage": "shortlist",
+   "score": 77,
+   "not_shown": [],
+   "run_id": "ed681e91-7970-4f21-971f-6abb8ddf2ff0",
+   "email": "farhan.qureshi@applicant.test",
+   "manager_name": "Arjun Rao",
+   "resume": "Farhan Qureshi\nAddress: 14 Lake Road, Hyderabad\nPhone: 90000 11003\nEmail: farhan.qureshi@relay.test\nDate of birth: 12/04/1998\nExperience\nAccount executive, Corvid Software, 2023 to 2025\nTwo years managing business accounts of medium size\nOwned a sales target and beat it in 6 of 8 quarters\nSkills\nSet up HubSpot CRM software for a team of nine\nLanguages\nSpeaks English, Hindi and Urdu",
+   "resume_seen": "Phone: [hidden]\nEmail: [hidden]\nExperience\nAccount executive, Corvid Software, 2023 to 2025\nTwo years managing business accounts of medium size\nOwned a sales target and beat it in 6 of 8 quarters\nSkills\nSet up HubSpot CRM software for a team of nine\nLanguages\nSpeaks English, Hindi and Urdu",
+   "score_hidden": false,
+   "proof": [
+    {
+     "text": "3+ years managing business accounts",
+     "importance": "high",
+     "must_have": true,
+     "level": "some",
+     "quote": "Two years managing business accounts of medium size"
+    },
+    {
+     "text": "Speaks Hindi and English",
+     "importance": "medium",
+     "must_have": true,
+     "level": "clear",
+     "quote": "Speaks English, Hindi and Urdu"
+    },
+    {
+     "text": "Owned a sales target",
+     "importance": "high",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Owned a sales target and beat it in 6 of 8 quarters"
+    },
+    {
+     "text": "Hotel or travel sales",
+     "importance": "medium",
+     "must_have": false,
+     "level": "some",
+     "quote": "Owned a sales target and beat it in 6 of 8 quarters"
+    },
+    {
+     "text": "CRM software",
+     "importance": "low",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Set up HubSpot CRM software for a team of nine"
+    }
+   ],
+   "interview": null,
+   "steps": [
+    {
+     "id": "open_application",
+     "title": "Open the application",
+     "does": "Hides the name, contact details and birth date.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.570836+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": [
+      "Name, email and hiring manager",
+      "Resume with personal details hidden",
+      "What the job needs",
+      "Consented purposes"
+     ]
+    },
+    {
+     "id": "read_resume",
+     "title": "Read the resume",
+     "does": "Lists the facts without knowing what the job needs.",
+     "agent": "folio",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.743725+05:30",
+     "sees": [
+      "Resume with personal details hidden"
+     ],
+     "passes_on": [
+      "Facts from the resume"
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Compare with the job",
+     "does": "Finds the line that shows each need is met.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.911789+05:30",
+     "sees": [
+      "Facts from the resume",
+      "What the job needs"
+     ],
+     "passes_on": [
+      "Proof for each need"
+     ]
+    },
+    {
+     "id": "add_up_score",
+     "title": "Add up the score",
+     "does": "Adds up the proof. More important needs count for more.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.055480+05:30",
+     "sees": [
+      "Application number",
+      "What the job needs",
+      "Proof for each need"
+     ],
+     "passes_on": [
+      "Score"
+     ]
+    },
+    {
+     "id": "shortlist",
+     "title": "Choose who to meet",
+     "does": "HR decides. The score is only a suggestion.",
+     "agent": null,
+     "role": "hr_ops",
+     "status": "WAITING_HUMAN",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score"
+     ],
+     "passes_on": [
+      "HR's decision"
+     ]
+    },
+    {
+     "id": "plan_interview",
+     "title": "Pick an interview time",
+     "does": "Finds a morning at least two working days away.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Interview time"
+     ]
+    },
+    {
+     "id": "book_interview",
+     "title": "Book the interview",
+     "does": "Puts it in the calendar.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number",
+      "Interview time"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "write_invite",
+     "title": "Write the invite",
+     "does": "Writes a short invite.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview invite"
+     ]
+    },
+    {
+     "id": "send_invite",
+     "title": "Send the invite",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview invite"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "interview_notes",
+     "title": "Add interview notes",
+     "does": "The hiring manager writes them before seeing the score.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview notes"
+     ]
+    },
+    {
+     "id": "final_choice",
+     "title": "Make the final choice",
+     "does": "The hiring manager decides.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score",
+      "Interview notes"
+     ],
+     "passes_on": [
+      "Final choice"
+     ]
+    },
+    {
+     "id": "write_decline",
+     "title": "Write a kind no",
+     "does": "Writes only after a person has said no, without the reason.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager"
+     ],
+     "passes_on": [
+      "Reply to the applicant"
+     ]
+    },
+    {
+     "id": "send_decline",
+     "title": "Send the no",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Reply to the applicant"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "close_declined",
+     "title": "Close the application",
+     "does": "Starts the time until their data is deleted.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "await_offer",
+     "title": "Wait for the offer",
+     "does": "Reminds HR to prepare the offer.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Offer"
+     ]
+    }
+   ],
+   "decisions": [],
+   "open_task_id": "763065d4-f1b6-453d-804a-c69014652bf9",
+   "hire_ref": null
+  },
+  {
+   "ref": "APP-F2A7E8D2",
+   "name": "Tanvi Shetty",
+   "job_ref": "JOB-3AB006B5",
+   "job_title": "Key Account Manager",
+   "applied_at": "2026-12-23T14:54:05.276921+05:30",
+   "stage": "shortlist",
+   "score": 77,
+   "not_shown": [],
+   "run_id": "df07aece-5392-4108-a952-7c4832d144c1",
+   "email": "tanvi.shetty@applicant.test",
+   "manager_name": "Arjun Rao",
+   "resume": "Tanvi Shetty\nAddress: 14 Lake Road, Bengaluru\nPhone: 90000 11002\nEmail: tanvi.shetty@relay.test\nDate of birth: 12/04/1993\nExperience\nPartner manager, Bluefern Stays, 2019 to 2025\nSix years managing accounts for travel agency partners\nRan the hotel and travel sales desk\nSupported a team target of 5 crore\nSkills\nTracked leads in a shared sheet\nLanguages\nSpeaks Hindi and English",
+   "resume_seen": "Phone: [hidden]\nEmail: [hidden]\nExperience\nPartner manager, Bluefern Stays, 2019 to 2025\nSix years managing accounts for travel agency partners\nRan the hotel and travel sales desk\nSupported a team target of 5 crore\nSkills\nTracked leads in a shared sheet\nLanguages\nSpeaks Hindi and English",
+   "score_hidden": false,
+   "proof": [
+    {
+     "text": "3+ years managing business accounts",
+     "importance": "high",
+     "must_have": true,
+     "level": "clear",
+     "quote": "Six years managing accounts for travel agency partners"
+    },
+    {
+     "text": "Speaks Hindi and English",
+     "importance": "medium",
+     "must_have": true,
+     "level": "clear",
+     "quote": "Speaks Hindi and English"
+    },
+    {
+     "text": "Owned a sales target",
+     "importance": "high",
+     "must_have": false,
+     "level": "some",
+     "quote": "Ran the hotel and travel sales desk"
+    },
+    {
+     "text": "Hotel or travel sales",
+     "importance": "medium",
+     "must_have": false,
+     "level": "clear",
+     "quote": "Ran the hotel and travel sales desk"
+    },
+    {
+     "text": "CRM software",
+     "importance": "low",
+     "must_have": false,
+     "level": "none",
+     "quote": null
+    }
+   ],
+   "interview": null,
+   "steps": [
+    {
+     "id": "open_application",
+     "title": "Open the application",
+     "does": "Hides the name, contact details and birth date.",
+     "agent": "tempo",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.547458+05:30",
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": [
+      "Name, email and hiring manager",
+      "Resume with personal details hidden",
+      "What the job needs",
+      "Consented purposes"
+     ]
+    },
+    {
+     "id": "read_resume",
+     "title": "Read the resume",
+     "does": "Lists the facts without knowing what the job needs.",
+     "agent": "folio",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.723982+05:30",
+     "sees": [
+      "Resume with personal details hidden"
+     ],
+     "passes_on": [
+      "Facts from the resume"
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Compare with the job",
+     "does": "Finds the line that shows each need is met.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:05.897309+05:30",
+     "sees": [
+      "Facts from the resume",
+      "What the job needs"
+     ],
+     "passes_on": [
+      "Proof for each need"
+     ]
+    },
+    {
+     "id": "add_up_score",
+     "title": "Add up the score",
+     "does": "Adds up the proof. More important needs count for more.",
+     "agent": "gauge",
+     "role": null,
+     "status": "SUCCEEDED",
+     "finished_at": "2026-12-23T14:54:06.044864+05:30",
+     "sees": [
+      "Application number",
+      "What the job needs",
+      "Proof for each need"
+     ],
+     "passes_on": [
+      "Score"
+     ]
+    },
+    {
+     "id": "shortlist",
+     "title": "Choose who to meet",
+     "does": "HR decides. The score is only a suggestion.",
+     "agent": null,
+     "role": "hr_ops",
+     "status": "WAITING_HUMAN",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score"
+     ],
+     "passes_on": [
+      "HR's decision"
+     ]
+    },
+    {
+     "id": "plan_interview",
+     "title": "Pick an interview time",
+     "does": "Finds a morning at least two working days away.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Interview time"
+     ]
+    },
+    {
+     "id": "book_interview",
+     "title": "Book the interview",
+     "does": "Puts it in the calendar.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number",
+      "Interview time"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "write_invite",
+     "title": "Write the invite",
+     "does": "Writes a short invite.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview invite"
+     ]
+    },
+    {
+     "id": "send_invite",
+     "title": "Send the invite",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview invite"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "interview_notes",
+     "title": "Add interview notes",
+     "does": "The hiring manager writes them before seeing the score.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Interview time"
+     ],
+     "passes_on": [
+      "Interview notes"
+     ]
+    },
+    {
+     "id": "final_choice",
+     "title": "Make the final choice",
+     "does": "The hiring manager decides.",
+     "agent": null,
+     "role": "manager",
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Score",
+      "Interview notes"
+     ],
+     "passes_on": [
+      "Final choice"
+     ]
+    },
+    {
+     "id": "write_decline",
+     "title": "Write a kind no",
+     "does": "Writes only after a person has said no, without the reason.",
+     "agent": "quill",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager"
+     ],
+     "passes_on": [
+      "Reply to the applicant"
+     ]
+    },
+    {
+     "id": "send_decline",
+     "title": "Send the no",
+     "does": "Emails the applicant.",
+     "agent": "dispatch",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Name, email and hiring manager",
+      "Reply to the applicant"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "close_declined",
+     "title": "Close the application",
+     "does": "Starts the time until their data is deleted.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [
+      "Application number"
+     ],
+     "passes_on": []
+    },
+    {
+     "id": "await_offer",
+     "title": "Wait for the offer",
+     "does": "Reminds HR to prepare the offer.",
+     "agent": "tempo",
+     "role": null,
+     "status": "PENDING",
+     "finished_at": null,
+     "sees": [],
+     "passes_on": [
+      "Offer"
+     ]
+    }
+   ],
+   "decisions": [],
+   "open_task_id": "5c94fa6d-e10e-4b79-b869-7a983f5589fb",
+   "hire_ref": null
+  }
+ ]
+}

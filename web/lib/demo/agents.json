@@ -1,0 +1,81 @@
+{
+ "agents": [
+  {
+   "id": "folio",
+   "name": "Folio",
+   "skill": "Reads",
+   "does": "Resumes, ID documents and letters.",
+   "how": "Uses AI when the text is unclear",
+   "never_sees": "What the job needs, so it cannot read with an answer in mind."
+  },
+  {
+   "id": "gauge",
+   "name": "Gauge",
+   "skill": "Compares",
+   "does": "Facts against needs, names against names, dates against rules.",
+   "how": "Uses AI to match, rules to add up",
+   "never_sees": "In hiring, the resume itself, or any name, age or photo."
+  },
+  {
+   "id": "quill",
+   "name": "Quill",
+   "skill": "Writes",
+   "does": "Replies, welcome notes, handover plans and letters.",
+   "how": "Uses AI to polish set wording",
+   "never_sees": "The score, or why a decision was made."
+  },
+  {
+   "id": "dispatch",
+   "name": "Dispatch",
+   "skill": "Arranges",
+   "does": "Interviews, laptops, access cards and payroll.",
+   "how": "Follows rules",
+   "never_sees": "The score, the resume or interview notes."
+  },
+  {
+   "id": "tempo",
+   "name": "Tempo",
+   "skill": "Follows up",
+   "does": "Asks, reminds and tells you when something is stuck.",
+   "how": "Follows rules",
+   "never_sees": "What is inside a document. Only whether it arrived."
+  }
+ ],
+ "activity": [
+  {
+   "agent": "folio",
+   "working": 0,
+   "done": 10,
+   "last": "Read the resume",
+   "last_at": "2026-12-23T14:54:05.858223+05:30"
+  },
+  {
+   "agent": "gauge",
+   "working": 0,
+   "done": 20,
+   "last": "Add up the score",
+   "last_at": "2026-12-23T14:54:06.136081+05:30"
+  },
+  {
+   "agent": "quill",
+   "working": 0,
+   "done": 4,
+   "last": "Write the invite",
+   "last_at": "2026-12-23T14:55:11.211217+05:30"
+  },
+  {
+   "agent": "dispatch",
+   "working": 0,
+   "done": 10,
+   "last": "Send the invite",
+   "last_at": "2026-12-23T14:55:11.721087+05:30"
+  },
+  {
+   "agent": "tempo",
+   "working": 1,
+   "done": 11,
+   "last": "Close the application",
+   "last_at": "2026-12-23T14:54:43.414090+05:30"
+  }
+ ]
+}
