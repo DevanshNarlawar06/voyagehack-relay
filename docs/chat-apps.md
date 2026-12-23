@@ -4,7 +4,7 @@ HR and employees can use Relay from the chat app they already have open: ask que
 when something needs them, and settle routine tasks. Slack has its own guide, [slack.md](slack.md).
 This page covers Discord and WhatsApp, and how anyone connects their account to any of the three.
 
-**Status:** Discord has been tried with a real bot and account: connecting, an alert, and a decision
+**Status:** Discord and Slack have been tried with real bots and accounts: connecting, an alert, and a decision
 with a reason. WhatsApp is tested against a stand-in for Meta, not yet with a real account.
 
 ## What people can do
@@ -34,7 +34,9 @@ Anything Relay cannot place counts as sensitive. The rules are in `relay/chat_ap
 
 "I want to resign" in Discord or WhatsApp goes to HR as a message. It does not start an exit.
 
-**Slack is different:** its cards keep the buttons they had before, including for sensitive decisions.
+The same rule applies in Slack. There, cards go to the team's channel (`#hr-ops` and so on), or by
+direct message when a named person has the task. "I want to resign" in a Slack message still starts
+the exit; the manager accepts it on the website.
 
 ## Connect your account
 
@@ -103,7 +105,7 @@ Without a template, cards wait until the person writes. Meta charges for templat
 
 ## One process instead of several
 
-Set `RELAY_CHAT_APPS_IN_API=true` to run the Discord bot and the WhatsApp sender inside the API
+Set `RELAY_CHAT_APPS_IN_API=true` to run Slack, the Discord bot and the WhatsApp sender inside the API
 process, for hosts that allow only one. Use it with a single API process, or messages may be sent
 twice. If the host puts idle services to sleep, the Discord bot and reminders stop while it sleeps.
 

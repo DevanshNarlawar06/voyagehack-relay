@@ -104,10 +104,6 @@ def handle_click(service: SlackService, client: Any, body: dict[str, Any]) -> No
     """A card button: open the reason modal if one is needed, else decide and update the card."""
     task_id, option = cards.parse_button_value(body["actions"][0]["value"])
     result = service.click(body["user"]["id"], task_id, option)
-    if result.kind == "needs_input":
-        modal = cards.MODALS[result.action](task_id, option, result.title)
-        client.views_open(trigger_id=body["trigger_id"], view=_from_card(modal, body))
-        return
     if result.kind == "needs_reason":
         modal = cards.reason_modal(task_id, option, result.title)
         client.views_open(trigger_id=body["trigger_id"], view=_from_card(modal, body))
@@ -160,17 +156,6 @@ def handle_reason(
     _show_on_card(client, body, view, result)
 
 
-def handle_input(
-    service: SlackService, client: Any, body: dict[str, Any], view: dict[str, Any]
-) -> None:
-    """An input modal (accepting a resignation) was submitted: decide with its fields."""
-    output, note = cards.read_resignation_modal(view)
-    task_id, option = cards.parse_button_value(view["private_metadata"])
-    result = service.decide(body["user"]["id"], task_id, option, note, output)
-    client.chat_postMessage(channel=body["user"]["id"], text=result.text)
-    _show_on_card(client, body, view, result)
-
-
 def build_app(service: SlackService, *, token: str, signing_secret: str | None = None) -> App:
     """Wire DMs, card buttons and the reason modal to the service."""
     app = App(token=token, signing_secret=signing_secret, token_verification_enabled=False)
@@ -194,11 +179,6 @@ def build_app(service: SlackService, *, token: str, signing_secret: str | None =
             return
         ack()
         handle_reason(service, client, body, view)
-
-    @app.view(cards.INPUT_VIEW)
-    def on_input(ack: Any, body: dict[str, Any], view: dict[str, Any], client: Any) -> None:
-        ack()
-        handle_input(service, client, body, view)
 
     return app
 
@@ -236,6 +216,9 @@ def run(
 
     threading.Thread(target=poster, name="relay-slack-cards", daemon=True).start()
     try:
-        SocketModeHandler(app, app_token).start()  # type: ignore[no-untyped-call]
+        # Not `start()`: it installs a signal handler on Windows, which only the main thread may do.
+        SocketModeHandler(app, app_token).connect()  # type: ignore[no-untyped-call]
+        while not stop.wait(1):
+            pass
     finally:
         stop.set()

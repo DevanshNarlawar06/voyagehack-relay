@@ -109,8 +109,8 @@ export default function ChatAppsPage() {
       />
       <Card className="mb-5 p-5 text-sm">
         <p>
-          Decisions about hiring, resignations, pay and personal data stay on this website. In Discord and WhatsApp you
-          only get a short alert with a link, without names or details.
+          Decisions about hiring, resignations, pay and personal data stay on this website. In a chat app you only
+          get a short alert with a link, without names or details.
         </p>
       </Card>
       {apps.isPending && <LoadingState label="Loading chat apps" />}

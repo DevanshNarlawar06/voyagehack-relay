@@ -395,7 +395,7 @@ The Slack app (`relay/slack/`, Socket Mode) gives people:
 
 Setup is in [docs/slack.md](docs/slack.md).
 
-**Discord and WhatsApp** take questions, show routine cards and send reminders as direct messages. Decisions about hiring, resignations, pay and personal data stay on the website: chat only says one is waiting. People connect their own account with a one-time code from the console's Chat apps page. Discord has been tried with a real account; WhatsApp only against a stand-in so far. Setup is in [docs/chat-apps.md](docs/chat-apps.md).
+**Discord and WhatsApp** take questions, show routine cards and send reminders as direct messages. Decisions about hiring, resignations, pay and personal data stay on the website: chat only says one is waiting. People connect their own account with a one-time code from the console's Chat apps page. Discord and Slack have been tried with real accounts; WhatsApp only against a stand-in so far. Setup is in [docs/chat-apps.md](docs/chat-apps.md).
 
 A Microsoft Teams adapter can be added beside it with no core change ([docs/teams.md](docs/teams.md)).
 

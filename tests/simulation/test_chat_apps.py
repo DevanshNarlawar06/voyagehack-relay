@@ -389,6 +389,7 @@ def api(world: World, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestCli
         monkeypatch.setenv(f"WHATSAPP_{name}", "x")
     monkeypatch.setenv("WHATSAPP_NUMBER", "15550001111")
     monkeypatch.setenv("DISCORD_BOT_TOKEN", "")
+    monkeypatch.setenv("SLACK_BOT_TOKEN", "")
     app = create_app(world.service.services)
     app.state.whatsapp, meta = _bot(world)
 

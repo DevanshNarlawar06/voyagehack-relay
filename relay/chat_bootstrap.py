@@ -2,8 +2,8 @@
 both `relay.chat_apps` and the WhatsApp connector.
 
 `relay discord` runs the Discord bot. `relay whatsapp` sends what is waiting on WhatsApp; incoming
-WhatsApp messages arrive at the API's webhook. Set RELAY_CHAT_APPS_IN_API=true to run both inside
-the API process instead, for hosts that allow only one.
+WhatsApp messages arrive at the API's webhook. Set RELAY_CHAT_APPS_IN_API=true to run these and
+Slack inside the API process instead, for hosts that allow only one.
 """
 
 from __future__ import annotations
@@ -47,6 +47,17 @@ def _run_discord(services: ApiServices, settings: ChatAppSettings) -> None:
     RelayBot(service).run(settings.discord_bot_token, log_handler=None)
 
 
+def _run_slack(services: ApiServices, settings: ChatAppSettings) -> None:
+    from relay.slack import app as slack_app
+    from relay.slack.service import SlackService
+
+    slack_app.run(
+        SlackService(session_factory(), services),
+        bot_token=settings.slack_bot_token,
+        app_token=settings.slack_app_token,
+    )
+
+
 def attach_chat_apps(app: FastAPI) -> FastAPI:
     """Give the API its WhatsApp webhook and, on a small host, run the senders on threads."""
     settings, services = ChatAppSettings(), app.state.services
@@ -55,6 +66,8 @@ def attach_chat_apps(app: FastAPI) -> FastAPI:
     if settings.relay_chat_apps_in_api:
         if bot is not None:
             _in_background("relay-whatsapp", bot.run, threading.Event())
+        if settings.ready("slack"):
+            _in_background("relay-slack", _run_slack, services, settings)
         if settings.discord_bot_token:
             _in_background("relay-discord", _run_discord, services, settings)
     return app

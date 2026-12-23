@@ -173,7 +173,11 @@ def test_dm_commands_work_as_in_the_other_chat_apps(world: World) -> None:
     finally:
         world.service.services.intake = real
     assert "in confidence" in reply
-    posts = [p for p in world.service.cards_to_post() if "confidential" in p.text]
+    posts = [
+        p
+        for p in world.service.cards_to_post()
+        if "onfidential" in p.text or "confidential" in str(p.blocks)
+    ]
     assert posts and "shouts" not in str(posts)
     assert "Disconnected" in world.service.on_message(HR_SLACK, "disconnect")
     assert world.service.on_message(HR_SLACK, "inbox") == UNKNOWN_USER
@@ -270,6 +274,9 @@ def test_journey_2_resigning_in_a_dm_starts_exit_and_cards_the_manager(world: Wo
     assert task.action == "employment.resignation.accept"
     [card] = [c for c in world.service.cards_to_post() if c.task_id == task.id]
     assert card.channel == manager.slack_user_id  # a DM to the named manager
+    # Only a notice: who is leaving, and the decision itself, stay on the website.
+    assert "Aniket" not in str(card) and "actions" not in str(card.blocks)
+    assert f"/inbox?task={task.id}" in str(card.blocks)
     # The employee cannot accept their own resignation from the card.
     refused = world.service.click("UTEST1005", str(task.id), "accept")
     assert refused.kind == "refused"
@@ -306,7 +313,7 @@ def test_sla_reminders_reach_the_team_channel_once(world: World) -> None:
         assert s.scalar(select(m.SlackNotice).limit(1)) is not None
 
 
-def test_journey_2_the_manager_accepts_in_slack_with_an_agreed_release_date(world: World) -> None:
+def test_a_resignation_cannot_be_accepted_from_slack(world: World) -> None:
     with world.sessions() as s:
         run = s.scalar(
             select(m.WorkflowRun).where(
@@ -321,20 +328,11 @@ def test_journey_2_the_manager_accepts_in_slack_with_an_agreed_release_date(worl
             .where(m.Employee.employee_code == "TBO1000")
         )
     assert task is not None and manager is not None and manager.slack_user_id
-    click = world.service.click(manager.slack_user_id, str(task.id), "accept")
-    assert click.kind == "needs_input" and click.action == "employment.resignation.accept"
-    both = world.service.decide(
-        manager.slack_user_id, str(task.id), "accept", "",
-        {"release_date": "2026-12-01", "buyout_agreed": True},
-    )  # fmt: skip
-    assert both.kind == "refused"
-    done = world.service.decide(
-        manager.slack_user_id, str(task.id), "accept", "", {"release_date": "2026-12-01"}
-    )
-    assert done.kind == "decided"
-    world.engine.run_until_idle()
+    for result in (
+        world.service.click(manager.slack_user_id, str(task.id), "accept"),
+        world.service.decide(manager.slack_user_id, str(task.id), "accept", "agreed"),
+    ):
+        assert result.kind == "refused" and f"/inbox?task={task.id}" in result.text
     with world.sessions() as s:
-        ctx = s.get(m.WorkflowRun, run.id).context["ctx"]  # type: ignore[union-attr]
-    assert ctx["acceptance"]["release_date"] == "2026-12-01"
-    assert ctx["acceptance"]["decided_by"] == str(manager.id)
-    assert ctx["exit_terms"]["last_working_day"] == "2026-12-01"
+        still = s.get(m.HumanTask, task.id)
+        assert still is not None and still.status is m.HumanTaskStatus.OPEN

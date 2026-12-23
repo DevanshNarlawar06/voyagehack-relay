@@ -4,7 +4,7 @@ Relay's Slack app runs in Socket Mode, so the demo needs no public URL. It does 
 
 - **DMs** go through the same intake path as web chat (`relay/api/chat.py`), so the answers and
   routing are the same as on the web, and only masked copies are stored. "I want to resign" starts
-  the exit workflow for the signed-in employee; the manager then has to accept it.
+  the exit workflow for the signed-in employee; the manager then has to accept it on the website.
 - **Approval cards.** Every open human task gets one Block Kit card. It shows the title, the
   exception analyst's three lines, the key facts, the policy rule and one button per option. A task
   assigned to a named person who is on Slack goes to them as a DM; any other task goes to its role's
@@ -25,8 +25,9 @@ Relay's Slack app runs in Socket Mode, so the demo needs no public URL. It does 
   their joiners' onboarding progress. Schedule it daily with cron or a CI job.
 
 In a DM, `inbox`, `help`, `confidential: ...` and `disconnect` work as they do in the
-[other chat apps](chat-apps.md). Routine cards use the same plain wording. A confidential report shows
-in Slack only as a notice with a link, never its words.
+[other chat apps](chat-apps.md). Routine cards use the same plain wording. Decisions about
+hiring, employment, pay and personal data, and confidential reports, show only as a notice with a
+link to the website.
 
 ## Set it up (issue #21)
 

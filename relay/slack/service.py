@@ -79,10 +79,9 @@ _WAITING = (m.StepStatus.WAITING_HUMAN, m.StepStatus.WAITING_TIMER)
 class ClickResult:
     """What a button click led to: decided, a reason is needed first, or refused."""
 
-    kind: Literal["decided", "needs_reason", "needs_input", "refused"]
+    kind: Literal["decided", "needs_reason", "refused"]
     text: str
     title: str = ""
-    action: str = ""
 
 
 class SlackService:
@@ -99,8 +98,8 @@ class SlackService:
         self.sessions, self.services = sessions, services
         self.gateway = gateway or PiiGateway()
         self.channels = dict(DEFAULT_CHANNELS if channels is None else channels)
-        self._console = ChatAppSettings().relay_console_origin
-        self._cards = Cards(services.policy, self._console, self.gateway)
+        console = ChatAppSettings().relay_console_origin
+        self._cards = Cards(services.policy, console, self.gateway)
 
     # ------------------------------------------------------------ people
 
@@ -110,11 +109,12 @@ class SlackService:
         user = session.scalar(select(m.User).where(m.User.slack_user_id == slack_user_id))
         return None if user is None or has_left(session, user) else user
 
-    def _title(self, session: Session, task: m.HumanTask) -> str:
-        """What a decided card and the reason form are headed."""
-        if self._cards.website_only(session, task) is not None:
-            return cards.card_title(task)
-        return self._cards.card(session, task).heading
+    def _website_only(self, session: Session, task: m.HumanTask) -> ClickResult | None:
+        """The refusal for a decision that is not made in chat, whatever card it came from."""
+        if self._cards.website_only(session, task) is None:
+            return None
+        url = self._cards.task_url(task)
+        return ClickResult("refused", f"This one is decided on the website: {url}")
 
     def _command(self, session: Session, user: m.User, text: str) -> str | None:
         """The answer to `help`, `inbox` or `disconnect`, or None for anything else."""
@@ -181,13 +181,14 @@ class SlackService:
                 return ClickResult("refused", UNKNOWN_USER)
             if task is None:
                 return ClickResult("refused", "That task no longer exists.")
-            title = self._title(s, task)
+            sensitive = self._website_only(s, task)
+            if sensitive is not None:
+                return sensitive
+            title = self._cards.card(s, task).heading
             if not decisions.can_decide(task, user):
                 return ClickResult(
                     "refused", f"You can't decide this one. It is for {task.assignee_role}."
                 )
-            if task.action in cards.MODALS:
-                return ClickResult("needs_input", "", title, task.action)
             if decisions.reason_required(task, option):
                 return ClickResult("needs_reason", "", title)
         return self.decide(slack_user_id, task_id, option, "")
@@ -198,17 +199,20 @@ class SlackService:
         task_id: str,
         option: str,
         reason: str,
-        output: Mapping[str, object] | None = None,
     ) -> ClickResult:
         """Record the decision as the mapped user, with every check the console applies."""
         with self.sessions() as s:
             user = self.user_for(s, slack_user_id)
             if user is None:
                 return ClickResult("refused", UNKNOWN_USER)
+            waiting = s.get(m.HumanTask, uuid.UUID(task_id))
+            sensitive = self._website_only(s, waiting) if waiting is not None else None
+            if sensitive is not None:
+                return sensitive
             auth = Authorizer(session=s, user=user, policy=self.services.policy)
             try:
                 task = decisions.decide_task(
-                    auth, self.services.engine, uuid.UUID(task_id), option, reason, output
+                    auth, self.services.engine, uuid.UUID(task_id), option, reason
                 )
             except decisions.TaskNotFound:
                 return ClickResult("refused", "That task no longer exists.")
@@ -224,7 +228,7 @@ class SlackService:
             except decisions.EngineUnavailable:
                 s.rollback()
                 return ClickResult("refused", "Relay's engine is not running; try again shortly.")
-            title, name = self._title(s, task), user.display_name
+            title, name = self._cards.card(s, task).heading, user.display_name
             s.commit()
         done = f"*{option.replace('_', ' ').capitalize()}* by {name}"
         return ClickResult(
@@ -254,11 +258,10 @@ class SlackService:
             for task in tasks:
                 channel = self.channel_for(s, task)
                 if channel is not None:
-                    if self._cards.website_only(s, task) is None:
-                        blocks = cards.routine_card(task, self._cards.card(s, task))
-                    else:
-                        blocks = cards.approval_card(task, self._console)
-                    out.append(CardPost(task.id, channel, self._title(s, task), blocks))
+                    card = self._cards.card(s, task)
+                    out.append(
+                        CardPost(task.id, channel, card.heading, cards.task_card(task, card))
+                    )
             return out
 
     def mark_posted(self, task_id: uuid.UUID, channel: str, ts: str | None) -> None:

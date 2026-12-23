@@ -201,3 +201,25 @@ def test_the_discord_bot_reads_direct_messages_only() -> None:
         await bot.close()
 
     asyncio.run(check())
+
+
+def test_a_small_host_runs_every_app_that_has_its_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    from relay import chat_bootstrap
+
+    started: list[str] = []
+    monkeypatch.setattr(chat_bootstrap, "_in_background", lambda name, *_: started.append(name))
+    monkeypatch.setattr(chat_bootstrap, "build_whatsapp", lambda *_: None)
+    keys = {"SLACK_BOT_TOKEN": "x", "SLACK_APP_TOKEN": "x", "DISCORD_BOT_TOKEN": "x"}
+    for name, value in keys.items():
+        monkeypatch.setenv(name, value)
+    app = SimpleNamespace(state=SimpleNamespace(services=None))
+    monkeypatch.setenv("RELAY_CHAT_APPS_IN_API", "false")
+    chat_bootstrap.attach_chat_apps(app)  # type: ignore[arg-type]
+    assert started == []
+    monkeypatch.setenv("RELAY_CHAT_APPS_IN_API", "true")
+    chat_bootstrap.attach_chat_apps(app)  # type: ignore[arg-type]
+    assert started == ["relay-slack", "relay-discord"]
+    monkeypatch.setenv("SLACK_APP_TOKEN", "")
+    started.clear()
+    chat_bootstrap.attach_chat_apps(app)  # type: ignore[arg-type]
+    assert started == ["relay-discord"]
