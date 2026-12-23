@@ -15,7 +15,8 @@ Use synthetic data only.
 ## 1. Create the database (Supabase)
 
 1. Create a project in the region nearest to where the backend will run. Every step makes several
-   database calls, so distance is felt. Save the database password.
+   database calls, so distance is felt: with the backend in India and the database in Ireland, a page
+   takes 2 to 4 seconds. Save the database password.
 2. In the project's API settings, **turn the Data API off**. Relay does not use it, and Relay's tables
    have no row-level security, so leaving it on could let people read them past Relay's own checks.
 3. Click **Connect** and copy the **Session pooler** string (port 5432). Don't use the Transaction
@@ -102,6 +103,90 @@ Then start the console as in the README's quick start.
 - The mocks keep their records in memory, so a restart empties them.
 - Free hosted databases can pause when unused. Open the project before a demo.
 - The tests create and drop whole databases. Run them against a local Postgres or in CI, not Supabase.
-- This guide covers one machine you control. Public hosting without Docker also needs HTTPS and
-  something to start `relay up` at boot; [deployment.md](deployment.md) covers public hosting with
-  Docker.
+
+## Host it publicly
+
+For an Ubuntu server with 2 GB of RAM or more, in the **same region as the database**, and a domain
+name whose A record points at it. Allow inbound ports 22, 80 and 443 only.
+
+**1. Install Relay** in `/opt/relay`, owned by its own user:
+
+```bash
+sudo useradd --system --create-home --home-dir /opt/relay relay
+sudo -u relay git clone https://github.com/DevanshNarlawar06/voyagehack-relay.git /opt/relay/src
+```
+
+`relay.service` expects the code directly in `/opt/relay`, so move it up:
+
+```bash
+sudo -u relay bash -c 'shopt -s dotglob && mv /opt/relay/src/* /opt/relay/ && rmdir /opt/relay/src'
+```
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) for all users, for example in
+`/usr/local/bin`. Then, with Python kept where the service can read it:
+
+```bash
+cd /opt/relay
+sudo -u relay env UV_PYTHON_INSTALL_DIR=/opt/relay/.python uv sync --frozen --no-dev --extra llm
+sudo -u relay mkdir -p storage/documents
+sudo -u relay cp .env.example .env && sudo chmod 600 .env
+sudo -u relay nano .env
+```
+
+Set the values from step 2, and also:
+
+- `RELAY_JWT_SECRET`: `openssl rand -hex 32`
+- `RELAY_ACCESS_CODE`: the code people type to sign in. **Without it anyone can sign in.**
+- `RELAY_CONSOLE_ORIGIN` and `RELAY_WEB_URL`: the console's exact address, with `https://`
+
+**2. Start it at boot.**
+
+```bash
+sudo cp deploy/relay.service /etc/systemd/system/
+sudo systemctl enable --now relay
+journalctl -u relay -f
+```
+
+**3. Add HTTPS** with [Caddy](https://caddyserver.com/docs/install#debian-ubuntu-raspbian), which gets
+and renews the certificate:
+
+```bash
+sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+sudo systemctl edit caddy
+```
+
+Enter this with your own domain, save, then run `sudo systemctl restart caddy`:
+
+```
+[Service]
+Environment=RELAY_API_DOMAIN=api.example.com
+Environment=RELAY_API_UPSTREAM=127.0.0.1:8000
+```
+
+Check `https://api.example.com/api/v1/health`, then connect the console as in
+[deployment.md](deployment.md#3-connect-the-console).
+
+**To update:** back up, then
+
+```bash
+cd /opt/relay && sudo -u relay git pull
+sudo -u relay env UV_PYTHON_INSTALL_DIR=/opt/relay/.python uv sync --frozen --no-dev --extra llm
+sudo systemctl restart relay
+```
+
+## Back up and restore
+
+`bash scripts/backup-hosted.sh` saves the database and uploaded documents to `backups/` and keeps the
+newest 14 of each. It needs `pg_dump` at least as new as the server (17 for a new Supabase project).
+Keep a copy off the machine, and store `RELAY_ENCRYPTION_KEY` separately: a backup is useless without it.
+
+To restore into a **new, empty** project, point `.env` at it with the original encryption key, run
+`uv run relay db upgrade`, then, with that project's connection details:
+
+```bash
+pg_restore --clean --if-exists --no-owner -n public --exit-on-error -h HOST -U USER -d postgres backups/db-STAMP.dump
+tar -C storage/documents -xzf backups/documents-STAMP.tar.gz
+uv run relay audit verify
+```
+
+`--clean` replaces Relay's tables in the database you name, so check the host first.

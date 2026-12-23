@@ -1,0 +1,26 @@
+# Runs Relay without Docker and starts it at boot. Guide: docs/run-without-docker.md
+# Install: sudo cp deploy/relay.service /etc/systemd/system/ && sudo systemctl enable --now relay
+[Unit]
+Description=Relay backend (mocks, API and workers)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=relay
+WorkingDirectory=/opt/relay
+# `relay` reads /opt/relay/.env itself. The API listens on this machine only; Caddy is in front.
+ExecStart=/opt/relay/.venv/bin/relay up
+Restart=always
+RestartSec=5
+# Only the parent gets the stop signal; it stops the others in order.
+KillMode=mixed
+TimeoutStopSec=30
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/relay/storage
+
+[Install]
+WantedBy=multi-user.target
