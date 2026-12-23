@@ -303,6 +303,41 @@ class Offer(Timestamped, Base):
     )
 
 
+class Job(Timestamped, Base):
+    """An open role. `requirements` is `[{id, text, importance, must_have}]`, set before anyone applies."""
+
+    __tablename__ = "jobs"
+
+    ref: Mapped[str] = mapped_column(String(32), unique=True)
+    title: Mapped[str] = mapped_column(String(200))
+    department: Mapped[str] = mapped_column(String(100))
+    location: Mapped[str] = mapped_column(String(100))
+    manager_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    requirements: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    open: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[str] = mapped_column(String(200))
+
+
+class Application(Timestamped, Base):
+    """One person's application to one job. Where it stands is read from its hiring run.
+
+    `evaluation` is the proof behind the score. `resume_text` and `evaluation` are emptied when
+    retention says so (`declined_at` plus the days in retention.yaml).
+    """
+
+    __tablename__ = "applications"
+    __table_args__ = (CheckConstraint("score BETWEEN 0 AND 100", name="ck_applications_score"),)
+
+    ref: Mapped[str] = mapped_column(String(32), unique=True)
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id"), index=True)
+    person_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("persons.id"))
+    resume_text: Mapped[str | None] = mapped_column(EncryptedString)
+    score: Mapped[int | None] = mapped_column(Integer)
+    evaluation: Mapped[Any] = mapped_column(EncryptedJSON, nullable=True)
+    hire_ref: Mapped[str | None] = mapped_column(String(64), unique=True)
+    declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class LifecycleEvent(Base):
     """Append-only employee lifecycle history."""
 
