@@ -52,7 +52,7 @@ export default function WelcomePage() {
     <main className="min-h-dvh">
       <div className="bg-sidebar text-sidebar-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-        <Logo onDark className="text-3xl text-white" />
+        <Logo className="text-[42px] text-white" />
         <Link
           href="/login"
           className="rounded-md border border-sidebar-muted/50 px-4 py-2 text-sm font-semibold text-white hover:bg-sidebar-active"
@@ -101,7 +101,7 @@ export default function WelcomePage() {
 
       <section id="how">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight">How Relay works</h2>
+          <h2 className="font-serif text-4xl tracking-[-0.015em]">How Relay works</h2>
           <p className="mt-2 max-w-2xl text-muted-foreground">
             A platform, not a point solution. Onboarding runs in depth, and the exit journey was added
             through workflow, policy and rule files alone, with no change to the core.

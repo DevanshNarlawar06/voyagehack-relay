@@ -62,7 +62,7 @@ export function PageHeader({
   return (
     <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 className="text-[26px] leading-tight md:text-[30px]">{title}</h1>
+        <h1 className="text-[34px] leading-[1.05] md:text-[44px]">{title}</h1>
         {description && <p className="mt-1.5 max-w-2xl text-[15px] text-muted-foreground">{description}</p>}
       </div>
       {actions}
@@ -72,7 +72,7 @@ export function PageHeader({
 
 const badgeTones = {
   neutral: "bg-border/70 text-foreground",
-  accent: "bg-accent-tint text-accent",
+  accent: "bg-agent-tint text-agent-ink",
   turn: "bg-turn-tint text-turn-ink",
   mine: "bg-turn text-turn-foreground",
   good: "bg-good/12 text-good",
@@ -102,7 +102,7 @@ export function Avatar({ name, turn, className }: { name: string; turn?: boolean
       aria-hidden
       className={cn(
         "grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold",
-        turn ? "bg-turn-tint text-turn-ink" : "bg-border/80 text-foreground",
+        turn ? "bg-turn text-turn-foreground" : "bg-border/80 text-foreground",
         className,
       )}
     >

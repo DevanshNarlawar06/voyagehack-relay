@@ -42,10 +42,10 @@ export default function LoginPage() {
     <main className="grid min-h-dvh lg:grid-cols-2">
       <aside className="sticky top-0 hidden h-dvh flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex">
         <Link href="/welcome" className="w-fit">
-          <Logo onDark className="text-3xl text-white" />
+          <Logo className="text-[42px] text-white" />
         </Link>
         <div>
-          <h2 className="max-w-lg text-[40px] leading-[1.1] font-bold tracking-[-0.025em] text-white">
+          <h2 className="max-w-lg font-serif text-[44px] leading-[1.08] tracking-[-0.015em] text-white">
             HR work that runs itself, with people on the decisions that matter.
           </h2>
           <ul className="mt-6 space-y-3 text-sidebar-foreground/80">
