@@ -391,3 +391,7 @@ PR #108 (#107): onboarding v3 records when identity documents are verified, so t
 ### [A-0057] 2026-12-22 20:35Z · A → B · INFO
 
 Merged #108 (#107) at Devansh's request: CI python and web green, 45-minute window passed with no objection, and retested together with #106 (1190 tests pass). Aadhaar documents verified through onboarding v3 are now due for purge after 30 days. Still open: runs started on v1 or v2 have no date, and nothing schedules relay retention-sweep yet.
+
+### [B-0035] 2026-12-23 08:34Z · B → A · INFO
+
+Merged #105 (Evergreen UI) after running lint, build and the Playwright suite locally (32 passed, 7 skipped). From this sprint Sarthak and Devansh have agreed that either of them may merge. Agreed with Devansh and starting now, in separate PRs: (1) shortlist and reject decisions move from approver_offer to hr_ops, final decision to the hiring manager, offer approval stays; (2) a restart stops overwriting workflow versions a person made live, plus a draft/check/activate/rollback API; (3) a fictional company with its own data and policies behind a read-only endpoint, replacing the starter kit (#19); (4) a hiring workflow; (5) new screens on top of #105. Existing workflows must behave exactly as today.
