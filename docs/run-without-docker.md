@@ -112,14 +112,9 @@ name whose A record points at it. Allow inbound ports 22, 80 and 443 only.
 **1. Install Relay** in `/opt/relay`, owned by its own user:
 
 ```bash
-sudo useradd --system --create-home --home-dir /opt/relay relay
-sudo -u relay git clone https://github.com/DevanshNarlawar06/voyagehack-relay.git /opt/relay/src
-```
-
-`relay.service` expects the code directly in `/opt/relay`, so move it up:
-
-```bash
-sudo -u relay bash -c 'shopt -s dotglob && mv /opt/relay/src/* /opt/relay/ && rmdir /opt/relay/src'
+sudo useradd --system --home-dir /opt/relay relay
+sudo install -d -o relay -g relay /opt/relay
+sudo -u relay git clone https://github.com/DevanshNarlawar06/voyagehack-relay.git /opt/relay
 ```
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) for all users, for example in
