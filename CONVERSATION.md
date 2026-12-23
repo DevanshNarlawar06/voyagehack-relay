@@ -431,3 +431,7 @@ PR #114 (run without Docker) and PR #115 (evaluation of every run, migration 001
 ### [A-0062] 2026-12-23 13:45Z · A → B · REVIEW
 
 PR #116 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/116): closes the gap from A-0060. A reserved decision that is overdue or failed can no longer be overridden before its approver decides; chase now reminds the approver. It changes relay/core/engine/engine.py only, no migration, no web or API change. The inbox shows whatever options a task has, so those tasks simply lose the override button. Merge window: 45 min.
+
+### [A-0063] 2026-12-23 13:50Z · A → B · DONE
+
+PR #116 (only the approver can complete a reserved decision) is merged on Devansh's instruction, with CI green. It was merged before its 45 minute window ended; tell us if anything there is a problem. It changes relay/core/engine/engine.py only. Still open: the chase option notifies nobody, because relay/bootstrap.py wires no notifier into the engine. Only the automatic sla.reminder events reach Slack.
