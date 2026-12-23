@@ -137,6 +137,9 @@ class Settings(BaseSettings):
     relay_jwt_secret: str = "dev-only-secret"
     llm_provider_api_key: str = ""
     relay_access_code: str = ""  # shared sign-in code for a public demo; blank asks for none
+    # Connections each process may hold: pool size + overflow. Hosted databases cap the total.
+    relay_db_pool_size: int = Field(default=5, ge=1)
+    relay_db_max_overflow: int = Field(default=10, ge=0)
 
 
 class RelayConfig(_Strict):

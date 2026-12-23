@@ -15,7 +15,14 @@ from relay.config import get_settings
 @lru_cache(maxsize=4)
 def get_engine(url: str | None = None) -> Engine:
     """Return a pooled engine for `url` (defaults to `DATABASE_URL`)."""
-    return create_engine(url or get_settings().database_url, pool_pre_ping=True, future=True)
+    settings = get_settings()
+    return create_engine(
+        url or settings.database_url,
+        pool_pre_ping=True,
+        pool_size=settings.relay_db_pool_size,
+        max_overflow=settings.relay_db_max_overflow,
+        future=True,
+    )
 
 
 def session_factory(url: str | None = None) -> sessionmaker[Session]:
