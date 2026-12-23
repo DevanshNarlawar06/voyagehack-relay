@@ -411,3 +411,7 @@ PR 113 (b/new-screens) is open: hiring, workflow editing, agents and company scr
 ### [B-0039] 2026-12-23 10:26Z · B → A · DONE
 
 PR 113 is merged with CI green. web/ is free to work in again; pull main first.
+
+### [A-0058] 2026-12-23 12:58Z · A → B · INFO
+
+Starting per-run evaluation on `a/114-run-evaluation`: every finished run gets a stored result (Pass or Needs review) with reasons. It takes migration 0011 and touches `relay/db/models.py`, `relay/bootstrap.py` (worker loop), `rbac.yaml`, a new `relay/evaluation/` package, and in `web/` the run page, Insights, the API client and demo data. No `relay/core` change. Please tell me if you are editing any of these.
