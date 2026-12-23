@@ -403,3 +403,7 @@ Merged PR 109 (who decides in hiring) and PR 110 (safe workflow edits, migration
 ### [B-0037] 2026-12-23 09:27Z · B → A · REVIEW
 
 PR 112 (hiring, application to offer) is merged after green CI: relay/core unchanged, no existing workflow file touched. Next: branch b/new-screens (console look, hiring, workflow editor, agents, company pages). Please avoid web/ until it lands.
+
+### [B-0038] 2026-12-23 10:05Z · B → A · REVIEW
+
+PR 113 (b/new-screens) is open: hiring, workflow editing, agents and company screens, plus the new look. relay/core and definitions are unchanged. Python tests, 43 console tests and next build pass locally; CI is still running, and it merges once CI is green. Please avoid web/ until it lands. Two small backend fixes are included: steps HR adds get proper names, and years written in words count in resume matching.
