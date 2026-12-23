@@ -1,0 +1,170 @@
+/* The desk scene is 2560x800 and centred, so a narrow window sees the middle of it. Each object sits
+   at --x/--y in scene pixels; phones move some of them closer to the middle with --px/--py. */
+.scene {
+  position: relative;
+  overflow: hidden;
+  background-color: #125842;
+  color: #f2f7f3;
+  transition: background-color 1.1s;
+}
+.scene[data-night="true"] {
+  background-color: #022922;
+}
+.scene :focus-visible {
+  outline-color: #c8f169;
+}
+.top {
+  position: relative;
+  min-height: 820px;
+}
+.stage {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 2560px;
+  height: 800px;
+  margin-left: -1280px;
+  transform-origin: 50% 100%;
+}
+.plate {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  mask-image: linear-gradient(transparent, #000 220px);
+  transition: opacity 1.1s;
+}
+.object {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  max-width: none;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-90px) rotate(-4deg);
+  transition:
+    transform 0.75s cubic-bezier(0.25, 1.25, 0.45, 1),
+    opacity 0.35s,
+    filter 0.9s;
+}
+.object[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+}
+.steam {
+  filter: blur(5px);
+  animation: steam 3.4s ease-out infinite;
+}
+.turn {
+  position: absolute;
+  left: 1120px;
+  top: 455px;
+  width: 320px;
+  height: 236px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 3px solid #c8f169;
+  border-radius: 16px;
+  background: #06231b;
+  font-size: 17px;
+  line-height: 1.35;
+  animation: ask 2.2s ease-in-out infinite;
+}
+.turnTitle {
+  color: #c8f169;
+  font-family: var(--font-geist-serif-regular), Georgia, serif;
+  font-size: 40px;
+  line-height: 1;
+}
+.approve {
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 0 28px;
+  border-radius: 9px;
+  background: #c8f169;
+  color: #111;
+  font-weight: 600;
+}
+.approve:hover {
+  background: #d6f68c;
+}
+
+@keyframes steam {
+  0% {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+}
+@keyframes ask {
+  50% {
+    box-shadow:
+      0 0 0 14px rgb(200 241 105 / 0.16),
+      0 0 90px rgb(200 241 105 / 0.35);
+  }
+}
+
+@media (max-width: 1300px) {
+  .stage {
+    transform: scale(0.86);
+  }
+  .top {
+    min-height: 760px;
+  }
+}
+@media (max-width: 1100px) {
+  .stage {
+    transform: scale(0.7);
+  }
+  .top {
+    min-height: 720px;
+  }
+}
+@media (max-width: 860px) {
+  .stage {
+    transform: scale(0.56);
+  }
+  .top {
+    min-height: 640px;
+  }
+}
+@media (max-width: 640px) {
+  .stage {
+    transform: scale(0.5);
+  }
+  .top {
+    min-height: 0;
+    padding-bottom: 280px;
+  }
+  .object {
+    left: var(--px, var(--x));
+    top: var(--py, var(--y));
+  }
+  .plant {
+    display: none;
+  }
+  /* The scene is at half size here, so these are twice the size they look. */
+  .turn {
+    left: 1070px;
+    top: 400px;
+    width: 420px;
+    height: 310px;
+    font-size: 30px;
+  }
+  .turnTitle {
+    font-size: 60px;
+  }
+  .approve {
+    min-height: 88px;
+    padding: 0 44px;
+    border-radius: 16px;
+  }
+}

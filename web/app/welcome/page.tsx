@@ -1,128 +1,74 @@
-import { ArrowRight, BadgeIndianRupee, CheckCircle2, ScrollText, ShieldCheck, UserCheck, Workflow } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { Logo } from "@/components/logo";
+import { WelcomeDesk } from "@/components/welcome-desk";
+import { WelcomeEmails } from "@/components/welcome-emails";
+import { cn } from "@/lib/format";
 
-// What a visitor sees before signing in: what Relay does and how, in one screen.
+// What a visitor sees before signing in. Its colours are its own and stay the same in light and dark mode.
 
-const PILLARS = [
-  {
-    icon: Workflow,
-    title: "Agents close the loops",
-    body: "A new hire starts one run. Relay asks IT for the laptop, Admin for the access card and Finance for payroll, and chases each one. No emails, no follow-ups.",
-  },
-  {
-    icon: UserCheck,
-    title: "People make the decisions that matter",
-    body: "Offers, probation, resignations and full-and-final settlements go to a named person. An agent can never approve them, whatever it is told.",
-  },
-  {
-    icon: ScrollText,
-    title: "Rules live in policy, not prompts",
-    body: "Labour rules, approval limits and reserved decisions are versioned YAML that HR edits, tests and activates. Every change is on the record.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Every action is audited",
-    body: "Who or what acted, under which policy version and model, with personal data masked before any model sees it. The log is hash-chained.",
-  },
-  {
-    icon: BadgeIndianRupee,
-    title: "Costed in rupees",
-    body: "Model and infrastructure cost is measured per step and per onboarding, so the platform runs at a known cost per task.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Fails safely",
-    body: "When a system is down, data conflicts or an agent is unsure, the work goes to a person with the context attached. Retries never order two laptops.",
-  },
-];
-
-const JOURNEY = [
-  "Offer accepted",
-  "Documents & consent",
-  "Identity checked",
-  "Laptop, card, email, payroll",
-  "Manager & buddy briefed",
-  "Day one ready",
+const AGENTS = [
+  { id: "folio", name: "Folio", does: "Reads the documents", picture: "An open book with a page turning", panel: "bg-[#0b5a43] text-white" },
+  { id: "gauge", name: "Gauge", does: "Compares the facts", picture: "A brass dial with a moving needle", panel: "bg-[#d9583b] text-[#111]" },
+  { id: "quill", name: "Quill", does: "Writes the letters", picture: "A fountain pen writing a letter", panel: "bg-[#f2f7f3] text-[#0b3b2e]" },
+  { id: "dispatch", name: "Dispatch", does: "Arranges the kit", picture: "A parcel with Diya's name on it", panel: "bg-[#e9b949] text-[#111]" },
+  { id: "tempo", name: "Tempo", does: "Chases the replies", picture: "An alarm clock", panel: "bg-[#12352a] text-white" },
 ];
 
 export default function WelcomePage() {
   return (
-    <main className="min-h-dvh">
-      <div className="bg-sidebar text-sidebar-foreground">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-        <Logo className="text-[42px] text-white" />
-        <Link
-          href="/login"
-          className="rounded-md border border-sidebar-muted/50 px-4 py-2 text-sm font-semibold text-white hover:bg-sidebar-active"
-        >
-          Sign in
-        </Link>
-      </header>
-
-      <section className="mx-auto max-w-6xl px-4 pt-10 pb-14 sm:px-6 sm:pt-16">
-        <p className="text-sm font-semibold text-turn">AI-native HR services for TBO</p>
-        <h1 className="mt-3 max-w-4xl text-[40px] leading-[1.06] text-white sm:text-6xl">
-          HR work that runs itself, with people on the decisions that matter.
-        </h1>
-        <p className="mt-5 max-w-2xl text-lg text-pretty text-sidebar-foreground">
-          Relay replaces the HRMS that only records events. Agents do the routine work end to end across
-          IT, Admin, Finance and the hiring manager, while every action is policy-checked, audited and costed.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-2 rounded-md bg-turn px-5 py-3 text-sm font-semibold text-turn-foreground hover:bg-turn/85"
-          >
-            Sign in to the console <ArrowRight className="size-4" aria-hidden />
+    <main className="min-h-dvh text-[17px]">
+      <WelcomeDesk>
+        <header className="flex items-center justify-between py-5">
+          <Logo className="text-[42px] text-white" />
+          <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-white hover:underline">
+            Sign in
           </Link>
-          <a
-            href="#how"
-            className="inline-flex items-center rounded-md border border-sidebar-muted/50 px-5 py-3 text-sm font-semibold text-white hover:bg-sidebar-active"
-          >
-            How it works
-          </a>
-        </div>
+        </header>
+        <h1 className="mt-5 max-w-[900px] text-[clamp(44px,5.9vw,84px)] leading-none tracking-[-0.025em] text-white lg:mt-8">
+          HR work that runs itself. <span className="text-turn">Until it needs you.</span>
+        </h1>
+        <p className="mt-5 max-w-[520px] text-xl text-[#d3e4da]">Diya starts soon. Watch the agents get her desk ready.</p>
+      </WelcomeDesk>
 
-        <ol
-          aria-label="The onboarding journey Relay runs"
-          className="mt-14 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-6"
-        >
-          {JOURNEY.map((step, index) => (
-            <li key={step} className="border-t-2 border-turn/70 pt-3 last:border-turn">
-              <span className="text-[13px] text-sidebar-muted">Step {index + 1}</span>
-              <p className="mt-0.5 text-sm font-semibold text-white">{step}</p>
+      <WelcomeEmails />
+
+      <section className="bg-sidebar text-white">
+        <h2 className="mx-auto max-w-[1440px] px-5 pt-16 pb-10 font-serif text-[clamp(36px,4.8vw,66px)] leading-[1.04] tracking-[-0.02em] sm:px-10 lg:px-14 lg:pt-24">
+          Meet the five who do the work
+        </h2>
+        <ul className="grid grid-cols-2 lg:grid-cols-5">
+          {AGENTS.map(({ id, name, does, picture, panel }) => (
+            <li key={id} className={cn("overflow-hidden px-5 pt-6 pb-8 last:col-span-2 sm:px-7 lg:last:col-span-1", panel)}>
+              {/* The still picture is for people who asked for less motion. */}
+              <picture>
+                <source media="(prefers-reduced-motion: no-preference)" srcSet={`/welcome/${id}-move.webp`} />
+                <Image src={`/welcome/${id}.webp`} alt={picture} width={364} height={364} unoptimized className="-mx-3 w-full max-w-[300px]" />
+              </picture>
+              <h3 className="font-serif text-[34px] leading-tight sm:text-[40px]">{name}</h3>
+              <p className="mt-1">{does}</p>
             </li>
           ))}
-        </ol>
+        </ul>
       </section>
-      </div>
 
-      <section id="how">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 className="font-serif text-4xl tracking-[-0.015em]">How Relay works</h2>
-          <p className="mt-2 max-w-2xl text-muted-foreground">
-            A platform, not a point solution. Onboarding runs in depth, and the exit journey was added
-            through workflow, policy and rule files alone, with no change to the core.
-          </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {PILLARS.map(({ icon: Icon, title, body }) => (
-              <article key={title} className="rounded-xl border border-border bg-surface p-6">
-                <Icon className="size-5 text-accent" aria-hidden />
-                <h3 className="mt-3 font-semibold">{title}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground">{body}</p>
-              </article>
-            ))}
+      <footer className="bg-turn text-turn-foreground">
+        <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-10 lg:px-14 lg:py-20">
+          <p className="font-serif text-[clamp(76px,17vw,246px)] leading-[0.86] tracking-[-0.045em]">Your turn</p>
+          <div className="mt-11 flex flex-wrap items-center justify-between gap-6">
+            <p className="max-w-[620px] text-[22px] leading-snug">
+              Hiring, pay, resignations, discipline and final settlements always wait for a person.
+            </p>
+            <Link
+              href="/login"
+              className="inline-flex min-h-14 items-center rounded-lg bg-[#111] px-8 font-semibold text-white hover:bg-[#2b2f2c] focus-visible:outline-[#111]"
+            >
+              Try the demo
+            </Link>
           </div>
+          <p className="mt-12 text-sm">TBO · VoyageHack 4.0 · synthetic data only</p>
         </div>
-      </section>
-
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:px-6">
-        <span>Relay · VoyageHack 4.0 · synthetic data only</span>
-        <Link href="/login" className="font-semibold text-foreground hover:underline">
-          Sign in
-        </Link>
       </footer>
     </main>
   );
