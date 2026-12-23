@@ -4,15 +4,18 @@
 indirectly (PRD 6.4, 6.5).
 API:    uvicorn relay.bootstrap:create_app --factory --port 8000
 Worker: relay worker
+Both in one process (small hosts): uvicorn relay.bootstrap:create_app_with_worker --factory
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
-import time
+import threading
 import uuid
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -33,7 +36,7 @@ from relay.core.registry.store import DefinitionStore
 from relay.db.session import session_factory
 from relay.evaluation import RunEvaluator
 from relay.models.db_sink import IndependentSink
-from relay.models.router import ModelRouter
+from relay.models.router import ModelRouter, preload
 from relay.rules import build_rules
 from relay.skills import build_skills
 from relay.skills.base import load_manifest
@@ -111,19 +114,26 @@ def build_evaluator(engine: Engine) -> RunEvaluator:
     return RunEvaluator(engine.sessions, engine.policy, get_config().evaluation, engine.deps.clock)
 
 
-def run_worker(engine: Engine, *, idle_sleep: float = 0.2, max_passes: int | None = None) -> None:
-    """Tick forever (or `max_passes` times): lease steps, fire timers, reclaim expired leases.
+def run_worker(
+    engine: Engine,
+    *,
+    idle_sleep: float = 0.2,
+    max_passes: int | None = None,
+    stop: threading.Event | None = None,
+) -> None:
+    """Tick until `stop` is set (or `max_passes` times): lease steps, fire timers, reclaim expired leases.
 
     Runs that finished are evaluated after each pass.
     """
     evaluator = build_evaluator(engine)
     passes = 0
-    while max_passes is None or passes < max_passes:
+    stop = stop or threading.Event()
+    while not stop.is_set() and (max_passes is None or passes < max_passes):
         result = engine.tick()
         evaluated = evaluator.evaluate_pending()
         passes += 1
         if not result.busy and not evaluated:
-            time.sleep(idle_sleep)
+            stop.wait(idle_sleep)
 
 
 def in_process_api(
@@ -157,6 +167,50 @@ def create_app() -> FastAPI:
     """Build the API with the production wiring and its own engine (workers tick separately)."""
     engine: Any = build_engine()
     return create_api(default_services(engine=engine))
+
+
+def create_app_with_worker() -> FastAPI:
+    """The API plus one engine worker on a thread of the same process.
+
+    For hosts with little memory (Render's free plan): the model library is loaded once, not once
+    per process. Elsewhere run `relay worker` separately.
+    """
+    app = create_app()
+    engine = build_engine(register=False)  # create_app has just registered the definitions
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        stop = threading.Event()
+        thread = threading.Thread(
+            target=_work_until, args=(engine, stop), name="relay-worker", daemon=True
+        )
+        thread.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            # A step still running after this keeps its lease, which the next worker reclaims.
+            await asyncio.to_thread(thread.join, 10)
+
+    app.router.lifespan_context = lifespan
+    return app
+
+
+def _work_until(engine: Engine, stop: threading.Event, *, pause: float = 1.0) -> None:
+    """Load the model library, then run the worker loop until `stop` is set.
+
+    An error is logged and retried, never fatal.
+    """
+    try:
+        preload(get_config().models)
+    except ImportError:
+        log.warning("the model library is not installed; hosted models will fail")
+    while not stop.is_set():
+        try:
+            run_worker(engine, idle_sleep=pause, stop=stop)
+        except Exception:
+            log.exception("the worker thread failed; trying again")
+            stop.wait(pause * 5)
 
 
 # ---------------------------------------------------------------- CLI entry point
