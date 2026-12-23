@@ -1,6 +1,8 @@
 import { ArrowRight, BadgeIndianRupee, CheckCircle2, ScrollText, ShieldCheck, UserCheck, Workflow } from "lucide-react";
 import Link from "next/link";
 
+import { Logo } from "@/components/logo";
+
 // What a visitor sees before signing in: what Relay does and how, in one screen.
 
 const PILLARS = [
@@ -48,37 +50,36 @@ const JOURNEY = [
 export default function WelcomePage() {
   return (
     <main className="min-h-dvh">
+      <div className="bg-sidebar text-sidebar-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-        <span className="wordmark text-[30px]">
-          relay
-        </span>
+        <Logo onDark className="text-3xl text-white" />
         <Link
           href="/login"
-          className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-muted"
+          className="rounded-md border border-sidebar-muted/50 px-4 py-2 text-sm font-semibold text-white hover:bg-sidebar-active"
         >
           Sign in
         </Link>
       </header>
 
       <section className="mx-auto max-w-6xl px-4 pt-10 pb-14 sm:px-6 sm:pt-16">
-        <p className="text-sm font-medium text-accent">AI-native HR services for TBO</p>
-        <h1 className="mt-3 max-w-3xl text-5xl leading-[1.02] text-balance sm:text-7xl">
+        <p className="text-sm font-semibold text-turn">AI-native HR services for TBO</p>
+        <h1 className="mt-3 max-w-4xl text-[40px] leading-[1.06] text-white sm:text-6xl">
           HR work that runs itself, with people on the decisions that matter.
         </h1>
-        <p className="mt-5 max-w-2xl text-lg text-muted-foreground text-pretty">
+        <p className="mt-5 max-w-2xl text-lg text-pretty text-sidebar-foreground">
           Relay replaces the HRMS that only records events. Agents do the routine work end to end across
           IT, Admin, Finance and the hiring manager, while every action is policy-checked, audited and costed.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
             href="/login"
-            className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground hover:opacity-90"
+            className="inline-flex items-center gap-2 rounded-md bg-turn px-5 py-3 text-sm font-semibold text-turn-foreground hover:bg-turn/85"
           >
             Sign in to the console <ArrowRight className="size-4" aria-hidden />
           </Link>
           <a
             href="#how"
-            className="inline-flex items-center rounded-md border border-border bg-surface px-4 py-2.5 text-sm font-medium hover:bg-muted"
+            className="inline-flex items-center rounded-md border border-sidebar-muted/50 px-5 py-3 text-sm font-semibold text-white hover:bg-sidebar-active"
           >
             How it works
           </a>
@@ -86,29 +87,30 @@ export default function WelcomePage() {
 
         <ol
           aria-label="The onboarding journey Relay runs"
-          className="mt-12 grid gap-2 sm:grid-cols-3 lg:grid-cols-6"
+          className="mt-14 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-6"
         >
           {JOURNEY.map((step, index) => (
-            <li key={step} className="rounded-lg border border-border bg-surface p-3">
-              <span className="text-xs text-muted-foreground tabular-nums">Step {index + 1}</span>
-              <p className="mt-1 text-sm font-medium">{step}</p>
+            <li key={step} className="border-t-2 border-turn/70 pt-3 last:border-turn">
+              <span className="text-[13px] text-sidebar-muted">Step {index + 1}</span>
+              <p className="mt-0.5 text-sm font-semibold text-white">{step}</p>
             </li>
           ))}
         </ol>
       </section>
+      </div>
 
-      <section id="how" className="border-t border-border bg-surface/60">
+      <section id="how">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 className="font-serif text-4xl font-normal">How Relay works</h2>
+          <h2 className="text-3xl font-bold tracking-tight">How Relay works</h2>
           <p className="mt-2 max-w-2xl text-muted-foreground">
             A platform, not a point solution. Onboarding runs in depth, and the exit journey was added
             through workflow, policy and rule files alone, with no change to the core.
           </p>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {PILLARS.map(({ icon: Icon, title, body }) => (
-              <article key={title} className="rounded-lg border border-border bg-surface p-5">
+              <article key={title} className="rounded-xl border border-border bg-surface p-6">
                 <Icon className="size-5 text-accent" aria-hidden />
-                <h3 className="mt-3 font-medium">{title}</h3>
+                <h3 className="mt-3 font-semibold">{title}</h3>
                 <p className="mt-1.5 text-sm text-muted-foreground">{body}</p>
               </article>
             ))}
@@ -118,7 +120,7 @@ export default function WelcomePage() {
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:px-6">
         <span>Relay · VoyageHack 4.0 · synthetic data only</span>
-        <Link href="/login" className="font-medium text-foreground hover:underline">
+        <Link href="/login" className="font-semibold text-foreground hover:underline">
           Sign in
         </Link>
       </footer>

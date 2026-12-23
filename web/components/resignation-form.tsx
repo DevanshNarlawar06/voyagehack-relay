@@ -8,7 +8,7 @@ import { Button } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import type { EmployeeSummary } from "@/lib/types";
 
-const FIELD = "mt-1.5 h-9 w-full rounded-md border border-border bg-background px-3 text-sm";
+const FIELD = "mt-1.5 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base";
 
 function today(): string {
   return new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
@@ -65,13 +65,13 @@ export function ResignationForm({ employee }: { employee: EmployeeSummary }) {
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2">
       <div>
-        <label htmlFor="last_day" className="text-sm font-medium">
+        <label htmlFor="last_day" className="text-sm font-semibold">
           Last day they asked for
         </label>
         <input id="last_day" name="last_day" type="date" required min={today()} className={FIELD} />
       </div>
       <div>
-        <label htmlFor="reason" className="text-sm font-medium">
+        <label htmlFor="reason" className="text-sm font-semibold">
           Reason they gave
         </label>
         <input id="reason" name="reason" required maxLength={200} autoComplete="off" className={FIELD} />

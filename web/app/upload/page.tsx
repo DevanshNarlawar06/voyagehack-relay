@@ -5,6 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
+import { Logo } from "@/components/logo";
 import { Button, Card } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 
@@ -41,7 +42,7 @@ function UploadForm() {
   if (!token) {
     return (
       <Card role="alert" className="p-6">
-        <h1 className="font-medium">This link is incomplete</h1>
+        <h1 className="font-semibold">This link is incomplete</h1>
         <p className="mt-1 text-sm text-muted-foreground">Please open the full link from your message, or ask HR for a new one.</p>
       </Card>
     );
@@ -50,7 +51,7 @@ function UploadForm() {
     return (
       <Card role="status" className="flex flex-col items-center gap-2 p-8 text-center">
         <CheckCircle2 className="size-7 text-good" aria-hidden />
-        <h1 className="font-medium">Thank you, we have your documents</h1>
+        <h1 className="font-semibold">Thank you, we have your documents</h1>
         <p className="text-sm text-muted-foreground">
           {upload.data.documents.length} received. There is nothing else you need to do here, and this link no longer works.
         </p>
@@ -80,13 +81,13 @@ function UploadForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Your joining documents</h1>
+        <h1 className="text-[26px] leading-tight">Your joining documents</h1>
         <p className="mt-1 text-sm text-muted-foreground">PDF, JPG or PNG, up to {MAX_MB} MB each. This link works once and expires after 72 hours.</p>
       </div>
       <Card className="divide-y divide-border">
         {DOCUMENTS.map(({ category, label }) => (
           <div key={category} className="p-4">
-            <label htmlFor={`file-${category}`} className="block text-sm font-medium">
+            <label htmlFor={`file-${category}`} className="block text-sm font-semibold">
               {label}
             </label>
             <input
@@ -104,10 +105,10 @@ function UploadForm() {
           {fileError}
         </p>
       )}
-      <Card className="p-4">
+      <Card className="p-5">
         <fieldset>
-          <legend className="text-sm font-medium">What you agree we can use your data for</legend>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <legend className="text-sm font-semibold">What you agree we can use your data for</legend>
+          <p className="mt-1 text-[13px] text-muted-foreground">
             Your documents are stored encrypted on our systems. You can ask to see or correct your data, or ask us to erase it, at
             any time. Verifying your documents is needed for us to continue.
           </p>
@@ -116,7 +117,7 @@ function UploadForm() {
               <label key={id} className="flex items-start gap-2 text-sm">
                 <input
                   type="checkbox"
-                  className="mt-0.5"
+                  className="mt-0.5 size-4 accent-accent"
                   checked={consents.includes(id)}
                   onChange={(event) =>
                     setConsents((current) =>
@@ -144,7 +145,8 @@ function UploadForm() {
 
 export default function UploadPage() {
   return (
-    <main className="mx-auto max-w-lg p-4 py-8">
+    <main className="mx-auto max-w-lg space-y-7 p-4 py-8">
+      <Logo />
       <Suspense fallback={null}>
         <UploadForm />
       </Suspense>

@@ -14,7 +14,7 @@ const PAGE_SIZE = 50;
 function effectTone(effect: string | null): Tone {
   if (effect === "ALLOW") return "good";
   if (effect === "DENY") return "bad";
-  return effect ? "warn" : "neutral";
+  return effect ? "turn" : "neutral";
 }
 
 function ChainStatus() {
@@ -48,7 +48,7 @@ function ChainStatus() {
 function Fact({ label, value }: { label: string; value: string | null }) {
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 text-sm break-words">{value ?? "—"}</dd>
     </div>
   );
@@ -74,15 +74,15 @@ function EventDetail({ id }: { id: string }) {
       </dl>
       {event.reasoning && (
         <div>
-          <h4 className="text-xs text-muted-foreground">Why</h4>
+          <h4 className="text-[13px] text-muted-foreground">Why</h4>
           <p className="mt-0.5 text-sm">{event.reasoning}</p>
         </div>
       )}
       <div>
-        <h4 className="text-sm font-medium">What left our system</h4>
+        <h4 className="text-sm font-semibold">What left our system</h4>
         {event.payload ? (
           <>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-[13px] text-muted-foreground">
               Exactly what was {event.payload.direction === "out" ? "sent to" : "received from"} {event.payload.provider}
               {event.payload.region ? ` (${event.payload.region})` : ""}, with personal data already replaced by tokens.
             </p>
@@ -132,7 +132,7 @@ export default function AuditPage() {
             <input
               value={draft[key] ?? ""}
               onChange={(e) => setDraft({ ...draft, [key]: e.target.value || undefined })}
-              className="mt-1 block h-9 rounded-md border border-border bg-surface px-2 text-sm"
+              className="mt-1 block h-10 rounded-md border border-border bg-surface px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
             />
           </label>
         ))}
@@ -141,7 +141,7 @@ export default function AuditPage() {
           <select
             value={draft.effect ?? ""}
             onChange={(e) => setDraft({ ...draft, effect: e.target.value || undefined })}
-            className="mt-1 block h-9 rounded-md border border-border bg-surface px-2 text-sm"
+            className="mt-1 block h-10 rounded-md border border-border bg-surface px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
           >
             <option value="">Any</option>
             <option value="ALLOW">Allow</option>
@@ -165,13 +165,13 @@ export default function AuditPage() {
                 type="button"
                 aria-expanded={open === event.id}
                 onClick={() => setOpen(open === event.id ? null : event.id)}
-                className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-left hover:bg-muted/50"
+                className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-left hover:bg-muted/50"
               >
-                <span className="w-12 text-xs text-muted-foreground tabular-nums">#{event.seq}</span>
+                <span className="w-12 text-[13px] text-muted-foreground tabular-nums">#{event.seq}</span>
                 <span className="font-mono text-xs break-all">{event.action}</span>
                 {event.effect && <Badge tone={effectTone(event.effect)}>{event.effect}</Badge>}
                 {event.model_id && <Badge tone="accent">Model call</Badge>}
-                <span className="ml-auto text-xs text-muted-foreground">
+                <span className="ml-auto text-[13px] text-muted-foreground">
                   {event.actor_id} · {dateTime(event.ts)}
                 </span>
               </button>

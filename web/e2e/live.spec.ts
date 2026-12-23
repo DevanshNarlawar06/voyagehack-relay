@@ -8,7 +8,7 @@ test.skip(!live, "needs a running API");
 async function signIn(page: Page, name: string) {
   await page.goto("/login");
   await page.getByRole("button", { name: `Sign in as ${name}` }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" })).toBeVisible();
 }
 
 const go = (page: Page, label: string) =>
@@ -48,7 +48,7 @@ test("a conflict is decided, and the decision reaches the audit log", async ({ p
   test.skip(!process.env.RELAY_LIVE_RUN_ID, "no seeded run");
   await signIn(page, "Rohan Das");
   await go(page, "Inbox");
-  const card = page.getByRole("region", { name: "Conflicts" });
+  const card = page.getByRole("region", { name: "Selected task" });
   await card.getByRole("button", { name: "Request new document" }).click();
   await card.getByLabel("Reason").fill("The scan is unreadable");
   await card.getByRole("button", { name: /Record decision/ }).click();

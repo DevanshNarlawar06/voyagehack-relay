@@ -26,10 +26,10 @@ function KillSwitches({ canEdit }: { canEdit: boolean }) {
   const globalOn = active.some((s) => s.scope === "global");
 
   return (
-    <Card className="p-4">
+    <Card className="p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium">Kill switches</h2>
+          <h2 className="font-semibold">Kill switches</h2>
           <p className="mt-1 max-w-lg text-sm text-muted-foreground">
             Steps pause at their next boundary, within a second. A call already under way finishes first. Releasing resumes them.
           </p>
@@ -59,7 +59,7 @@ function KillSwitches({ canEdit }: { canEdit: boolean }) {
               <select
                 value={scope}
                 onChange={(event) => setScope(event.target.value as KillScope)}
-                className="mt-1 block h-9 rounded-md border border-border bg-background px-2 text-sm"
+                className="mt-1 block h-10 rounded-md border border-border bg-surface px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
               >
                 {SCOPES.map((option) => (
                   <option key={option} value={option}>
@@ -73,7 +73,7 @@ function KillSwitches({ canEdit }: { canEdit: boolean }) {
               <input
                 value={target}
                 onChange={(event) => setTarget(event.target.value)}
-                className="mt-1 block h-9 rounded-md border border-border bg-background px-2 text-sm"
+                className="mt-1 block h-10 rounded-md border border-border bg-surface px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
               />
             </label>
             <Button type="submit" disabled={!canEdit || toggle.isPending || !target.trim()}>
@@ -88,8 +88,8 @@ function KillSwitches({ canEdit }: { canEdit: boolean }) {
                 <li key={`${entry.scope}:${entry.target}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                   <span className="flex flex-wrap items-center gap-2">
                     <Badge tone="bad">Paused</Badge>
-                    <span className="font-medium">{humanize(entry.scope)}: {entry.target}</span>
-                    <span className="text-xs text-muted-foreground">{entry.set_by} · {dateTime(entry.set_at)}</span>
+                    <span className="font-semibold">{humanize(entry.scope)}: {entry.target}</span>
+                    <span className="text-[13px] text-muted-foreground">{entry.set_by} · {dateTime(entry.set_at)}</span>
                   </span>
                   <Button
                     size="sm"
@@ -127,10 +127,10 @@ function Connectors({ canEdit }: { canEdit: boolean }) {
   const clear = useMutation({ mutationFn: () => api.clearFaults(), onSuccess: refresh });
 
   return (
-    <Card className="p-4">
+    <Card className="p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium">Connector health and fault injection</h2>
+          <h2 className="font-semibold">Connector health and fault injection</h2>
           <p className="mt-1 text-sm text-muted-foreground">Demo mode only. Faults apply to the mock systems, to show outage handling live.</p>
         </div>
         <div className="flex items-end gap-2">
@@ -139,7 +139,7 @@ function Connectors({ canEdit }: { canEdit: boolean }) {
             <select
               value={fault}
               onChange={(event) => setFault(event.target.value as FaultMode)}
-              className="mt-1 block h-9 rounded-md border border-border bg-background px-2 text-sm"
+              className="mt-1 block h-10 rounded-md border border-border bg-surface px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
             >
               {FAULTS.map((option) => (
                 <option key={option} value={option}>
@@ -164,10 +164,10 @@ function Connectors({ canEdit }: { canEdit: boolean }) {
               return (
                 <li key={entry.connector} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{humanize(entry.connector)}</span>
+                    <span className="font-semibold">{humanize(entry.connector)}</span>
                     <Badge tone={entry.healthy ? "good" : "bad"}>{entry.healthy ? "Healthy" : "Down"}</Badge>
                     {entry.latency_ms !== null && (
-                      <span className="text-xs text-muted-foreground tabular-nums">{Math.round(entry.latency_ms)} ms</span>
+                      <span className="text-[13px] text-muted-foreground tabular-nums">{Math.round(entry.latency_ms)} ms</span>
                     )}
                     {injected.map((f) => (
                       <Badge key={f.id} tone="warn">Fault: {f.fault}</Badge>

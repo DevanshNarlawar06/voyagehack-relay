@@ -21,7 +21,7 @@ const CAN_RAISE = ["hr_admin", "hr_ops", "manager", "employee"];
 const CAN_OPEN_RUNS = ["hr_admin", "hr_ops", "auditor", "developer"];
 
 const STATUS_TONES: Record<string, Tone> = {
-  open: "neutral",
+  open: "turn",
   in_progress: "accent",
   completed: "good",
   rejected: "warn",
@@ -54,8 +54,8 @@ export default function DataRequestsPage() {
         }
       />
       {canRaise && (
-      <Card className="mb-4 p-4">
-        <h2 className="text-sm font-medium">Raise a request about your own data</h2>
+      <Card className="mb-5 p-5">
+        <h2 className="font-semibold">Raise a request about your own data</h2>
         <label htmlFor="request-details" className="mt-3 block text-sm">
           What should change, or why (needed for a correction)
         </label>
@@ -66,11 +66,11 @@ export default function DataRequestsPage() {
           rows={2}
           onChange={(event) => setDetails(event.target.value)}
           placeholder="For example: my surname is spelt Singh, not Sing"
-          className="mt-1 w-full rounded-md border border-border bg-background p-2 text-sm"
+          className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base"
         />
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {TYPES.map(({ type, label, detail }) => (
-            <div key={type} className="rounded-md border border-border p-3">
+            <div key={type} className="rounded-md border border-border p-4">
               <Button
                 size="sm"
                 variant="secondary"
@@ -79,12 +79,12 @@ export default function DataRequestsPage() {
               >
                 {label}
               </Button>
-              <p className="mt-2 text-xs text-muted-foreground">{detail}</p>
+              <p className="mt-2 text-[13px] text-muted-foreground">{detail}</p>
             </div>
           ))}
         </div>
         {confirmingErasure && (
-          <div role="group" aria-label="Confirm erasure request" className="mt-3 rounded-md border border-border p-3">
+          <div role="group" aria-label="Confirm erasure request" className="mt-3 rounded-md border border-border p-4">
             <p className="text-sm">
               Send HR Admin a request to erase your data? They decide, and anything the law requires Relay to keep stays.
             </p>
@@ -124,30 +124,30 @@ export default function DataRequestsPage() {
       {requests.data && requests.data.length > 0 && (
         <Card className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
+            <thead className="text-left text-[13px] text-muted-foreground">
               <tr>
-                <th className="px-4 py-2 font-normal">Person</th>
-                <th className="px-4 py-2 font-normal">Request</th>
-                <th className="px-4 py-2 font-normal">Status</th>
-                <th className="px-4 py-2 font-normal">Raised</th>
-                {canOpenRuns && <th className="px-4 py-2 font-normal">Run</th>}
+                <th className="px-5 py-3 font-normal">Person</th>
+                <th className="px-5 py-3 font-normal">Request</th>
+                <th className="px-5 py-3 font-normal">Status</th>
+                <th className="px-5 py-3 font-normal">Raised</th>
+                {canOpenRuns && <th className="px-5 py-3 font-normal">Run</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {requests.data.map((row) => (
                 <tr key={row.id}>
-                  <th scope="row" className="px-4 py-2 text-left font-medium">
+                  <th scope="row" className="px-5 py-3 text-left font-semibold">
                     {row.person_name}
                   </th>
-                  <td className="px-4 py-2">{humanize(row.type)}</td>
-                  <td className="px-4 py-2">
+                  <td className="px-5 py-3">{humanize(row.type)}</td>
+                  <td className="px-5 py-3">
                     <Badge tone={STATUS_TONES[row.status] ?? "neutral"}>{humanize(row.status)}</Badge>
                   </td>
-                  <td className="px-4 py-2 text-muted-foreground">{dateTime(row.created_at)}</td>
+                  <td className="px-5 py-3 text-muted-foreground">{dateTime(row.created_at)}</td>
                   {canOpenRuns && (
-                    <td className="px-4 py-2">
+                    <td className="px-5 py-3">
                       {row.run_id ? (
-                        <Link href={`/runs/${row.run_id}`} className="underline">
+                        <Link href={`/runs/${row.run_id}`} className="font-semibold text-accent hover:underline">
                           View run
                         </Link>
                       ) : (

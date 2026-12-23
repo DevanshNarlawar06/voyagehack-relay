@@ -32,8 +32,12 @@ await page.getByRole("button", { name: "Sign in as Meera Nair" }).waitFor();
 await shot("02-sign-in");
 
 await page.getByRole("button", { name: "Sign in as Meera Nair" }).click();
-await page.getByRole("heading", { name: "Dashboard" }).waitFor();
-await shot("03-dashboard", true);
+await page.getByRole("heading", { name: "Under way" }).waitFor();
+await shot("03-home", true);
+
+await nav("Insights");
+await page.getByRole("table", { name: "By workflow" }).waitFor();
+await shot("13-insights", true);
 
 await nav("Runs");
 await page.getByRole("link", { name: /Diya Kapoor/ }).waitFor();

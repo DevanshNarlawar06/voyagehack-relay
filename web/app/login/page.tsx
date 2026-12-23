@@ -6,26 +6,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { Button, ErrorState, LoadingState } from "@/components/ui";
+import { Logo } from "@/components/logo";
+import { Avatar, Button, ErrorState, LoadingState } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { humanize } from "@/lib/format";
+import { roleLabel } from "@/lib/format";
 
 const POINTS = [
   "Agents close the loops across IT, Admin and Finance",
   "Reserved decisions always go to a named person",
   "Every action policy-checked, audited and costed in INR",
 ];
-
-function initials(name: string): string {
-  return name
-    .replace(/\(.*\)/, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
 
 export default function LoginPage() {
   const { session, signIn } = useAuth();
@@ -49,18 +40,18 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-[radial-gradient(60rem_40rem_at_120%_-10%,rgb(63_185_160/0.18),transparent_60%)] justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex">
-        <Link href="/welcome" className="wordmark text-[30px]">
-          relay
+      <aside className="sticky top-0 hidden h-dvh flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex">
+        <Link href="/welcome" className="w-fit">
+          <Logo onDark className="text-3xl text-white" />
         </Link>
         <div>
-          <h2 className="max-w-md font-serif text-5xl leading-[1.05] font-normal text-balance">
+          <h2 className="max-w-lg text-[40px] leading-[1.1] font-bold tracking-[-0.025em] text-white">
             HR work that runs itself, with people on the decisions that matter.
           </h2>
           <ul className="mt-6 space-y-3 text-sidebar-foreground/80">
             {POINTS.map((point) => (
               <li key={point} className="flex gap-3">
-                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
+                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-turn" aria-hidden />
                 {point}
               </li>
             ))}
@@ -77,16 +68,16 @@ export default function LoginPage() {
           >
             <ArrowLeft className="size-3.5" aria-hidden /> About Relay
           </Link>
-          <h1 className="text-4xl">Sign in</h1>
+          <h1 className="text-3xl">Sign in</h1>
           <p className="mt-1 text-sm text-muted-foreground">Use your work account to open the HR console.</p>
 
           <form className="mt-6 space-y-4" onSubmit={submit}>
             <div>
-              <label htmlFor="email" className="text-sm font-medium">
+              <label htmlFor="email" className="text-sm font-semibold">
                 Work email
               </label>
               <div className="relative mt-1.5">
-                <Mail className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
+                <Mail className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 size-4 text-muted-foreground" aria-hidden />
                 <input
                   id="email"
                   type="email"
@@ -95,26 +86,26 @@ export default function LoginPage() {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="name@relay.test"
-                  className="w-full rounded-md border border-border bg-surface py-2 pr-3 pl-9 text-sm"
+                  className="w-full rounded-md border border-border bg-surface py-2.5 pr-3 pl-9 text-sm pointer-coarse:text-base"
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="password" className="text-sm font-medium">
+              <label htmlFor="password" className="text-sm font-semibold">
                 {api.isDemoData ? "Password" : "Access code"}
               </label>
               <div className="relative mt-1.5">
-                <Lock className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
+                <Lock className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 size-4 text-muted-foreground" aria-hidden />
                 <input
                   id="password"
                   type="password"
                   autoComplete="current-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="w-full rounded-md border border-border bg-surface py-2 pr-3 pl-9 text-sm"
+                  className="w-full rounded-md border border-border bg-surface py-2.5 pr-3 pl-9 text-sm pointer-coarse:text-base"
                 />
               </div>
-              <p className="mt-1.5 text-xs text-muted-foreground">
+              <p className="mt-1.5 text-[13px] text-muted-foreground">
                 {api.isDemoData
                   ? "Demo environment: accounts are checked by email only, so any password works."
                   : "Enter the access code you were given, then sign in or pick a demo account below."}
@@ -131,7 +122,7 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-8">
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <div className="flex items-center gap-3 text-[13px] text-muted-foreground">
               <span className="h-px flex-1 bg-border" />
               or use a demo account
               <span className="h-px flex-1 bg-border" />
@@ -152,13 +143,11 @@ export default function LoginPage() {
                       }}
                       className="flex w-full items-center gap-3 rounded-md border border-border bg-surface p-2.5 text-left hover:bg-muted disabled:opacity-60"
                     >
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent/12 text-xs font-semibold text-accent">
-                        {initials(user.display_name)}
-                      </span>
+                      <Avatar name={user.display_name} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{user.display_name}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {user.roles.map(humanize).join(" · ")}
+                        <span className="block truncate text-sm font-semibold">{user.display_name}</span>
+                        <span className="block truncate text-[13px] text-muted-foreground">
+                          {user.roles.map(roleLabel).join(", ")}
                         </span>
                       </span>
                     </button>

@@ -57,7 +57,7 @@ Relay is a **governed workflow runtime for HR**.
 | **Rules in policy, not prompts** | Labour rules, approval limits, RBAC and the reserved-decision list are versioned YAML. HR edits it, tests it and activates it from the console. |
 | **Fails safely** | When a system is down, data conflicts or an agent is unsure, the work goes to a person with the context attached. Retries never order two laptops. |
 | **Audited and explainable** | Every action has a Decision row and an entry in the hash-chained audit log. That entry records who or what acted, under which policy, workflow, prompt and model version, and what personal data left the system. |
-| **Costed in rupees** | Model tokens, CPU and infrastructure are metered per step and per run. The dashboard shows automation, cycle time, escalation and cost per workflow. |
+| **Costed in rupees** | Model tokens, CPU and infrastructure are metered per step and per run. Insights shows automation, cycle time, escalation and cost per workflow. |
 
 Three service lines run on one core:
 
@@ -71,14 +71,14 @@ Exit and DPDP were each added **without changing `relay/core/`**.
 
 | # | Objective (PS6) | How Relay meets it | Where to see it |
 |---|---|---|---|
-| 1 | Automate end to end | One run closes the loops with IT, Admin, Finance and the manager through connectors and agents. The step automation rate is reported. | Dashboard, Runs |
+| 1 | Automate end to end | One run closes the loops with IT, Admin, Finance and the manager through connectors and agents. The step automation rate is reported. | Insights, Runs |
 | 2 | Platform, not point solution | Workflows, policies, skills, prompts and connectors are versioned definitions with a registry. Exit and DPDP were added with zero core change, and CI checks this. | Registry, `definitions/`, [developer guide](docs/developer-guide.md) |
 | 3 | Humans on the decisions that matter | The reserved-decision floor is in code. HR config can only add to it. Agents and system actors can never get `ALLOW` on a reserved action. | Inbox, Policies |
 | 4 | Comply by design | Labour rules, approvals, retention and DPDP are versioned, tested policy packs. Every decision is stamped with the policy version. | Policies (edit, test, activate, roll back) |
 | 5 | Clean system of record | Postgres data model from hire to exit, role-based access, and a hash-chained audit trail of every change and who or what made it. | Employees, Audit |
 | 6 | Fail safely | Low confidence, outages and data conflicts become tasks with a context packet. An idempotency ledger means exactly-once side effects. Kill switches. | Inbox, Controls (fault injection) |
 | 7 | Serve people where they work | A Slack app handles chat intake, decision cards, reminders and escalations. The console has "Ask Relay" chat backed by the policy handbook. | Slack, Ask Relay |
-| 8 | Prove cost and impact | Measured cost per completed workflow, automation rate, cycle time p50/p90 and escalation rate. | Dashboard |
+| 8 | Prove cost and impact | Measured cost per completed workflow, automation rate, cycle time p50/p90 and escalation rate. | Insights |
 
 ## 4. Architecture
 
@@ -198,21 +198,27 @@ Demo accounts sign in with one click. Each role sees what it may act on.
 
 ![Sign in](docs/images/02-sign-in.png)
 
-### Dashboard: impact and cost
+### Home: what needs you today
+
+Opens on the most urgent decision for the person signed in, then what is waiting on other people and every run under way. Lime always means a person's turn; forest green means Relay is working.
+
+![Home](docs/images/03-home.png)
+
+### Insights: impact and cost
 
 Shows step automation, straight-through rate, human escalation, cycle time p50/p90 and cost per workflow in INR, split by workflow.
 
-![Dashboard](docs/images/03-dashboard.png)
+![Insights](docs/images/13-insights.png)
 
 ### Runs
 
-Every workflow run, with its status, progress and cost.
+Everyone Relay is working for: what is happening now, how far along it is, who has it, and the cost.
 
 ![Runs](docs/images/04-runs.png)
 
-### Run detail: the step graph and the audit timeline
+### Run detail: stages, teams and the record
 
-Each step shows its typed kind, its policy decision and the reason, the rule that fired, the policy versions, the model, the prompt version and the cost. Here the laptop order is waiting for IT spend approval because it is over ₹1.5L.
+Steps are grouped into stages, and parallel work by team. Each step shows its policy decision, the reason and the rule that fired. Technical details add its typed kind, the policy versions, the model, the prompt version and the cost. Here the laptop order is waiting for IT spend approval because it is over ₹1.5L.
 
 ![Run detail](docs/images/05-run-detail.png)
 
@@ -341,7 +347,7 @@ monthly_inr = Σ_workflow volume × variable cost per run + monthly fixed infra
 
 Most of the work needs no model at all. A model is called only where wording or judgement helps, and each call is capped. Even at ₹25 / ₹100 per 1k tokens, the model cost per onboarding would be about ₹6.78. The rest of the derivation is in [docs/cost-projection.md](docs/cost-projection.md).
 
-The console dashboard in the live demo shows the same metrics on illustrative demo data:
+The Insights page in the live demo shows the same metrics on illustrative demo data:
 
 - 91.4% step automation
 - 16% human escalation
@@ -550,7 +556,7 @@ Each slide maps to a section and an image in this README.
 | 10 | Fails safely | Kill switches, fault injection, exactly-once connectors | `08-controls.png` |
 | 11 | Where people work | Slack cards and Ask Relay | `12-ask-relay.png` |
 | 12 | Platform proof | Exit, DPDP and probation added with zero core change (section 9) | `11-data-requests.png` |
-| 13 | Numbers | 98.75% steps automated; ₹ per onboarding; dashboard | `03-dashboard.png` |
+| 13 | Numbers | 98.75% steps automated; ₹ per onboarding; Insights page | `13-insights.png` |
 | 14 | Built to last | Tech stack, 533 tests, import contracts (sections 13 and 14) | — |
 
 ## 18. Team, AI tools and licences
