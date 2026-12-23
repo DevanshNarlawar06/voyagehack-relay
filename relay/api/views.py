@@ -267,23 +267,40 @@ def _context_from(text: str, step_id: str) -> tuple[str, ...]:
     return ()
 
 
-def _context_names(session: Session, packet: Mapping[str, Any]) -> tuple[str, ...]:
-    """What the packet's `context_N` values are, from the version that opened the task."""
+DefinitionTexts = dict[tuple[str, int], str | None]
+
+
+def _context_names(
+    session: Session, packet: Mapping[str, Any], texts: DefinitionTexts
+) -> tuple[str, ...]:
+    """What the packet's `context_N` values are, from the version that opened the task.
+
+    `texts` keeps the definitions already read for this request, so a list reads each one once.
+    """
     name, _, version = str(packet.get("workflow") or "").partition("@")
     step = packet.get("step")
     if not (name and version.isdigit() and step and any(k.startswith("context_") for k in packet)):
         return ()
-    text = session.scalar(
-        select(m.WorkflowDefinition.yaml).where(
-            m.WorkflowDefinition.name == name, m.WorkflowDefinition.version == int(version)
+    key = (name, int(version))
+    if key not in texts:
+        texts[key] = session.scalar(
+            select(m.WorkflowDefinition.yaml).where(
+                m.WorkflowDefinition.name == name, m.WorkflowDefinition.version == key[1]
+            )
         )
-    )
+    text = texts[key]
     return _context_from(text, str(step)) if text else ()
 
 
-def task_out(session: Session, task: m.HumanTask, step_id: str | None) -> TaskOut:
+def task_out(
+    session: Session,
+    task: m.HumanTask,
+    step_id: str | None,
+    texts: DefinitionTexts | None = None,
+) -> TaskOut:
     """Shape a task for the inbox, with what a person needs to decide it."""
-    title, packet = describe(task, _context_names(session, task.context_packet or {}))
+    names = _context_names(session, task.context_packet or {}, {} if texts is None else texts)
+    title, packet = describe(task, names)
     decision = task.decision or {}
     return TaskOut(
         id=task.id,
@@ -314,7 +331,8 @@ def list_tasks(session: Session, user: m.User) -> list[TaskOut]:
         )
         .order_by(case((m.HumanTask.sla_due_at.is_(None), 1), else_=0), m.HumanTask.sla_due_at)
     )
-    return [task_out(session, task, step_id) for task, step_id in session.execute(query)]
+    texts: DefinitionTexts = {}
+    return [task_out(session, task, step_id, texts) for task, step_id in session.execute(query)]
 
 
 # Named columns only: selecting the rows would decrypt 🔒 columns in memory for no reason.
