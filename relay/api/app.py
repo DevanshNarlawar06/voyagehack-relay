@@ -12,6 +12,7 @@ from relay.api.hiring_routes import router as hiring_router
 from relay.api.intake_routes import router as intake_router
 from relay.api.leave_routes import router as leave_router
 from relay.api.routers import router
+from relay.api.workflow_routes import router as workflow_router
 
 _DEFAULT_CONSOLE_ORIGIN = "http://localhost:3000"
 
@@ -30,4 +31,5 @@ def create_app(services: ApiServices) -> FastAPI:
     app.include_router(intake_router)
     app.include_router(hiring_router)
     app.include_router(leave_router)
+    app.include_router(workflow_router)
     return app

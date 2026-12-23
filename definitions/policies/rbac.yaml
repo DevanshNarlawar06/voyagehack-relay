@@ -48,6 +48,8 @@ roles:
     - "data_request.create"   # everyone is a data principal: raise a request about yourself
     - "hiring.candidate.shortlist_decision"
     - "hiring.candidate.reject"
+    - "workflow.read"
+    - "workflow.edit"   # save a draft; making it live needs hr_admin
   hr_admin: ["*"]
   manager:
     - "runs.read.team"
@@ -58,6 +60,7 @@ roles:
     - "employment.release_date.agree"
     - "employment.notice_buyout.agree"
     - "hiring.final_decision"
+    - "hr.check"
     - "chat.*"
     - "data_request.create"
   approver_offer: ["hiring.*", "tasks.*"]
@@ -104,6 +107,8 @@ actions:
   statutory.pf.register: { description: "Register PF/UAN", purpose: statutory_registration }
   employee.buddy.assign: { description: "Assign onboarding buddy" }
   comms.manager_brief: { description: "Draft manager/buddy welcome brief" }
+  hr.check: { description: "A check HR added to a workflow, done by a person" }
+  hr.wait: { description: "A pause HR added to a workflow" }
   hr.policies.request: { description: "Ask the joiner to acknowledge required policies" }
   exception.analyse: { description: "Summarise a stopped step for the person who decides it" }
   comms.send: { description: "Send a templated or drafted message to an employee or manager" }
