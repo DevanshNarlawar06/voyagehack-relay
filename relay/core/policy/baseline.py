@@ -12,11 +12,13 @@ from types import MappingProxyType
 # action pattern -> approver role
 BASELINE_RESERVED: MappingProxyType[str, str] = MappingProxyType(
     {
-        # Hiring (incl. fair hiring: no automated rejection without human review)
+        # Hiring (incl. fair hiring: no automated rejection without human review). HR decides who is
+        # shortlisted or turned down, the hiring manager makes the final choice, and the offer
+        # approver approves the pay.
         "hiring.offer.approve": "approver_offer",
-        "hiring.final_decision": "approver_offer",
-        "hiring.candidate.reject": "approver_offer",
-        "hiring.candidate.shortlist_decision": "approver_offer",
+        "hiring.final_decision": "manager",
+        "hiring.candidate.reject": "hr_ops",
+        "hiring.candidate.shortlist_decision": "hr_ops",
         # Compensation, grade, role, exceptions
         "comp.*": "approver_finance",
         "employment.grade_change": "hr_admin",

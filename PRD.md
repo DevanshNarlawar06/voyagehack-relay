@@ -510,6 +510,8 @@ route_only:
 
 **Baseline (code, immutable):** `hiring.offer.approve`, `hiring.final_decision`, `hiring.candidate.reject`, `hiring.candidate.shortlist_decision` (fair hiring: no automated rejection without human review), `comp.*`, `employment.resignation.accept`, `employment.release_date.agree`, `employment.notice_buyout.agree`, `employment.terminate`, `employment.disciplinary.*`, `performance.pip.*`, `employment.grade_change`, `employment.role_change`, `policy.exception.*`, `statutory.filing.signoff`, `payroll.run.signoff`, `payroll.fnf.signoff`, plus `route_only` for `posh.*`, `grievance.*`, `whistleblower.*`.
 
+Who decides in hiring (agreed 23 Dec 2026): `hr_ops` shortlists and turns down candidates, the hiring `manager` makes the final decision, and `approver_offer` approves the offer. Agents and system actors decide none of these.
+
 ### 12.4 Policy lifecycle
 
 Edit in the console (YAML editor with schema validation) or by PR → `relay policy test <pack>` runs every case in `definitions/policies/tests/` → only if green can `hr_admin` **activate**. Activation writes a `policy_versions` row and an audit event. It applies to the *next* `authorize()` call with no deploy and no restart (the loader watches `policy_versions`). Rollback = activate a previous version.

@@ -46,6 +46,8 @@ roles:
     - "events.ingest"
     - "data_request.correction.decide"
     - "data_request.create"   # everyone is a data principal: raise a request about yourself
+    - "hiring.candidate.shortlist_decision"
+    - "hiring.candidate.reject"
   hr_admin: ["*"]
   manager:
     - "runs.read.team"
@@ -55,6 +57,7 @@ roles:
     - "employment.resignation.accept"
     - "employment.release_date.agree"
     - "employment.notice_buyout.agree"
+    - "hiring.final_decision"
     - "chat.*"
     - "data_request.create"
   approver_offer: ["hiring.*", "tasks.*"]
@@ -109,6 +112,9 @@ actions:
   employment.probation.schedule: { description: "Wait until probation ends" }
   employment.probation.confirm: { description: "Confirm/extend probation (reserved)" }
   hiring.offer.approve: { description: "Approve offer (baseline reserved)" }
+  hiring.candidate.shortlist_decision: { description: "Shortlist or turn down a candidate: HR (baseline reserved)" }
+  hiring.candidate.reject: { description: "Turn down a candidate: HR (baseline reserved)" }
+  hiring.final_decision: { description: "Choose who to hire: the hiring manager (baseline reserved)" }
   # Exit (PRD 5.2)
   employment.resignation.route: { description: "Find the leaver and the manager who accepts" }
   employment.resignation.accept: { description: "Accept a resignation, agree release date or buyout (baseline reserved)" }
