@@ -168,6 +168,50 @@ def worker(
 
 
 @cli.command()
+def up(
+    host: str = typer.Option("127.0.0.1", help="Address the API listens on."),
+    api_port: int = typer.Option(8000, help="API port."),
+    mocks_port: int = typer.Option(9000, help="Mock TBO systems port (this machine only)."),
+    workers: int = typer.Option(2, min=1, help="Engine workers."),
+    slack: bool = typer.Option(False, help="Also run the Slack app."),
+) -> None:
+    """Run the backend without Docker: migrations, demo users, mocks, API and workers.
+
+    Needs a Postgres with pgvector at DATABASE_URL. Ctrl+C stops everything.
+    """
+    import signal
+
+    from relay import local_stack
+    from relay.cli import db_upgrade, seed_users
+
+    def _terminate(*_: object) -> None:
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, _terminate)
+    services = local_stack.plan(
+        host=host, api_port=api_port, mocks_port=mocks_port, workers=workers, slack=slack
+    )
+    stack = local_stack.Stack(
+        services, local_stack.child_env(os.environ, mocks_port), echo=typer.echo
+    )
+    try:
+        local_stack.require_free_port(mocks_port)
+        local_stack.require_free_port(api_port, host)
+        db_upgrade("head")
+        seed_users(None)
+        stack.start()
+        typer.echo(f"Relay is running: http://localhost:{api_port} (Ctrl+C stops it)")
+        stack.watch()
+    except local_stack.StackError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from None
+    except KeyboardInterrupt:
+        typer.echo("stopping")
+    finally:
+        stack.stop()
+
+
+@cli.command()
 def simulate(
     scenario: str | None = typer.Option(None, help="Only candidates of this PRD 22 scenario."),
     workflow: str = typer.Option("onboarding", help="onboarding, exit, or all."),

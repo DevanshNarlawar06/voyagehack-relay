@@ -103,7 +103,8 @@ def checklist(session: Session) -> list[DemoStep]:
                  f"{fresh_offers} approved offers not yet started" if fresh_offers
                  else "every approved offer has a run: `relay seed generate` and `relay seed load`"),
         DemoStep("1:40", "Chaos", "`docker compose kill worker` mid laptop order, then "
-                 "`docker compose up -d worker`: exactly one laptop. Show the ledger row.",
+                 "`docker compose up -d worker`: exactly one laptop. Show the ledger row. "
+                 "Without Docker, kill a worker's pid from `relay up`; it restarts by itself.",
                  laptop is not None,
                  f"latest laptop ledger row {laptop.key[:12]}… -> {laptop.external_id}" if laptop
                  else "no laptop order yet: run `relay simulate`"),
