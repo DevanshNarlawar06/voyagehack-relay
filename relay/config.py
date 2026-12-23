@@ -127,6 +127,30 @@ class VolumesConfig(_Strict):
     monthly: dict[str, int | None]
 
 
+class RunTarget(_Strict):
+    """What one run may take before a person looks at why."""
+
+    working_hours: float = Field(gt=0)
+    variable_cost_inr: float = Field(ge=0)
+
+
+class RunTargets(_Strict):
+    default: RunTarget
+    workflows: dict[str, RunTarget] = Field(default_factory=dict)
+
+
+class EvaluationConfig(_Strict):
+    """`config/evaluation.yaml`: targets and sample size for the evaluation of finished runs."""
+
+    version: int = Field(ge=1)
+    targets: RunTargets
+    ai_sample_percent: float = Field(ge=0, le=100)
+
+    def target_for(self, workflow: str) -> RunTarget:
+        """The workflow's own target, or the default for one that has none."""
+        return self.targets.workflows.get(workflow, self.targets.default)
+
+
 class Settings(BaseSettings):
     """Secrets and connection strings from the environment / `.env`."""
 
@@ -146,6 +170,7 @@ class RelayConfig(_Strict):
     infra_costs: InfraCostsConfig
     app: AppConfig
     volumes: VolumesConfig
+    evaluation: EvaluationConfig
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:
@@ -175,6 +200,7 @@ def load_config(config_dir: Path = CONFIG_DIR) -> RelayConfig:
         infra_costs=InfraCostsConfig.model_validate(_read_yaml(config_dir / "infra_costs.yaml")),
         app=AppConfig.model_validate(_read_yaml(config_dir / "app.yaml")),
         volumes=VolumesConfig.model_validate(_read_yaml(config_dir / "volumes.yaml")),
+        evaluation=EvaluationConfig.model_validate(_read_yaml(config_dir / "evaluation.yaml")),
     )
 
 

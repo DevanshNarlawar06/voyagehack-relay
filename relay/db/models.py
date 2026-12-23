@@ -211,6 +211,16 @@ class PayloadDirection(enum.StrEnum):
     IN = "in"
 
 
+class EvaluationVerdict(enum.StrEnum):
+    PASS = "pass"
+    NEEDS_REVIEW = "needs_review"
+
+
+class ReviewOutcome(enum.StrEnum):
+    NO_PROBLEM = "no_problem"
+    PROBLEM_FOUND = "problem_found"
+
+
 class CostKind(enum.StrEnum):
     LLM = "llm"
     OCR_CPU = "ocr_cpu"
@@ -663,6 +673,7 @@ class ModelPayload(Base):
     """Append-only record of exactly what left (or came back into) our infrastructure."""
 
     __tablename__ = "model_payloads"
+    __table_args__ = (Index("ix_model_payloads_run", "run_id"),)
 
     run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     step_run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
@@ -698,3 +709,31 @@ class CostEvent(Base):
     unit_prices: Mapped[dict[str, Any]] = mapped_column(default=dict)
     cpu_seconds: Mapped[Decimal] = mapped_column(Numeric(12, 4), default=Decimal("0"))
     cost_inr: Mapped[Decimal] = mapped_column(Numeric(12, 4), default=Decimal("0"))
+
+
+class RunEvaluation(Timestamped, Base):
+    """How Relay handled one finished run: written once by fixed rules, then a person may review it.
+
+    It outlives the run's own details, so `checks` holds step names, counts and kinds of data only,
+    and a review is one of two choices with no free text.
+    """
+
+    __tablename__ = "run_evaluations"
+    __table_args__ = (Index("ix_run_evaluations_verdict", "verdict"),)
+
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workflow_runs.id", ondelete="CASCADE"), unique=True
+    )
+    verdict: Mapped[EvaluationVerdict] = mapped_column(
+        _enum(EvaluationVerdict, "evaluation_verdict")
+    )
+    checks: Mapped[list[Any]] = mapped_column(JSONB)
+    sampled: Mapped[bool] = mapped_column(Boolean, default=False)  # a person checks the AI output
+    evaluator_version: Mapped[int] = mapped_column(Integer)
+    settings_version: Mapped[int] = mapped_column(Integer)
+    evaluated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    review_outcome: Mapped[ReviewOutcome | None] = mapped_column(
+        _enum(ReviewOutcome, "review_outcome")
+    )
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
