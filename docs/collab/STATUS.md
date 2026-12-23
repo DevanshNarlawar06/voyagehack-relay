@@ -13,7 +13,7 @@ Now: #95 (#94 export open) merges after 10:48Z, #97 (#96 retention sweeper) afte
 
 <!-- STATUS:B:BEGIN -->
 ## Session B
-_Updated 2026-12-23 10:05Z_
+_Updated 2026-12-23 10:26Z_
 
-PR 113 open, waiting for CI. Merges when green.
+PR 113 merged. Next: connect Gemini and test hiring with a real model.
 <!-- STATUS:B:END -->
