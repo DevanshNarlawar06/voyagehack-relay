@@ -88,6 +88,23 @@ def test_the_reason_modal_needs_a_reason_then_decides_with_it() -> None:
     )
 
 
+def test_the_card_shows_the_decision_after_a_reason_but_not_the_reason() -> None:
+    service, client = MagicMock(), MagicMock()
+    service.click.return_value = ClickResult("needs_reason", "", "PAN mismatch")
+    handle_click(service, client, _click_body("override"))
+    view = _view("a private note")
+    view["private_metadata"] = client.views_open.call_args.kwargs["view"]["private_metadata"]
+    service.decide.return_value = ClickResult("refused", "Already decided.", "PAN mismatch")
+    handle_reason(service, client, {"user": {"id": "U1"}}, view)
+    client.chat_update.assert_not_called()
+    service.decide.return_value = ClickResult("decided", "a private note", "PAN mismatch")
+    handle_reason(service, client, {"user": {"id": "U1"}}, view)
+    shown = client.chat_update.call_args.kwargs
+    assert (shown["channel"], shown["ts"]) == ("C1", "9.9")
+    assert "*Override* by <@U1>" in str(shown["blocks"])
+    assert "actions" not in str(shown["blocks"]) and "private note" not in str(shown)
+
+
 def test_a_slack_outage_leaves_the_card_to_retry() -> None:
     service, client = MagicMock(), MagicMock()
     card = CardPost(task_id=MagicMock(), channel="#hr-ops", text="t", blocks=[])

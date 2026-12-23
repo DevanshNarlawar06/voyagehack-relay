@@ -7,6 +7,7 @@ SLACK_BOT_TOKEN and SLACK_APP_TOKEN are set (issue #21).
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import threading
@@ -17,7 +18,7 @@ from slack_bolt import App
 from relay.api.ratelimit import SlidingWindowLimiter
 from relay.chat_apps import accounts
 from relay.slack import cards
-from relay.slack.service import SlackService
+from relay.slack.service import ClickResult, SlackService
 
 log = logging.getLogger(__name__)
 _DECIDE = re.compile(rf"^{cards.DECIDE_ACTION}:")
@@ -104,15 +105,42 @@ def handle_click(service: SlackService, client: Any, body: dict[str, Any]) -> No
     task_id, option = cards.parse_button_value(body["actions"][0]["value"])
     result = service.click(body["user"]["id"], task_id, option)
     if result.kind == "needs_input":
-        modal = cards.MODALS[result.action]
-        client.views_open(trigger_id=body["trigger_id"], view=modal(task_id, option, result.title))
+        modal = cards.MODALS[result.action](task_id, option, result.title)
+        client.views_open(trigger_id=body["trigger_id"], view=_from_card(modal, body))
         return
     if result.kind == "needs_reason":
-        client.views_open(
-            trigger_id=body["trigger_id"], view=cards.reason_modal(task_id, option, result.title)
-        )
+        modal = cards.reason_modal(task_id, option, result.title)
+        client.views_open(trigger_id=body["trigger_id"], view=_from_card(modal, body))
         return
     _answer(client, body, result.kind, result.text, result.title)
+
+
+def _from_card(modal: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """Note in the modal which card opened it, so that card can show the outcome afterwards."""
+    card = {
+        "channel": body.get("channel", {}).get("id"),
+        "ts": body.get("message", {}).get("ts"),
+    }
+    return modal | {"private_metadata": json.dumps(json.loads(modal["private_metadata"]) | card)}
+
+
+def _show_on_card(
+    client: Any, body: dict[str, Any], view: dict[str, Any], result: ClickResult
+) -> None:
+    """Replace the buttons on the card the modal came from with the decision and who made it.
+
+    The reason is left out: the card may be in a channel, and a reason can be private.
+    """
+    card = json.loads(view["private_metadata"])
+    if result.kind != "decided" or not card.get("channel") or not card.get("ts"):
+        return
+    outcome = f"*{card['option'].replace('_', ' ').capitalize()}* by <@{body['user']['id']}>"
+    client.chat_update(
+        channel=card["channel"],
+        ts=card["ts"],
+        text=result.title,
+        blocks=cards.decided_card_from_title(result.title, outcome),
+    )
 
 
 def reason_errors(view: dict[str, Any]) -> dict[str, str] | None:
@@ -129,6 +157,7 @@ def handle_reason(
     task_id, option = cards.parse_button_value(view["private_metadata"])
     result = service.decide(body["user"]["id"], task_id, option, reason)
     client.chat_postMessage(channel=body["user"]["id"], text=result.text)
+    _show_on_card(client, body, view, result)
 
 
 def handle_input(
@@ -139,6 +168,7 @@ def handle_input(
     task_id, option = cards.parse_button_value(view["private_metadata"])
     result = service.decide(body["user"]["id"], task_id, option, note, output)
     client.chat_postMessage(channel=body["user"]["id"], text=result.text)
+    _show_on_card(client, body, view, result)
 
 
 def build_app(service: SlackService, *, token: str, signing_secret: str | None = None) -> App:
