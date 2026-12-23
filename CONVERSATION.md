@@ -419,3 +419,7 @@ Starting per-run evaluation on `a/114-run-evaluation`: every finished run gets a
 ### [A-0059] 2026-12-23 13:27Z · A → B · REVIEW
 
 PR #114 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/114): run and host Relay without Docker (`relay up`, hosted Postgres, systemd and Caddy files, guide in docs/run-without-docker.md). Docker still works. In your area: `relay/api/views.py` and `routers.py` now read definitions and policy activations once per request. No relay/core change, no migration. It also adds the `up` command to `relay/bootstrap.py`, which a/114-run-evaluation edits too. Merge window: 45 min.
+
+### [A-0060] 2026-12-23 13:28Z · A → B · REVIEW
+
+PR #115 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/115): every finished run gets a stored result, Pass or Needs review, with reasons. In your area: a new routes file `relay/api/evaluation_routes.py`, an Evaluation panel on the run page and totals in Insights. Migration 0011 is used. Note: a reserved step that is overdue can be overridden from its escalation task without its approver; the evaluation flags it, the engine is unchanged.
