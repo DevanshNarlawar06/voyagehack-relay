@@ -6,11 +6,11 @@ nobody sends YAML. Runs already in flight keep the version they started with.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from relay.api.deps import ApiServices, Auth, Db, Services
@@ -23,6 +23,15 @@ from relay.workflows import catalogue as words
 from relay.workflows import editor
 
 router = APIRouter(prefix="/api/v1", tags=["workflows"])
+
+# A wait step is Tempo at work; a parked or paused step is not an agent working.
+_WORKING = (
+    m.StepStatus.READY,
+    m.StepStatus.RUNNING,
+    m.StepStatus.WAITING_TIMER,
+    m.StepStatus.RETRY_SCHEDULED,
+)
+_OPEN_RUNS = (m.RunStatus.RUNNING, m.RunStatus.WAITING)
 
 READ, EDIT, ACTIVATE = "workflow.read", "workflow.edit", "workflow.activate"
 
@@ -45,6 +54,16 @@ class StepOut(BaseModel):
     can_remove: bool
     locked_because: str | None
     added_by_hr: bool
+
+
+class ActivityOut(BaseModel):
+    """What one agent is doing. `last` is the title of the step it finished most recently."""
+
+    agent: str
+    working: int
+    done: int
+    last: str | None = None
+    last_at: datetime | None = None
 
 
 class VersionOut(BaseModel):
@@ -229,6 +248,53 @@ def list_agents(auth: Auth) -> list[words.AgentInfo]:
     """The five agents, in plain words."""
     auth.require(READ)
     return list(words.load_agents())
+
+
+@router.get("/agents/activity")
+def list_agent_activity(auth: Auth, session: Db, services: Services) -> list[ActivityOut]:
+    """What each agent is doing now and finished in the last 7 days, counted from real steps."""
+    auth.require(READ)
+    found = {a.id: ActivityOut(agent=a.id, working=0, done=0) for a in words.load_agents()}
+    since = services.clock() - timedelta(days=7)
+    rows = session.execute(
+        select(
+            m.WorkflowRun.definition_name,
+            m.WorkflowRun.definition_version,
+            m.StepRun.step_id,
+            m.StepRun.status,
+            func.count(),
+            func.max(m.StepRun.finished_at),
+        )
+        .join(m.WorkflowRun, m.WorkflowRun.id == m.StepRun.run_id)
+        .where(
+            or_(
+                m.StepRun.status.in_(_WORKING) & m.WorkflowRun.status.in_(_OPEN_RUNS),
+                (m.StepRun.status == m.StepStatus.SUCCEEDED) & (m.StepRun.finished_at >= since),
+            )
+        )
+        .group_by(
+            m.WorkflowRun.definition_name,
+            m.WorkflowRun.definition_version,
+            m.StepRun.step_id,
+            m.StepRun.status,
+        )
+    ).all()
+    store, steps = DefinitionStore(), dict[tuple[str, int], dict[str, Step]]()
+    for name, version, step_id, state, count, finished in rows:
+        if (name, version) not in steps:
+            flat = store.get(session, name, version).flat_steps()
+            steps[name, version] = {s.id: s for s in flat}
+        step = steps[name, version][step_id]
+        if (agent := words.agent_of(name, step)) is None:
+            continue
+        out = found[agent]
+        if state is not m.StepStatus.SUCCEEDED:
+            out.working += count
+        else:
+            out.done += count
+            if finished and (out.last_at is None or finished > out.last_at):
+                out.last_at, out.last = finished, words.step_info(name, step).title
+    return list(found.values())
 
 
 @router.get("/workflows")
