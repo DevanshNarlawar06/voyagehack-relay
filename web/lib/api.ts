@@ -14,6 +14,8 @@ import type {
   WorkflowVersion,
   DataRequest,
   AuditEvent,
+  ChatApp,
+  ChatLinkCode,
   ChatReply,
   UploadResult,
   AuditEventDetail,
@@ -199,6 +201,9 @@ function createHttpApi(baseUrl: string): RelayApi {
         subject_id: resignation.employee_code,
         payload: resignation,
       }),
+    chatApps: () => request<ChatApp[]>("/chat-apps"),
+    createChatLinkCode: (app) => post<ChatLinkCode>(`/chat-apps/${app}/code`),
+    disconnectChatApp: (app) => request<void>(`/chat-apps/${app}`, { method: "DELETE" }),
     dataRequests: () => request<DataRequest[]>("/data-requests"),
     raiseDataRequest: (type, details) =>
       post<{ id: string; run_id: string | null }>("/data-requests", { type, details: details || null }),
