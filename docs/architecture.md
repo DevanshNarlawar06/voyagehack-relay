@@ -115,6 +115,31 @@ and the console check the chain. Every event is stamped with the workflow versio
 and, for model work, the skill and prompt version and model id (PRD 6.10), so any action can be
 traced to the exact rule, prompt and masked payload behind it.
 
+### Every finished run is evaluated
+
+When a run of any workflow ends, the worker scores how Relay handled it (`relay/evaluation/`). It
+never scores the person. Six checks give a stored **Pass** or **Needs review**, with a reason for each
+failure:
+
+| Check | Fails when |
+|---|---|
+| Outcome | the run failed or was cancelled, or a step was skipped with no condition allowing it |
+| Rules | a step has no `ALLOW` decision, or a reserved decision was not made by its approver |
+| AI quality | a person overrode, retried or failed an answer the AI proposed |
+| No duplicates | an outside action happened twice, or its result is not known |
+| Privacy | a message to a model still holds an identifier, or the full name of the person |
+| Time and cost | the run passed its target, or a step passed its own time limit |
+
+The checks are fixed rules, not a model, so the same run always gets the same result. Steps come from
+the workflow version the run used, so workflows HR edits are covered too. A share of passing runs that
+used AI, and every run where a person settled a data mismatch, also goes to a person to check. HR
+records "No problem" or "Problem found" on the run's page. The review never changes the result.
+
+Targets and the sample size are in `config/evaluation.yaml`. **They are placeholders until HR sets
+them.** Results hold step names, counts and kinds of data, never values or names, because they are
+kept after a person's data is deleted. `relay evaluate-runs` scores finished runs that have no result
+yet; for runs whose details were already deleted, it cannot see AI corrections.
+
 ## 8. Kill switches
 
 HR can stop everything, one workflow, one connector or one skill from the console. Switches are
