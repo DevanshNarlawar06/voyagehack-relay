@@ -1,6 +1,6 @@
 # Slack app (PRD 16.2)
 
-Relay's Slack app runs in Socket Mode, so the demo needs no public URL. It does three things:
+Relay's Slack app runs in Socket Mode, so the demo needs no public URL. It does these things:
 
 - **DMs** go through the same intake path as web chat (`relay/api/chat.py`), so the answers and
   routing are the same as on the web, and only masked copies are stored. "I want to resign" starts
@@ -17,6 +17,10 @@ Relay's Slack app runs in Socket Mode, so the demo needs no public URL. It does 
   `#it-fulfilment` for IT. It is read from the audit log after the engine commits, so Slack never
   holds the engine up, and `slack_notices` makes sure each reminder is posted once. Escalations
   open a task, so they arrive as an approval card in the same channel.
+- **Chasing.** Choosing "chase" on an overdue step messages whoever it waits on: the named person as
+  a DM, otherwise their role's channel, or the joiner or leaver if they are on Slack. When Relay
+  can't reach them, `#hr-ops` is asked to contact them directly. Nothing is sent if the step was
+  done in the meantime. Applicants are never chased.
 - **Manager digest.** `relay slack --digest` sends each manager on Slack a templated summary of
   their joiners' onboarding progress. Schedule it daily with cron or a CI job.
 

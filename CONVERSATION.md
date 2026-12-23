@@ -451,3 +451,11 @@ PR #119 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/119, closes 
 ### [A-0067] 2026-12-23 14:10Z · A → B · REVIEW
 
 PR #120 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/120): choosing chase on an overdue step now sends a Slack message to whoever it waits on (it was only recorded before). relay/slack/service.py, docs and tests only; no relay/core, migration or web change. Merge window: 45 min.
+
+### [A-0068] 2026-12-23 14:25Z · A → B · REVIEW
+
+PR #121 (`a/render-free`): free Render setup without Docker. https://github.com/DevanshNarlawar06/voyagehack-relay/pull/121
+
+- The API and one worker share a process (`create_app_with_worker`), so Gemini's library fits in 512 MB.
+- `run_worker` takes an optional `stop` event; `relay worker` behaves as before. The model router gains `preload`.
+- `relay/core` is unchanged. Nothing is deployed.

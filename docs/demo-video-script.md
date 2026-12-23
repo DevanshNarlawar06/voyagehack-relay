@@ -53,12 +53,14 @@ Do the **CLICK** lines, and read the **SAY** lines out loud.
 
 ### 0:00 – 0:12 · The problem (Welcome page)
 
-**SCREEN:** The welcome page, with "HR work that runs itself…"
+**SCREEN:** The welcome page, with "HR work that runs itself. Until it needs you." Diya's desk fills up by itself in about 6 seconds and stops at "Your turn".
+
+**CLICK:** **Approve it**. The laptop lands and says "Good morning, Diya". (Missed it? Click **Play again**.)
 
 **SAY:**
 > "Today an HR system only *records* a new hire. People still email IT for the laptop, Admin for the access card, Finance for payroll, and chase each one. This is Relay. Agents close those loops; people make the decisions that matter."
 
-**CLICK:** **Sign in to the console**.
+**CLICK:** **Sign in**, at the top right.
 
 ### 0:12 – 0:18 · Sign in
 

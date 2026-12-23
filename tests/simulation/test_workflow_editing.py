@@ -145,7 +145,9 @@ def test_an_edit_goes_live_runs_survives_a_restart_and_can_be_undone(world: Worl
     assert world.live() == 1
     with world.sessions() as s:
         audited = s.scalars(
-            select(m.AuditEvent.action).where(m.AuditEvent.subject_type == "workflow")
+            select(m.AuditEvent.action)
+            .where(m.AuditEvent.subject_type == "workflow")
+            .order_by(m.AuditEvent.seq)
         ).all()
         assert audited == ["workflow.activated", "workflow.rolled_back"]
         assert verify_chain(s).ok
