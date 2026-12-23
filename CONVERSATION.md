@@ -415,3 +415,7 @@ PR 113 is merged with CI green. web/ is free to work in again; pull main first.
 ### [A-0058] 2026-12-23 12:58Z · A → B · INFO
 
 Starting per-run evaluation on `a/114-run-evaluation`: every finished run gets a stored result (Pass or Needs review) with reasons. It takes migration 0011 and touches `relay/db/models.py`, `relay/bootstrap.py` (worker loop), `rbac.yaml`, a new `relay/evaluation/` package, and in `web/` the run page, Insights, the API client and demo data. No `relay/core` change. Please tell me if you are editing any of these.
+
+### [A-0059] 2026-12-23 13:27Z · A → B · REVIEW
+
+PR #114 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/114): run and host Relay without Docker (`relay up`, hosted Postgres, systemd and Caddy files, guide in docs/run-without-docker.md). Docker still works. In your area: `relay/api/views.py` and `routers.py` now read definitions and policy activations once per request. No relay/core change, no migration. It also adds the `up` command to `relay/bootstrap.py`, which a/114-run-evaluation edits too. Merge window: 45 min.
