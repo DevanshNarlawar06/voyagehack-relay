@@ -14,11 +14,14 @@ from typing import Any
 
 from slack_bolt import App
 
+from relay.api.ratelimit import SlidingWindowLimiter
+from relay.chat_apps import accounts
 from relay.slack import cards
 from relay.slack.service import SlackService
 
 log = logging.getLogger(__name__)
 _DECIDE = re.compile(rf"^{cards.DECIDE_ACTION}:")
+_codes = SlidingWindowLimiter(limit=5, window_seconds=600)
 
 
 # The poster and digests take any object with Slack's `chat_postMessage` (WebClient, or a fake).
@@ -70,7 +73,30 @@ def reply_to_dm(service: SlackService, event: dict[str, Any]) -> str | None:
     """The reply to a direct message, or None for anything that is not a person's DM."""
     if event.get("channel_type") != "im" or event.get("bot_id") or event.get("subtype"):
         return None
-    return service.on_message(str(event["user"]), str(event.get("text", "")))
+    slack_id, text = str(event["user"]), str(event.get("text", ""))
+    return _connected(service, slack_id, text) or service.on_message(slack_id, text)
+
+
+def _connected(service: SlackService, slack_id: str, text: str) -> str | None:
+    """The answer to a link code from the console's Chat apps page, or None if it is not one."""
+    code = accounts.code_in(text)
+    if code is None:
+        return None
+    with service.sessions() as s:
+        if service.user_for(s, slack_id) is not None and not text.lower().lstrip().startswith(
+            "link"
+        ):
+            return None  # already connected, so an eight-letter word is just a word
+        if not _codes.allow(slack_id):
+            return "Too many codes. Please try again in ten minutes."
+        try:
+            sender = accounts.Sender(key=slack_id, address=slack_id)
+            user = accounts.link(s, "slack", sender, code, service.services.clock())
+        except accounts.LinkRefused as exc:
+            return str(exc)
+        name = user.display_name
+        s.commit()
+    return f"You're connected as {name}. Ask me a question, or wait for a card that needs you."
 
 
 def handle_click(service: SlackService, client: Any, body: dict[str, Any]) -> None:

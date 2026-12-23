@@ -613,11 +613,58 @@ class SlackNotice(Timestamped, Base):
     ts: Mapped[str | None] = mapped_column(String(32))
 
 
+class ChatAccount(Timestamped, Base):
+    """A person's Discord or WhatsApp account, linked by a one-time code (docs/chat-apps.md)."""
+
+    __tablename__ = "chat_accounts"
+    __table_args__ = (UniqueConstraint("app", "user_id"), UniqueConstraint("app", "account_hash"))
+
+    app: Mapped[str] = mapped_column(String(16))  # discord | whatsapp
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    account_hash: Mapped[str] = mapped_column(String(64))  # keyed hash of the account id
+    address: Mapped[str] = mapped_column(EncryptedString)  # 🔒 account id or phone number
+    last_inbound_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_nudge_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A decision waiting for its reason, where the app has no form to ask with.
+    pending: Mapped[dict[str, Any] | None]
+
+
+class ChatLinkCode(Timestamped, Base):
+    """A one-time code that links a chat account. Only its hash is kept."""
+
+    __tablename__ = "chat_link_codes"
+
+    app: Mapped[str] = mapped_column(String(16))
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ChatDelivery(Timestamped, Base):
+    """A card or reminder sent to a linked account, so it is never sent twice."""
+
+    __tablename__ = "chat_deliveries"
+    __table_args__ = (UniqueConstraint("account_id", "ref"),)
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("chat_accounts.id", ondelete="CASCADE")
+    )
+    ref: Mapped[str] = mapped_column(String(64))  # task:<id> | reminder:<audit seq>
+
+
+class ChatInbound(Base):
+    """Messages already received: WhatsApp repeats a webhook until it is answered."""
+
+    __tablename__ = "chat_inbound"
+
+    message_hash: Mapped[str] = mapped_column(String(64), unique=True)
+
+
 class Conversation(Timestamped, Base):
     __tablename__ = "conversations"
 
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
-    channel: Mapped[str] = mapped_column(String(16))  # slack | web
+    channel: Mapped[str] = mapped_column(String(16))  # slack | web | discord | whatsapp
     external_ref: Mapped[str | None] = mapped_column(String(100))
 
 

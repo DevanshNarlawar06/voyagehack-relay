@@ -7,6 +7,8 @@ base64 of 32 bytes) from the environment or `.env`. Stored format: ``v1:<urlsafe
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
 import json
 import logging
 import os
@@ -76,6 +78,12 @@ def decrypt(token: str, key: str | None = None) -> str:
         raise ValueError("unknown ciphertext format")
     blob = base64.urlsafe_b64decode(token[len(_PREFIX) :])
     return AESGCM(_key_bytes(key)).decrypt(blob[:12], blob[12:], None).decode("utf-8")
+
+
+def keyed_hash(value: str) -> str:
+    """A hash for looking up an encrypted value. Useless without the key, unlike a plain hash."""
+    key = hashlib.sha256(b"relay-lookup:" + _key_bytes()).digest()
+    return hmac.new(key, value.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 class EncryptedString(TypeDecorator[str]):

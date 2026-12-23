@@ -25,8 +25,9 @@ Relay's Slack app runs in Socket Mode, so the demo needs no public URL. It does 
 1. Create the app from `deploy/slack-manifest.yaml` (Create an app > From a manifest).
 2. Generate an app-level token with `connections:write` and install the app to the workspace.
 3. Put `SLACK_BOT_TOKEN` and `SLACK_APP_TOKEN` in `.env` (never commit them).
-4. Set `slack_user_id` on the demo users who should get DMs and cards (the seed gives managers
-   `UTBO…` placeholders; replace them with real member ids from the workspace).
+4. Have each person connect their own account: **Chat apps** in the console gives them a code to send
+   to the Relay app ([chat-apps.md](chat-apps.md)). The seed gives managers `UTBO…` placeholders,
+   which this replaces.
 5. Run a worker and the app side by side:
 
 ```bash
