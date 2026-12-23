@@ -17,11 +17,11 @@ Raw documents and images never leave our infrastructure: OCR is local. Every out
 
 ## Skills
 
-### comms_drafter (v1)
+### comms_drafter (v2)
 
-Draft welcome notes, manager briefs and knowledge transfer plans.
+Draft welcome notes, manager briefs, knowledge transfer plans and replies to applicants.
 
-- **Fields it can send to a model:** Names, role title, joining or last working date, as filled into a template
+- **Fields it can send to a model:** Names, role title, joining, interview or last working date, as filled into a template
 - **Masking:** Names are masked as known values, and recognizers cover the rest. Dates and role title are sent as written.
 - **When a model is used:** To adjust wording, capped at 150 tokens. The template works without a model.
 - **Retention:** Masked payloads are kept in model_payloads with the audit log. The mapping back to real values is in memory for the call only.
@@ -61,3 +61,21 @@ Turn a chat message into an intent and slots.
 - **Masking:** Regex and checksum recognizers. **A name typed into a message is not masked** (see Known gap).
 - **When a model is used:** Only when the keyword table does not match. Three samples must agree. The table checks POSH, grievance and whistleblower wording first, and those matches never reach a model. A sensitive message worded in a way the table misses can reach the model, masked.
 - **Retention:** Masked payloads are kept in model_payloads with the audit log. The mapping back to real values is in memory for the call only.
+
+### requirement_matcher (v1)
+
+Point to the fact that shows each job requirement is met.
+
+- **Fields it can send to a model:** Facts taken from a resume and the job requirements. Never the resume itself, a name, age or photo
+- **Masking:** Facts come from text that already had personal details removed. Recognizers cover identifiers that remain.
+- **When a model is used:** Once per resume, to match facts to requirements. A rule adds up the score. Works without a model.
+- **Retention:** Matches are sealed in the run. Everything about an applicant who was turned down is deleted 180 days after the decision.
+
+### resume_reader (v1)
+
+List the facts in a resume, word for word.
+
+- **Fields it can send to a model:** Resume text about work, skills and education. Never the job requirements
+- **Masking:** A rule removes the name, contact details, address, birth date and other personal lines before this skill runs. Recognizers cover identifiers that remain. **A personal detail written inside an ordinary sentence can remain** (best effort on free text).
+- **When a model is used:** Once per resume, to pick out the facts. Lines that are not in the resume are dropped. Works without a model.
+- **Retention:** Facts are sealed in the run. Everything about an applicant who was turned down is deleted 180 days after the decision.

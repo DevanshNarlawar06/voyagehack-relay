@@ -1,0 +1,25 @@
+skill: requirement_matcher
+version: 1
+description: Point to the fact that shows each job requirement is met
+principal: run.subject
+allowed_actions: [hiring.requirements.compare]
+prompt_version: v1
+max_output_tokens: 600
+data_seen:
+  - "Facts taken from a resume and the job requirements. Never the resume itself, a name, age or photo"
+masking: "Facts come from text that already had personal details removed. Recognizers cover identifiers that remain."
+model_use: "Once per resume, to match facts to requirements. A rule adds up the score. Works without a model."
+retention: "Matches are sealed in the run. Everything about an applicant who was turned down is deleted 180 days after the decision."
+output_schema:
+  type: object
+  properties:
+    matches:
+      type: array
+      items:
+        type: object
+        properties:
+          requirement: { type: integer }
+          level: { type: string, enum: [clear, some, none] }
+          fact: { type: [integer, "null"] }
+        required: [requirement, level]
+  required: [matches]

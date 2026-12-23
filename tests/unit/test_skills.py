@@ -36,7 +36,10 @@ from relay.skills.retrieval import (
     default_retriever,
 )
 
-NAMES = ["intake", "document_extractor", "exception_analyst", "comms_drafter", "helpdesk"]
+NAMES = [
+    "intake", "document_extractor", "exception_analyst", "comms_drafter", "helpdesk",
+    "resume_reader", "requirement_matcher",
+]  # fmt: skip
 AADHAAR = "23456789012" + verhoeff_check_digit("23456789012")
 PAN_DOC = "INCOME TAX DEPARTMENT\nName: Asha Rao\nDOB: 14/03/1995\nPAN: ABCPK1234L\n"
 AADHAAR_DOC = f"Government of India\nName: Asha Rao\nDOB: 14/03/1995\n{AADHAAR}\n"
@@ -116,7 +119,7 @@ def test_a_manifest_must_match_its_file_name(tmp_path: Path) -> None:
         load_manifest("other", tmp_path)
 
 
-def test_build_skills_gives_the_engine_all_five() -> None:
+def test_build_skills_gives_the_engine_every_skill() -> None:
     router, _ = offline()
     assert set(build_skills(router)) == set(NAMES)
 

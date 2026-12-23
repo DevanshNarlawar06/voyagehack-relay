@@ -1,4 +1,4 @@
-"""The five V1 skills (PRD 13.2). They return outputs; the engine decides what happens next."""
+"""Every skill (PRD 13.2). They return outputs; the engine decides what happens next."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ from relay.skills.document_extractor import DocumentExtractorSkill
 from relay.skills.exception_analyst import ExceptionAnalystSkill
 from relay.skills.helpdesk import HelpdeskSkill
 from relay.skills.intake import IntakeSkill
+from relay.skills.requirement_matcher import RequirementMatcherSkill
+from relay.skills.resume_reader import ResumeReaderSkill
 
 
 def build_skills(router: ModelClient) -> dict[str, SkillPort]:
@@ -19,5 +21,7 @@ def build_skills(router: ModelClient) -> dict[str, SkillPort]:
         ExceptionAnalystSkill(router),
         CommsDrafterSkill(router),
         HelpdeskSkill(router),
+        ResumeReaderSkill(router),
+        RequirementMatcherSkill(router),
     ]
     return {skill.name: skill for skill in skills}
