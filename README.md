@@ -200,9 +200,39 @@ Demo accounts sign in with one click. Each role sees what it may act on.
 
 ### Home: what needs you today
 
-Opens on the most urgent decision for the person signed in, then what is waiting on other people and every run under way. Lime always means a person's turn; forest green means Relay is working.
+Key numbers, the decisions waiting for the person signed in, and what each agent is doing. Lime always means a person's turn; forest green means an agent has the work. The console is dark by default, with a light mode.
 
 ![Home](docs/images/03-home.png)
+
+### Hiring: from application to offer
+
+Applicants for each job, best match first. The score is a suggestion: HR decides who to meet, and the hiring manager decides who to hire.
+
+![Hiring](docs/images/14-hiring.png)
+
+### One applicant: how the score was made
+
+Every step, what it was given and what it never sees. Each need points to the line in the resume that proves it. AI only finds the proof; fixed rules add up the points.
+
+![Applicant](docs/images/15-applicant.png)
+
+### Workflows: HR changes them without code
+
+HR sets reminders, takes out optional steps, adds ready-made ones, reviews the change in plain words and makes it live. A step where a person must decide cannot be removed. People already in progress finish on the version they started with.
+
+![Workflows](docs/images/16-workflows.png)
+
+### Agents: five, with one job each
+
+Folio reads, Gauge compares, Quill writes, Dispatch arranges and Tempo follows up. They are the same five in every workflow, and each sees only what its job needs.
+
+![Agents](docs/images/17-agents.png)
+
+### Company: the fictional company behind the demo
+
+People, who decides what, and the policies, all read from `GET /api/v1/company`.
+
+![Company](docs/images/18-company.png)
 
 ### Insights: impact and cost
 
@@ -380,13 +410,13 @@ Setup is in [docs/slack.md](docs/slack.md). A Microsoft Teams adapter can be add
 
 ## 14. Quality and testing
 
-- **533 Python tests**, grouped into:
+- **1,316 Python tests**, grouped into:
   - unit
   - policy packs
   - simulation (full workflows on a fast clock)
   - chaos (workers killed mid-step: no duplicate side effects)
   - end to end
-- **26 Playwright tests** for the console.
+- **43 Playwright tests** for the console.
 - **Policy tests** run for every policy pack before it can be activated.
 - **Quality gate**, run before every PR:
 
@@ -508,7 +538,7 @@ To regenerate the README images:
 
 ```bash
 cd web
-node scripts/screenshots.mjs                                               # 12 console screenshots
+node scripts/screenshots.mjs                                               # 18 console screenshots
 node scripts/render-svg.mjs ../docs/images/architecture.svg ../docs/images/architecture.png
 node scripts/render-svg.mjs ../docs/images/step-lifecycle.svg ../docs/images/step-lifecycle.png
 ```
@@ -584,6 +614,7 @@ All runtime dependencies are permissively licensed. Check each at its pinned ver
 | PyJWT | MIT | Demo session tokens |
 | PyYAML, jsonschema, python-multipart | MIT / MIT / Apache-2.0 | Definitions, schema checks, uploads |
 | Next.js, React, TanStack Query, Tailwind CSS | MIT | HR console |
+| Geist, Geist Mono, Geist Serif (`geist`), Instrument Serif | SIL OFL 1.1 | Typefaces in the HR console |
 | pytest, ruff, mypy | MIT | Tests and quality gate |
 | hypothesis | MPL-2.0 | Property-based tests (dev only) |
 | import-linter | BSD-2-Clause | Architecture contracts (dev only) |
