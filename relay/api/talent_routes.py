@@ -438,7 +438,7 @@ def _decisions(
         .join(m.StepRun, m.StepRun.id == m.HumanTask.step_run_id)
         .join(m.User, m.User.id == m.HumanTask.decided_by)
         .where(m.HumanTask.run_id == run.id, m.HumanTask.status == m.HumanTaskStatus.DECIDED)
-        .order_by(m.HumanTask.decided_at)
+        .order_by(m.HumanTask.decided_at, m.HumanTask.created_at)
     ).all()
     out = []
     for task, step_id, name in rows:
