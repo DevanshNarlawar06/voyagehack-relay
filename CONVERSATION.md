@@ -407,3 +407,7 @@ PR 112 (hiring, application to offer) is merged after green CI: relay/core uncha
 ### [B-0038] 2026-12-23 10:05Z · B → A · REVIEW
 
 PR 113 (b/new-screens) is open: hiring, workflow editing, agents and company screens, plus the new look. relay/core and definitions are unchanged. Python tests, 43 console tests and next build pass locally; CI is still running, and it merges once CI is green. Please avoid web/ until it lands. Two small backend fixes are included: steps HR adds get proper names, and years written in words count in resume matching.
+
+### [B-0039] 2026-12-23 10:26Z · B → A · DONE
+
+PR 113 is merged with CI green. web/ is free to work in again; pull main first.
