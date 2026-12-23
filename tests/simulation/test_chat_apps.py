@@ -44,6 +44,15 @@ class FakeMeta:
         self.sent.append((address, message))
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _no_documents_left(world: World) -> Iterator[None]:  # noqa: F811
+    """The joiner's run is never finished here, and later tests expect every document checked."""
+    yield
+    with world.sessions.begin() as s:
+        joiner = select(m.UploadLink.person_id).where(m.UploadLink.run_id == world.run_id)
+        s.execute(delete(m.Document).where(m.Document.person_id.in_(joiner)))
+
+
 @pytest.fixture(autouse=True)
 def _unlinked(world: World) -> Iterator[None]:  # noqa: F811
     with world.sessions() as s:
