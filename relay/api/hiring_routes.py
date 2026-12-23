@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from relay.api.deps import Auth, Db, Services
+from relay.api.talent_routes import chosen_application, record_offer
 from relay.core.audit.writer import AuditEntry, append_event
 from relay.core.engine.engine import TriggerRefused
 from relay.db import models as m
@@ -42,6 +43,7 @@ class HireIn(BaseModel):
     manager_code: str = Field(min_length=1, max_length=32)
     joining_date: date
     annual_ctc_inr: int = Field(gt=0, le=1_000_000_000)
+    application_ref: str | None = Field(default=None, max_length=32)  # chosen through hiring
 
 
 class HireOut(BaseModel):
@@ -169,13 +171,20 @@ def create_hire(body: HireIn, auth: Auth, session: Db, services: Services) -> Hi
     if manager is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Please choose a manager.")
 
-    person = m.Person(full_name=body.full_name, email=body.personal_email)
-    session.add(person)
-    session.flush()
+    application = run = person = None
+    if body.application_ref:
+        application, run = chosen_application(session, body.application_ref)
+        person = session.get(m.Person, application.person_id)
+    if person is None:
+        person = m.Person(full_name=body.full_name, email=body.personal_email)
+        session.add(person)
+        session.flush()
     ref = f"HIRE-{secrets.token_hex(4).upper()}"
     candidate = m.Candidate(person_id=person.id, status=_ACCEPTED, external_ref=ref)
     session.add(candidate)
     session.flush()
+    if application is not None:
+        application.hire_ref = ref
     offer = m.Offer(
         candidate_id=candidate.id,
         ctc={"annual_inr": body.annual_ctc_inr},
@@ -197,7 +206,7 @@ def create_hire(body: HireIn, auth: Auth, session: Db, services: Services) -> Hi
             context_packet={
                 "candidate_ref": ref,
                 "manager_code": body.manager_code,
-                "title": f"Approve the offer for {body.full_name}",
+                "title": f"Approve the offer for {person.full_name}",
                 "summary": f"{body.role_title}, reporting to {manager.full_name}. "
                 "The pay is encrypted, so it is shown on the New hires page and not here.",
                 "facts": {
@@ -220,9 +229,11 @@ def create_hire(body: HireIn, auth: Auth, session: Db, services: Services) -> Hi
         ),
     )
     session.commit()
+    if run is not None:
+        record_offer(services, run.id, ref, f"human:{auth.user.email}")
     return HireOut(
         candidate_ref=ref,
-        full_name=body.full_name,
+        full_name=person.full_name,
         role_title=offer.role_title,
         department=offer.department,
         grade=offer.grade,
