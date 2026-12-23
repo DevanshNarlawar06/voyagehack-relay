@@ -4,7 +4,8 @@ HR and employees can use Relay from the chat app they already have open: ask que
 when something needs them, and settle routine tasks. Slack has its own guide, [slack.md](slack.md).
 This page covers Discord and WhatsApp, and how anyone connects their account to any of the three.
 
-**Status:** built and tested against stand-ins for Discord and Meta. Not yet run with real accounts.
+**Status:** Discord has been tried with a real bot and account: connecting, an alert, and a decision
+with a reason. WhatsApp is tested against a stand-in for Meta, not yet with a real account.
 
 ## What people can do
 
