@@ -92,6 +92,8 @@ suggested option into the task, in its own transaction so it never holds the run
 People decide in the console inbox or on a Slack card, through the same code path
 (`relay/api/task_decisions.py`). Overriding, rejecting or going against the suggestion needs a
 reason. SLA timers remind and then escalate when nobody acts.
+An escalation never moves a reserved decision to someone else: until its approver has decided, the
+people handling the delay can chase the approver or fail the step, but not override it.
 
 ## 6. Models behind a router and a PII gateway
 

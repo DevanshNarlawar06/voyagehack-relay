@@ -15,6 +15,7 @@ from sqlalchemy import create_engine, func, select
 from relay.api.ratelimit import login_limiter
 from relay.bootstrap import build_evaluator, in_process_api, run_worker
 from relay.core.audit.verifier import verify_chain
+from relay.core.engine.engine import Engine
 from relay.db import models as m
 from relay.evaluation import RunEvaluator
 from tests.simulation.harness import World, build_world, clean
@@ -111,8 +112,11 @@ def test_cancelled_and_failed_runs_need_review(world: World) -> None:
     assert "Asha" not in json.dumps(row.checks)
 
 
-def test_a_reserved_decision_finished_by_someone_else_is_caught(world: World) -> None:
-    """A late reserved task can be closed from its escalation. The evaluation has to say so."""
+def test_a_reserved_decision_finished_by_someone_else_is_caught(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The engine refuses this now, but runs from before that could end this way."""
+    monkeypatch.setattr(Engine, "_awaits_approver", lambda *_: False)
     run_id = _start(world, grade="G2")  # G2: probation is confirmed by the manager
     _finish(world, run_id)
     hr = world.user("hr_ops", "hr_admin")

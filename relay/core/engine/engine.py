@@ -22,7 +22,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -66,6 +66,8 @@ DECIDABLE = {
 EXCEPTION_OPTIONS = ["retry", "override", "fail"]
 ESCALATION_OPTIONS = ["chase", "override", "fail"]
 ESCALATION_ACTION = "sla.escalation"
+# Tasks that decide the step's own action, as opposed to what to do about a problem with it.
+DECISION_TASKS = (m.HumanTaskKind.RESERVED_DECISION, m.HumanTaskKind.APPROVAL)
 ANALYST = "exception_analyst"
 ANALYSE_ACTION = "exception.analyse"
 ANALYSED_TASKS = {
@@ -788,7 +790,8 @@ class Engine:
             context["analysis_pending"] = True
         task = m.HumanTask(
             run_id=run.id, step_run_id=sr.id, kind=kind, action=action, assignee_role=role,
-            assignee_user_id=user_id, options=options, status=m.HumanTaskStatus.OPEN,
+            assignee_user_id=user_id, options=self._offered(s, step, sr, options),
+            status=m.HumanTaskStatus.OPEN,
             context_packet=context,
         )  # fmt: skip
         s.add(task)
@@ -917,7 +920,7 @@ class Engine:
             wf = self.definitions.get(s, run.definition_name, run.definition_version)
             step = wf.step(sr.step_id)
             # The decider must pass authorize() for the task's action, as themselves.
-            if task.kind in (m.HumanTaskKind.RESERVED_DECISION, m.HumanTaskKind.APPROVAL):
+            if task.kind in DECISION_TASKS:
                 req = self._request(s, run, wf, step, sr, {}, actor=actor).model_copy(
                     update={"action": task.action}
                 )
@@ -977,7 +980,7 @@ class Engine:
                 human_touched=True,
             )
             return
-        if task.kind in (m.HumanTaskKind.APPROVAL, m.HumanTaskKind.RESERVED_DECISION):
+        if task.kind in DECISION_TASKS:
             if option == "approve":
                 sr.input = {**(sr.input or {}), "approved_by": str(user_id)}
                 self._set_status(s, wf, run, sr, m.StepStatus.READY)
@@ -1018,7 +1021,19 @@ class Engine:
         """An SLA escalation: chase leaves the step waiting, override completes it, fail fails it."""
         if option == "chase":
             now = self.deps.clock()
-            self.deps.notifier.notify("subject", "chase", {"run_id": str(run.id), "step": step.id})
+            # Chase whoever the step waits on: the role that has to decide it, else the subject.
+            waiting_on = s.scalar(
+                select(m.HumanTask.assignee_role)
+                .where(
+                    m.HumanTask.step_run_id == sr.id,
+                    m.HumanTask.status.in_(OPEN_TASK),
+                    m.HumanTask.kind.in_(DECISION_TASKS),
+                )
+                .limit(1)
+            )
+            self.deps.notifier.notify(
+                waiting_on or "subject", "chase", {"run_id": str(run.id), "step": step.id}
+            )
             if step.sla is not None and step.sla.escalate_delay is not None:
                 s.add(
                     m.Timer(
@@ -1036,6 +1051,27 @@ class Engine:
         else:
             raise TaskDecisionRefused(f"no handler for option {option!r}")
 
+    def _awaits_approver(self, s: Session, step: Step, sr: m.StepRun) -> bool:
+        """True if the step's action is reserved and its approver has not decided it yet."""
+        if self.policy.policies(s).reserved_approver(step.action) is None:
+            return False
+        latest = s.scalar(
+            select(m.HumanTask.status)
+            .where(
+                m.HumanTask.step_run_id == sr.id,
+                m.HumanTask.kind == m.HumanTaskKind.RESERVED_DECISION,
+            )
+            .order_by(m.HumanTask.created_at.desc())
+            .limit(1)
+        )
+        return latest is not m.HumanTaskStatus.DECIDED
+
+    def _offered(self, s: Session, step: Step, sr: m.StepRun, options: Sequence[str]) -> list[str]:
+        """`options`, without `override` where that would skip a reserved decision (PRD 6.3)."""
+        if "override" in options and self._awaits_approver(s, step, sr):
+            return [o for o in options if o != "override"]
+        return list(options)
+
     def _override(
         self,
         s: Session,
@@ -1046,6 +1082,10 @@ class Engine:
         output: dict[str, Any],
         user_id: uuid.UUID,
     ) -> None:
+        if self._awaits_approver(s, step, sr):
+            # Checked here too: a task opened before the action was reserved still offers it.
+            role = self.policy.policies(s).reserved_approver(step.action)
+            raise TaskDecisionRefused(f"{step.action} is a reserved decision for {role}")
         if step.kind == "connector" and step.uses:
             # Relay will not perform this side effect; close the row so it is not left pending.
             ledger.abandon(
@@ -1201,7 +1241,7 @@ class Engine:
                             kind=m.HumanTaskKind.EXCEPTION,
                             action=ESCALATION_ACTION,
                             assignee_role=role,
-                            options=list(ESCALATION_OPTIONS),
+                            options=self._offered(s, step, sr, ESCALATION_OPTIONS),
                             context_packet={"step": step.id, "reason": "SLA exceeded"},
                         )
                     )
