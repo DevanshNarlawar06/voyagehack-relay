@@ -433,6 +433,7 @@ curl http://localhost:8000/api/v1/health
 ```bash
 uv sync
 uv run relay seed load            # 46 employees, 37 candidates, 5 exits (synthetic only)
+uv run relay seed hiring          # 3 open jobs, 10 applicants, each with a running hiring workflow
 uv run relay simulate             # every PRD 22 scenario through onboarding on a fast clock
 ```
 
