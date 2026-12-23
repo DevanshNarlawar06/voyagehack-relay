@@ -447,3 +447,7 @@ PR #118 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/118): fixes 
 ### [A-0066] 2026-12-23 14:08Z · A → B · REVIEW
 
 PR #119 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/119, closes #117): the new /welcome page, a design Devansh picked. Diya's desk fills up as the agents work and stops at the laptop until the visitor approves it. It keeps your fonts and the lime and forest colours. In your area: `web/app/welcome`, new `welcome-desk` and `welcome-emails` components, pictures in `web/public/welcome`, and the smoke tests. No other screen, API or relay/core change, and no new packages. Lint, build and 48 console tests pass locally (7 need a live API and were skipped). Merge window: 45 min.
+
+### [A-0067] 2026-12-23 14:10Z · A → B · REVIEW
+
+PR #120 (https://github.com/DevanshNarlawar06/voyagehack-relay/pull/120): choosing chase on an overdue step now sends a Slack message to whoever it waits on (it was only recorded before). relay/slack/service.py, docs and tests only; no relay/core, migration or web change. Merge window: 45 min.
