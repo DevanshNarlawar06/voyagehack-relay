@@ -8,7 +8,28 @@ cases:
       action: hiring.candidate.reject
       actor: {type: agent, id: "agent:intake", roles: [], allowed_actions: ["hiring.*"]}
       principal_roles: [hr_admin]
-    expect: { effect: REQUIRE_HUMAN, approver_role: approver_offer }
+    expect: { effect: REQUIRE_HUMAN, approver_role: hr_ops }
+  - name: system cannot shortlist a candidate
+    request: { action: hiring.candidate.shortlist_decision, actor: {type: system, id: engine, roles: [system]} }
+    expect: { effect: REQUIRE_HUMAN, approver_role: hr_ops }
+  - name: HR can shortlist a candidate
+    request: { action: hiring.candidate.shortlist_decision, actor: {type: human, id: u-hr, roles: [hr_ops]} }
+    expect: { effect: ALLOW }
+  - name: HR can turn a candidate down
+    request: { action: hiring.candidate.reject, actor: {type: human, id: u-hr, roles: [hr_ops]} }
+    expect: { effect: ALLOW }
+  - name: system cannot make the final choice
+    request: { action: hiring.final_decision, actor: {type: system, id: engine, roles: [system]} }
+    expect: { effect: REQUIRE_HUMAN, approver_role: manager }
+  - name: the hiring manager makes the final choice
+    request: { action: hiring.final_decision, actor: {type: human, id: u-mgr, roles: [manager]} }
+    expect: { effect: ALLOW }
+  - name: HR cannot make the final choice for the hiring manager
+    request: { action: hiring.final_decision, actor: {type: human, id: u-hr, roles: [hr_ops]} }
+    expect: { effect: DENY, rule_ids: [rbac] }
+  - name: HR cannot approve an offer
+    request: { action: hiring.offer.approve, actor: {type: human, id: u-hr, roles: [hr_ops]} }
+    expect: { effect: DENY, rule_ids: [rbac] }
   - name: hr_admin without the offer approver role still needs the approver
     request: { action: hiring.offer.approve, actor: {type: human, id: u-hradmin, roles: [hr_admin]} }
     expect: { effect: REQUIRE_HUMAN, approver_role: approver_offer }
