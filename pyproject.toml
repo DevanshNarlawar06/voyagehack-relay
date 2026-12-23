@@ -21,6 +21,7 @@ dependencies = [
     "pyjwt>=2.15.1",
     "python-multipart>=0.0.33",
     "slack-bolt>=1.21",
+    "pypdf>=5.1",
 ]
 
 [dependency-groups]

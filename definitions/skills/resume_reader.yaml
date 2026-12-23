@@ -1,0 +1,17 @@
+skill: resume_reader
+version: 1
+description: List the facts in a resume, word for word
+principal: run.subject
+allowed_actions: [hiring.resume.read]
+prompt_version: v1
+max_output_tokens: 1200
+data_seen:
+  - "Resume text about work, skills and education. Never the job requirements"
+masking: "A rule removes the name, contact details, address, birth date and other personal lines before this skill runs. Recognizers cover identifiers that remain. **A personal detail written inside an ordinary sentence can remain** (best effort on free text)."
+model_use: "Once per resume, to pick out the facts. Lines that are not in the resume are dropped. Works without a model."
+retention: "Facts are sealed in the run. Everything about an applicant who was turned down is deleted 180 days after the decision."
+output_schema:
+  type: object
+  properties:
+    facts: { type: array, items: { type: string } }
+  required: [facts]

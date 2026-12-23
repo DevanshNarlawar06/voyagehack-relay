@@ -433,6 +433,8 @@ curl http://localhost:8000/api/v1/health
 ```bash
 uv sync
 uv run relay seed load            # 46 employees, 37 candidates, 5 exits (synthetic only)
+uv run relay seed users           # demo sign-ins, including the hiring manager
+uv run relay seed hiring          # 3 open jobs, 10 applicants, each with a running hiring workflow
 uv run relay simulate             # every PRD 22 scenario through onboarding on a fast clock
 ```
 
@@ -567,6 +569,7 @@ All runtime dependencies are permissively licensed. Check each at its pinned ver
 
 | Dependency | Licence | Used for |
 |---|---|---|
+| pypdf | BSD-3-Clause | Reading the text of an uploaded resume |
 | FastAPI, Pydantic, pydantic-settings | MIT | API and typed contracts |
 | SQLAlchemy, Alembic | MIT | ORM and migrations |
 | psycopg | LGPL-3.0 (used unmodified as a library) | Postgres driver |

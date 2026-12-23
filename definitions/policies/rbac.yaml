@@ -48,6 +48,8 @@ roles:
     - "data_request.create"   # everyone is a data principal: raise a request about yourself
     - "hiring.candidate.shortlist_decision"
     - "hiring.candidate.reject"
+    - "hiring.job.*"
+    - "hiring.application.*"
     - "workflow.read"
     - "workflow.edit"   # save a draft; making it live needs hr_admin
   hr_admin: ["*"]
@@ -60,6 +62,9 @@ roles:
     - "employment.release_date.agree"
     - "employment.notice_buyout.agree"
     - "hiring.final_decision"
+    - "hiring.interview.record"
+    - "hiring.job.read"           # only jobs they are hiring for
+    - "hiring.application.read"   # only applicants for those jobs; the score comes after their notes
     - "hr.check"
     - "chat.*"
     - "data_request.create"
@@ -120,6 +125,22 @@ actions:
   hiring.candidate.shortlist_decision: { description: "Shortlist or turn down a candidate: HR (baseline reserved)" }
   hiring.candidate.reject: { description: "Turn down a candidate: HR (baseline reserved)" }
   hiring.final_decision: { description: "Choose who to hire: the hiring manager (baseline reserved)" }
+  hiring.job.create: { description: "Open a job with its requirements" }
+  hiring.job.read: { description: "See open jobs" }
+  hiring.application.create: { description: "Add an application" }
+  hiring.application.read: { description: "See an application" }
+  hiring.application.open: { description: "Open an application and hide who it is about" }
+  hiring.resume.read: { description: "List the facts in a resume", purpose: recruitment }
+  hiring.requirements.compare: { description: "Find the proof for each job requirement", purpose: recruitment }
+  hiring.application.score: { description: "Add up the score from the proof", purpose: recruitment }
+  hiring.interview.plan: { description: "Pick an interview time" }
+  hiring.interview.record: { description: "The hiring manager's interview notes" }
+  hiring.application.close: { description: "Record that an applicant was turned down" }
+  hiring.offer.request: { description: "Wait for HR to prepare the offer" }
+  hiring.retention.check: { description: "Find applicants whose data is past its date" }
+  hiring.application.purge: { description: "Delete an old applicant's data (audited)" }
+  comms.interview_invite: { description: "Draft an interview invite" }
+  comms.application_decline: { description: "Draft a reply to an applicant who was turned down" }
   # Exit (PRD 5.2)
   employment.resignation.route: { description: "Find the leaver and the manager who accepts" }
   employment.resignation.accept: { description: "Accept a resignation, agree release date or buyout (baseline reserved)" }
@@ -150,6 +171,7 @@ actions:
   data_request.export.open: { description: "Open a prepared access export to deliver it (HR Admin, audited)" }
 
 purposes:   # documentation only; legitimate-use purposes skip the consent check
+  recruitment: Read a resume and compare it with the job it was sent for
   onboarding_verification: Verify identity and eligibility documents of a new joiner
   payroll_setup: Pay salary into the employee's bank account
   statutory_registration: Register for PF/ESI as required by law

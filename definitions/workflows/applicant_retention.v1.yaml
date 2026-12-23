@@ -1,0 +1,24 @@
+# Deletes what is held about applicants who were turned down, once retention.yaml says so
+# (rejected_candidate_documents). Started by `relay retention-sweep` with the document sweeper.
+name: applicant_retention
+version: 1
+subject: system
+description: Delete the data of applicants who were turned down, after the retention period
+trigger: { event: retention.applicants.due }
+context:
+  as_of: "has(trigger.as_of) ? trigger.as_of : now"
+steps:
+  - id: find_applicants
+    kind: rule
+    uses: rules.hiring.find_expired
+    action: hiring.retention.check
+    inputs: { as_of: "ctx.as_of" }
+    outputs: { expired: "result" }
+
+  - id: delete_applicants
+    kind: rule
+    uses: rules.hiring.purge
+    action: hiring.application.purge
+    needs: [find_applicants]
+    when: "ctx.expired.count > 0"
+    inputs: { application_refs: "ctx.expired.applications" }

@@ -46,6 +46,49 @@ workflows:
       schedule_day_one: { title: Plan day one, does: Books the first-day sessions. }
       policy_acknowledgements: { title: Wait for policies to be read, does: Waits until the joiner confirms. }
       readiness_gate: { title: Ready for day one, does: Checks that nothing is missing. }
+  hiring:
+    label: Hiring
+    editable: true
+    message_to: { to: "ctx.application.email", who: the applicant }
+    labels:
+      application_ref: Application number
+      application: Name, email and hiring manager
+      resume: Resume with personal details hidden
+      requirements: What the job needs
+      facts: Facts from the resume
+      matches: Proof for each need
+      result: Score
+      shortlist: HR's decision
+      interview: Interview time
+      invite: Interview invite
+      notes: Interview notes
+      final: Final choice
+      decline: Reply to the applicant
+      offer: Offer
+    steps:
+      open_application: { title: Open the application, does: "Hides the name, contact details and birth date.", agent: tempo }
+      read_resume: { title: Read the resume, does: Lists the facts without knowing what the job needs. }
+      compare: { title: Compare with the job, does: Finds the line that shows each need is met., agent: gauge }
+      add_up_score: { title: Add up the score, does: Adds up the proof. More important needs count for more. }
+      shortlist: { title: Choose who to meet, does: HR decides. The score is only a suggestion. }
+      plan_interview: { title: Pick an interview time, does: Finds a morning at least two working days away., agent: dispatch }
+      book_interview: { title: Book the interview, does: Puts it in the calendar., keep: The interview has to be booked. }
+      write_invite: { title: Write the invite, does: Writes a short invite. }
+      send_invite: { title: Send the invite, does: Emails the applicant., keep: The applicant needs the date and time. }
+      interview_notes: { title: Add interview notes, does: The hiring manager writes them before seeing the score. }
+      final_choice: { title: Make the final choice, does: The hiring manager decides. }
+      write_decline: { title: Write a kind no, does: "Writes only after a person has said no, without the reason." }
+      send_decline: { title: Send the no, does: Emails the applicant., keep: Everyone who applies gets an answer. }
+      close_declined: { title: Close the application, does: Starts the time until their data is deleted., agent: tempo }
+      await_offer: { title: Wait for the offer, does: Reminds HR to prepare the offer. }
+  applicant_retention:
+    label: Deleting old applications
+    editable: false
+    why_locked: Your data policy sets when applications are deleted.
+    labels: { as_of: Date, expired: Applications past their date }
+    steps:
+      find_applicants: { title: Find old applications, does: Lists people turned down long enough ago. }
+      delete_applicants: { title: Delete them, does: "Deletes the resume, name and score.", agent: dispatch }
   onboarding_probation:
     label: Probation
     editable: true

@@ -1,0 +1,219 @@
+# Sample jobs and applicants for the fictional company. Every person, employer and number is made up.
+# Load with `relay seed hiring`, after `relay seed users`.
+jobs:
+- title: Key Account Manager
+  department: Sales
+  location: Bengaluru
+  manager: manager@tbo-demo.test
+  requirements:
+  - text: 3+ years managing business accounts
+    importance: high
+    must_have: true
+  - text: Speaks Hindi and English
+    importance: medium
+    must_have: true
+  - text: Owned a sales target
+    importance: high
+    must_have: false
+  - text: Hotel or travel sales
+    importance: medium
+    must_have: false
+  - text: CRM software
+    importance: low
+    must_have: false
+  applicants:
+  - name: Ishaan Kulkarni
+    email: ishaan.kulkarni@applicant.test
+    resume: |
+      Ishaan Kulkarni
+      Address: 14 Lake Road, Pune
+      Phone: 90000 11001
+      Email: ishaan.kulkarni@relay.test
+      Date of birth: 12/04/1994
+      Experience
+      Senior account executive, Northbay Supplies, 2020 to 2025
+      Managed 42 business accounts across five cities
+      Owned a yearly sales target of 3.2 crore
+      Two hotel chains among main clients
+      Skills
+      Salesforce CRM software, used daily
+      Languages
+      Speaks English, Hindi and Marathi
+  - name: Tanvi Shetty
+    email: tanvi.shetty@applicant.test
+    resume: |
+      Tanvi Shetty
+      Address: 14 Lake Road, Bengaluru
+      Phone: 90000 11002
+      Email: tanvi.shetty@relay.test
+      Date of birth: 12/04/1993
+      Experience
+      Partner manager, Bluefern Stays, 2019 to 2025
+      Six years managing accounts for travel agency partners
+      Ran the hotel and travel sales desk
+      Supported a team target of 5 crore
+      Skills
+      Tracked leads in a shared sheet
+      Languages
+      Speaks Hindi and English
+  - name: Farhan Qureshi
+    email: farhan.qureshi@applicant.test
+    resume: |
+      Farhan Qureshi
+      Address: 14 Lake Road, Hyderabad
+      Phone: 90000 11003
+      Email: farhan.qureshi@relay.test
+      Date of birth: 12/04/1998
+      Experience
+      Account executive, Corvid Software, 2023 to 2025
+      Two years managing business accounts of medium size
+      Owned a sales target and beat it in 6 of 8 quarters
+      Skills
+      Set up HubSpot CRM software for a team of nine
+      Languages
+      Speaks English, Hindi and Urdu
+  - name: Leah Dsouza
+    email: leah.dsouza@applicant.test
+    resume: |
+      Leah Dsouza
+      Address: 14 Lake Road, Panaji
+      Phone: 90000 11004
+      Email: leah.dsouza@relay.test
+      Date of birth: 12/04/1990
+      Experience
+      Corporate sales manager, Palmline Air, 2018 to 2025
+      Seven years managing key business accounts
+      Sold airline seats to corporate travel desks
+      Owned a sales target and grew accounts by 28% in one year
+      Skills
+      Zoho and Salesforce CRM software
+      Languages
+      Konkani and Portuguese
+  - name: Sneha Pawar
+    email: sneha.pawar@applicant.test
+    resume: |
+      Sneha Pawar
+      Address: 14 Lake Road, Nashik
+      Phone: 90000 11005
+      Email: sneha.pawar@relay.test
+      Date of birth: 12/04/1999
+      Experience
+      Store supervisor, Harbour Retail, 2021 to 2025
+      Met the monthly store target
+      Trained four new staff
+      Skills
+      Billing and loyalty card software
+      Languages
+      Speaks Hindi and English
+- title: Software Engineer
+  department: Engineering
+  location: Mumbai
+  manager: manager@tbo-demo.test
+  requirements:
+  - text: 3+ years building web services
+    importance: high
+    must_have: true
+  - text: Works with databases
+    importance: medium
+    must_have: false
+  - text: Writes automated tests
+    importance: medium
+    must_have: false
+  - text: Runs live systems
+    importance: low
+    must_have: false
+  applicants:
+  - name: Arnav Iyer
+    email: arnav.iyer@applicant.test
+    resume: |
+      Arnav Iyer
+      Address: 14 Lake Road, Mumbai
+      Phone: 90000 11006
+      Email: arnav.iyer@relay.test
+      Date of birth: 12/04/1995
+      Experience
+      Backend developer, Lanternworks, 2020 to 2025
+      Built and ran web services in Python for five years
+      Shared the on-call rota for live systems
+      Skills
+      PostgreSQL databases and query tuning
+      Wrote automated tests that raised coverage from 40% to 85%
+      Education
+      B.E. Computer Engineering
+  - name: Zoya Fernandes
+    email: zoya.fernandes@applicant.test
+    resume: |
+      Zoya Fernandes
+      Address: 14 Lake Road, Pune
+      Phone: 90000 11007
+      Email: zoya.fernandes@relay.test
+      Date of birth: 12/04/1997
+      Experience
+      Software engineer, Quarry Labs, 2021 to 2025
+      Four years building web services in Node and Go
+      Runs live systems on AWS for three products
+      Skills
+      Some work with MongoDB databases
+      Automated tests for the browser
+      Education
+      B.Tech Information Technology
+  - name: Nikhil Verma
+    email: nikhil.verma@applicant.test
+    resume: |
+      Nikhil Verma
+      Address: 14 Lake Road, Indore
+      Phone: 90000 11008
+      Email: nikhil.verma@relay.test
+      Date of birth: 12/04/2001
+      Experience
+      Junior developer, Tallgrass IT, 2024 to 2025
+      One year on an internal web portal in PHP
+      Skills
+      MySQL databases, reports and backups
+      Education
+      BCA
+- title: Travel Operations Lead
+  department: Operations
+  location: Gurugram
+  manager: manager@tbo-demo.test
+  requirements:
+  - text: 4+ years in travel operations
+    importance: high
+    must_have: true
+  - text: Handled customer complaints
+    importance: high
+    must_have: false
+  - text: Managed a team
+    importance: medium
+    must_have: false
+  - text: Knows coach and hotel suppliers
+    importance: medium
+    must_have: false
+  applicants:
+  - name: Harpreet Bedi
+    email: harpreet.bedi@applicant.test
+    resume: |
+      Harpreet Bedi
+      Address: 14 Lake Road, Gurugram
+      Phone: 90000 11009
+      Email: harpreet.bedi@relay.test
+      Date of birth: 12/04/1989
+      Experience
+      Operations lead, Ridgeway Trips, 2017 to 2025
+      Ran travel operations for 60 coach departures a month
+      Managed a team of eight coordinators
+      Handled customer complaints and refunds
+      Agreed yearly rates with coach and hotel suppliers
+  - name: Rhea Thomas
+    email: rhea.thomas@applicant.test
+    resume: |
+      Rhea Thomas
+      Address: 14 Lake Road, Kochi
+      Phone: 90000 11010
+      Email: rhea.thomas@relay.test
+      Date of birth: 12/04/1996
+      Experience
+      Front desk manager, Backwater Inn, 2020 to 2025
+      Handled customer complaints at the front desk
+      Managed a team of five
+      Worked with local hotel suppliers

@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import date
-from typing import Any
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError, model_validator
 
 from relay.db import models as m
 
@@ -34,12 +34,20 @@ class ResignationAcceptOutput(_Output):
         return self
 
 
+class InterviewNotesOutput(_Output):
+    """What the hiring manager heard, and what they would do. Notes are required."""
+
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=2000)]
+    recommendation: Literal["yes", "no", "not_sure"]
+
+
 class _NoOutput(_Output):
     """This decision takes no extra fields."""
 
 
 OUTPUTS: dict[str, type[_Output]] = {
     "employment.resignation.accept": ResignationAcceptOutput,
+    "hiring.interview.record": InterviewNotesOutput,
 }
 # Tasks whose output decides what later steps do. Conflict overrides keep their own rules.
 _CHECKED = (m.HumanTaskKind.RESERVED_DECISION, m.HumanTaskKind.APPROVAL)

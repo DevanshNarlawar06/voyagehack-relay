@@ -154,6 +154,7 @@ def create_app() -> FastAPI:
 import typer  # noqa: E402
 
 from relay.cli import app as cli  # noqa: E402
+from relay.cli import seed_app as seed_cli  # noqa: E402
 
 
 @cli.command()
@@ -283,6 +284,32 @@ def start_retention_sweep(engine: Engine, as_of: str | None = None) -> list[uuid
     )
 
 
+def start_applicant_sweep(engine: Engine, as_of: str | None = None) -> list[uuid.UUID]:
+    """Start deleting the data of applicants turned down long enough ago (retention.yaml)."""
+    payload = {"as_of": as_of} if as_of else {}
+    return engine.handle_event(
+        "retention.applicants.due",
+        payload,
+        actor="system:retention_schedule",
+        subject_id="retention",
+    )
+
+
+@seed_cli.command("hiring")
+def seed_hiring(
+    wait: bool = typer.Option(False, help="Run the workflows here instead of leaving them."),
+) -> None:
+    """Load sample jobs and applicants (seed/hiring.yaml) and start their hiring workflows."""
+    from relay.seeding.hiring import load_hiring
+
+    sessions = session_factory()
+    engine = build_engine(sessions)
+    started = load_hiring(engine, sessions)
+    if wait:
+        engine.run_until_idle()
+    typer.echo(f"applications started: {started}")
+
+
 @cli.command("retention-sweep")
 def retention_sweep(
     as_of: str | None = typer.Option(None, help="ISO date to judge retention on. Defaults to now."),
@@ -290,7 +317,7 @@ def retention_sweep(
 ) -> None:
     """Start the DPDP retention sweeper: purge documents retention.yaml no longer allows (nightly)."""
     engine = build_engine()
-    run_ids = start_retention_sweep(engine, as_of)
+    run_ids = start_retention_sweep(engine, as_of) + start_applicant_sweep(engine, as_of)
     if wait:
         engine.run_until_idle()
     typer.echo(

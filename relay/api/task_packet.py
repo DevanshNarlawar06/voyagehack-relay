@@ -15,7 +15,12 @@ from relay.db import models as m
 
 NO_SUMMARY = "No summary was recorded for this task."
 _CONTEXT_PREFIX = "context_"
-_TITLES = {"hr.check": "A check in the workflow"}
+_TITLES = {
+    "hr.check": "A check in the workflow",
+    "hiring.candidate.shortlist_decision": "Decide whether to meet this applicant",
+    "hiring.interview.record": "Add your interview notes",
+    "hiring.final_decision": "Make the final choice",
+}
 
 
 def _analysis(packet: Mapping[str, Any]) -> Mapping[str, Any]:

@@ -1,4 +1,4 @@
-"""`comms_drafter`: welcome notes, manager briefs and KT plans (PRD 13.2).
+"""`comms_drafter`: welcome notes, manager briefs, KT plans and replies to applicants (PRD 13.2).
 
 Templates carry every fact and work with AI off. A model only adjusts the wording, is capped at 150
 tokens, and sees people's names as tokens.
@@ -31,8 +31,18 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "{employee_name}, your last working day is {last_working_day}. Please agree a handover plan with "
         "{manager_name}, covering current work, access and documents.",
     ),
+    "interview_invite": (
+        "Interview for {role_title}",
+        "Hello {candidate_name}, thank you for applying. We would like to meet you about the {role_title} role on "
+        "{interview_time}. You will speak with {manager_name}. If the time does not suit you, please reply.",
+    ),
+    "application_decline": (
+        "Your application for {role_title}",
+        "Hello {candidate_name}, thank you for applying for the {role_title} role. We will not be going ahead with "
+        "your application this time. Thank you for the time you gave us.",
+    ),
 }
-_NAME_FIELDS = ("joiner_name", "buddy_name", "employee_name", "manager_name")
+_NAME_FIELDS = ("joiner_name", "buddy_name", "employee_name", "manager_name", "candidate_name")
 
 
 class _Blank(dict[str, Any]):

@@ -19,7 +19,7 @@ from relay.core.dsl.model import Step
 CONSOLE_DIR = REPO_ROOT / "definitions" / "console"
 _CTX = re.compile(r"\bctx\.([A-Za-z_]\w*)")
 _BY_KIND = {"wait": "tempo", "connector": "dispatch", "rule": "gauge"}
-_BY_SKILL = {"comms_drafter": "quill", "document_extractor": "folio"}
+_BY_SKILL = {"comms_drafter": "quill", "document_extractor": "folio", "resume_reader": "folio"}
 
 
 class _Model(BaseModel):

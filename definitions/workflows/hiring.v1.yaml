@@ -1,0 +1,181 @@
+# Hiring: from an application to an offer. Built only through extension points: no relay/core change.
+# Start it with event `candidate.applied` and a payload of: application_ref, subject_label
+# The resume reader is never given the requirements, and the comparer never gets the resume.
+# AI finds proof, a rule adds up the score, and people decide: HR shortlists or turns down, the
+# hiring manager makes the final choice, and the offer approver approves the pay (on the hire).
+# Versions are immutable once stored, so changes go in a new version file.
+name: hiring
+version: 1
+subject: applicant
+description: Application to offer, with a person making every decision about the applicant
+trigger: { event: candidate.applied }
+context:
+  application_ref: "trigger.application_ref"
+steps:
+  - id: open_application
+    kind: rule
+    uses: rules.hiring.open_application
+    action: hiring.application.open
+    inputs: { application_ref: "ctx.application_ref" }
+    outputs:
+      application: "result.application"
+      resume: "result.resume"   # sealed, with personal details already removed
+      requirements: "result.requirements"
+      consented_purposes: "result.consented_purposes"
+
+  - id: read_resume
+    kind: skill
+    uses: resume_reader
+    action: hiring.resume.read
+    needs: [open_application]
+    inputs: { resume: "ctx.resume" }
+    outputs: { facts: "result.facts" }
+
+  - id: compare
+    kind: skill
+    uses: requirement_matcher
+    action: hiring.requirements.compare
+    needs: [read_resume]
+    inputs: { facts: "ctx.facts", requirements: "ctx.requirements" }
+    outputs: { matches: "result.matches" }
+
+  - id: add_up_score
+    kind: rule
+    uses: rules.hiring.add_up_score
+    action: hiring.application.score
+    needs: [compare]
+    inputs:
+      application_ref: "ctx.application_ref"
+      requirements: "ctx.requirements"
+      matches: "ctx.matches"
+    outputs: { result: "result" }
+
+  - id: shortlist
+    kind: human
+    action: hiring.candidate.shortlist_decision
+    needs: [add_up_score]
+    sla: { remind_at: [24h], escalate_after: 72h, escalate_to: hr_admin }
+    task:
+      assignee_role: hr_ops
+      options: [shortlist, reject]
+      context_from:
+        - "ctx.application.name"
+        - "ctx.application.job_title"
+        - "ctx.result.score"
+        - "ctx.result.not_shown"
+    outputs: { shortlist: "result" }
+
+  - id: plan_interview
+    kind: rule
+    uses: rules.hiring.plan_interview
+    action: hiring.interview.plan
+    needs: [shortlist]
+    when: "ctx.shortlist.decision == 'shortlist'"
+    inputs: { now: "now" }
+    outputs: { interview: "result" }
+
+  - id: book_interview
+    kind: connector
+    uses: calendar.create_events
+    action: calendar.events.create
+    needs: [plan_interview]
+    when: "ctx.shortlist.decision == 'shortlist'"
+    inputs:
+      employee_code: "ctx.application_ref"
+      events: "[{'title': 'Interview', 'start': ctx.interview.start, 'end': ctx.interview.end}]"
+
+  - id: write_invite
+    kind: skill
+    uses: comms_drafter
+    action: comms.interview_invite
+    needs: [book_interview]
+    when: "ctx.shortlist.decision == 'shortlist'"
+    inputs:
+      template: "'interview_invite'"
+      facts: >-
+        {'candidate_name': ctx.application.name, 'role_title': ctx.application.job_title,
+         'manager_name': ctx.application.manager_name, 'interview_time': ctx.interview.shown}
+    outputs: { invite: "result" }
+
+  - id: send_invite
+    kind: connector
+    uses: notify.email
+    action: comms.send
+    needs: [write_invite]
+    when: "ctx.shortlist.decision == 'shortlist'"
+    inputs:
+      recipient: "ctx.application.email"
+      body: "ctx.invite.subject + ': ' + ctx.invite.body"
+
+  - id: interview_notes
+    kind: human
+    action: hiring.interview.record
+    needs: [send_invite]
+    when: "ctx.shortlist.decision == 'shortlist'"
+    sla: { remind_at: [96h], escalate_after: 168h, escalate_to: hr_ops }
+    task:
+      assignee_role: manager
+      assignee_user: "ctx.application.manager_user_id"
+      options: [send_notes]
+      context_from:   # no score here: notes come first
+        - "ctx.application.name"
+        - "ctx.application.job_title"
+        - "ctx.interview.shown"
+    outputs: { notes: "result" }
+
+  - id: final_choice
+    kind: human
+    action: hiring.final_decision
+    needs: [interview_notes]
+    when: "ctx.shortlist.decision == 'shortlist'"
+    sla: { remind_at: [24h], escalate_after: 72h, escalate_to: hr_ops }
+    task:
+      assignee_role: manager
+      assignee_user: "ctx.application.manager_user_id"
+      options: [choose, reject]
+      context_from:
+        - "ctx.application.name"
+        - "ctx.application.job_title"
+        - "ctx.result.score"
+        - "ctx.result.not_shown"
+        - "ctx.notes.recommendation"
+        - "ctx.notes.notes"
+    outputs: { final: "result" }
+
+  - id: write_decline
+    kind: skill
+    uses: comms_drafter
+    action: comms.application_decline
+    needs: [final_choice]
+    when: "ctx.shortlist.decision == 'reject' || (has(ctx.final) && ctx.final.decision == 'reject')"
+    inputs:   # not the score and not the reason
+      template: "'application_decline'"
+      facts: "{'candidate_name': ctx.application.name, 'role_title': ctx.application.job_title}"
+    outputs: { decline: "result" }
+
+  - id: send_decline
+    kind: connector
+    uses: notify.email
+    action: comms.send
+    needs: [write_decline]
+    when: "ctx.shortlist.decision == 'reject' || (has(ctx.final) && ctx.final.decision == 'reject')"
+    inputs:
+      recipient: "ctx.application.email"
+      body: "ctx.decline.subject + ': ' + ctx.decline.body"
+
+  - id: close_declined
+    kind: rule
+    uses: rules.hiring.close_declined
+    action: hiring.application.close
+    needs: [send_decline]
+    when: "ctx.shortlist.decision == 'reject' || (has(ctx.final) && ctx.final.decision == 'reject')"
+    inputs: { application_ref: "ctx.application_ref", now: "now" }
+
+  - id: await_offer
+    kind: wait
+    action: hiring.offer.request
+    needs: [final_choice]
+    when: "has(ctx.final) && ctx.final.decision == 'choose'"
+    for_subject_action: offer.drafted
+    sla: { remind_at: [24h, 72h], escalate_after: 120h, escalate_to: hr_ops }
+    outputs: { offer: "result" }

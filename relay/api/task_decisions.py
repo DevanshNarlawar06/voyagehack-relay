@@ -17,6 +17,7 @@ from relay.api.task_packet import suggested_option
 from relay.core.audit.writer import AuditEntry, append_event
 from relay.core.engine.engine import TaskDecisionRefused
 from relay.db import models as m
+from relay.hiring.service import reason_for_the_record
 
 _NEEDS_REASON = re.compile(r"reject|override|refer")
 # These decide the action itself, so the policy engine must agree this person may take it.
@@ -119,6 +120,7 @@ def decide_task(
     if engine is None:
         # Recording it here would look done while the step waits forever.
         raise EngineUnavailable
+    reason = reason_for_the_record(session, task, reason)
     session.commit()  # release the row lock: the engine locks this task in its own transaction
     try:
         engine.decide_task(

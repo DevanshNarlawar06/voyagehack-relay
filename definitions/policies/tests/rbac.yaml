@@ -56,3 +56,26 @@ cases:
       attributes: { confidence: 0.61, consented_purposes: [onboarding_verification] }
     confidence_thresholds: { document_extractor: 0.82 }
     expect: { effect: REQUIRE_HUMAN, approver_role: hr_ops, rule_ids: [confidence_gate] }
+  - name: "hiring: a resume is read only with the applicant's agreement"
+    request:
+      action: hiring.resume.read
+      actor: {type: agent, id: "agent:resume_reader", allowed_actions: ["hiring.resume.read"]}
+      principal_roles: [system]
+      attributes: { consented_purposes: [] }
+    expect: { effect: DENY, rule_ids: [dpdp_purpose] }
+  - name: "hiring: the resume reader cannot compare with the job"
+    request:
+      action: hiring.requirements.compare
+      actor: {type: agent, id: "agent:resume_reader", allowed_actions: ["hiring.resume.read"]}
+      principal_roles: [system]
+      attributes: { consented_purposes: [recruitment] }
+    expect: { effect: DENY }
+  - name: "hiring: a manager records interview notes"
+    request: { action: hiring.interview.record, actor: {type: human, id: m1, roles: [manager]} }
+    expect: { effect: ALLOW }
+  - name: "hiring: a manager cannot open a job"
+    request: { action: hiring.job.create, actor: {type: human, id: m1, roles: [manager]} }
+    expect: { effect: DENY }
+  - name: "hiring: a manager cannot delete an applicant's data"
+    request: { action: hiring.application.purge, actor: {type: human, id: m1, roles: [manager]} }
+    expect: { effect: DENY }

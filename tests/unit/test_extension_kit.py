@@ -22,7 +22,10 @@ from relay.pii_inventory import generate, render
 from relay.scaffold import ScaffoldError, new_connector, new_skill, new_workflow
 from relay.skills.base import SkillManifest, load_manifest
 
-NAMES = ["intake", "document_extractor", "exception_analyst", "comms_drafter", "helpdesk"]
+NAMES = [
+    "intake", "document_extractor", "exception_analyst", "comms_drafter", "helpdesk",
+    "resume_reader", "requirement_matcher",
+]  # fmt: skip
 
 
 def _pytest(*paths: Path) -> subprocess.CompletedProcess[str]:
