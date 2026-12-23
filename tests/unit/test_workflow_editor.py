@@ -140,6 +140,16 @@ def test_added_steps_sit_between_a_step_and_what_followed_it() -> None:
     assert cel.evaluate_py(built.step("hr_note").inputs["body"], {}) == text
     until = built.step("hr_pause").until
     assert until is not None
+    said = {
+        i: catalogue.step_info(ONBOARDING.name, built.step(i))
+        for i in ("hr_note", "hr_pause", "hr_look")
+    }
+    assert (said["hr_note"].title, said["hr_note"].does) == ("Send a message", text)
+    assert (said["hr_pause"].title, said["hr_pause"].does) == (
+        "Wait",
+        "Waits 2 days before going on.",
+    )
+    assert (said["hr_look"].title, said["hr_look"].does) == ("Extra check", "Seat ready?")
     now = {"now": "2026-11-09T09:00:00+00:00"}
     assert cel.evaluate_py(until, now) == "2026-11-11T09:00:00+00:00"
 

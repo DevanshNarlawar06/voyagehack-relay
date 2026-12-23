@@ -22,9 +22,8 @@ from relay.core.dsl.model import (
     parse_definition,
     parse_duration,
 )
-from relay.workflows.catalogue import WorkflowInfo, expressions, reads, step_info
+from relay.workflows.catalogue import ADDED_PREFIX, WorkflowInfo, expressions, reads, step_info
 
-ADDED_PREFIX = "hr_"
 CHECK = "hr.check"
 FIRST_CUSTOM_VERSION = 1001  # shipped versions count from 1, so the two can never collide
 _OPTIONAL_AREAS = ("comms.", "calendar.")

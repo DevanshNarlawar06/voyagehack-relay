@@ -165,7 +165,7 @@ def _step_out(wf: WorkflowDefinition, step: Step, known: list[str]) -> StepOut:
         can_remind=info.editable and editor.can_remind(step),
         can_remove=locked is None,
         locked_because=locked,
-        added_by_hr=step.id.startswith(editor.ADDED_PREFIX),
+        added_by_hr=step.id.startswith(words.ADDED_PREFIX),
     )
 
 
