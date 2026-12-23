@@ -24,6 +24,10 @@ Relay's Slack app runs in Socket Mode, so the demo needs no public URL. It does 
 - **Manager digest.** `relay slack --digest` sends each manager on Slack a templated summary of
   their joiners' onboarding progress. Schedule it daily with cron or a CI job.
 
+In a DM, `inbox`, `help`, `confidential: ...` and `disconnect` work as they do in the
+[other chat apps](chat-apps.md). Routine cards use the same plain wording. A confidential report shows
+in Slack only as a notice with a link, never its words.
+
 ## Set it up (issue #21)
 
 1. Create the app from `deploy/slack-manifest.yaml` (Create an app > From a manifest).

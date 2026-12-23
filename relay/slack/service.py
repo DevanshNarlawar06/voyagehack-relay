@@ -18,6 +18,16 @@ from sqlalchemy.orm import Session, sessionmaker
 from relay.api import chat
 from relay.api import task_decisions as decisions
 from relay.api.deps import ApiServices, Authorizer
+from relay.chat_apps.accounts import has_left, unlink
+from relay.chat_apps.cards import Cards
+from relay.chat_apps.service import (
+    HELP,
+    HELP_WORDS,
+    INBOX_WORDS,
+    LEAVE_WORDS,
+    split_confidential,
+    waiting_for,
+)
 from relay.chat_apps.settings import ChatAppSettings
 from relay.core.engine.engine import ESCALATION_ACTION
 from relay.db import models as m
@@ -36,6 +46,7 @@ DEFAULT_CHANNELS: dict[str, str] = {
     "approver_it_spend": "#approvals",
     "approver_finance": "#approvals",
 }
+_INBOX = 10
 _OPEN = (m.HumanTaskStatus.OPEN, m.HumanTaskStatus.CLAIMED)
 UNKNOWN_USER = "I can't match your Slack account to anyone in Relay, so I can't help here yet."
 
@@ -88,13 +99,41 @@ class SlackService:
         self.sessions, self.services = sessions, services
         self.gateway = gateway or PiiGateway()
         self.channels = dict(DEFAULT_CHANNELS if channels is None else channels)
+        self._console = ChatAppSettings().relay_console_origin
+        self._cards = Cards(services.policy, self._console, self.gateway)
 
     # ------------------------------------------------------------ people
 
     @staticmethod
     def user_for(session: Session, slack_user_id: str) -> m.User | None:
-        """The Relay user behind a Slack id, or None."""
-        return session.scalar(select(m.User).where(m.User.slack_user_id == slack_user_id))
+        """The Relay user behind a Slack id, or None. Someone who has left counts as nobody."""
+        user = session.scalar(select(m.User).where(m.User.slack_user_id == slack_user_id))
+        return None if user is None or has_left(session, user) else user
+
+    def _title(self, session: Session, task: m.HumanTask) -> str:
+        """What a decided card and the reason form are headed."""
+        if self._cards.website_only(session, task) is not None:
+            return cards.card_title(task)
+        return self._cards.card(session, task).heading
+
+    def _command(self, session: Session, user: m.User, text: str) -> str | None:
+        """The answer to `help`, `inbox` or `disconnect`, or None for anything else."""
+        word = text.strip().lower().rstrip("!.")
+        if word in HELP_WORDS:
+            return HELP
+        if word in INBOX_WORDS:
+            waiting = waiting_for(session, user)
+            if not waiting:
+                return "Nothing is waiting for you."
+            shown = [self._cards.card(session, task) for task in waiting[:_INBOX]]
+            lines = [f"• <{c.url}|{cards.escape(c.heading)}>" for c in shown]
+            more = f" Here are the first {_INBOX}." if len(waiting) > _INBOX else ""
+            return "\n".join([f"{len(waiting)} thing(s) waiting for you.{more}", *lines])
+        if word in LEAVE_WORDS:
+            unlink(session, "slack", user)
+            session.commit()
+            return "Disconnected. Relay will not message you here again."
+        return None
 
     # ------------------------------------------------------------ DMs
 
@@ -106,10 +145,14 @@ class SlackService:
             user = self.user_for(s, slack_user_id)
             if user is None:
                 return UNKNOWN_USER
+            command = self._command(s, user, text)
+            if command is not None:
+                return command
+            words, private = split_confidential(text)
             reply = chat.handle_message(
                 s,
                 user,
-                text,
+                words,
                 self.services.intake,
                 self.services.helpdesk,
                 self.gateway,
@@ -117,6 +160,7 @@ class SlackService:
                 engine=self.services.engine,
                 policy=self.services.policy,
                 now=self.services.clock(),
+                confidential=private,
             )
             s.commit()
         lines = [reply.reply]
@@ -137,7 +181,7 @@ class SlackService:
                 return ClickResult("refused", UNKNOWN_USER)
             if task is None:
                 return ClickResult("refused", "That task no longer exists.")
-            title = cards.card_title(task)
+            title = self._title(s, task)
             if not decisions.can_decide(task, user):
                 return ClickResult(
                     "refused", f"You can't decide this one. It is for {task.assignee_role}."
@@ -180,7 +224,7 @@ class SlackService:
             except decisions.EngineUnavailable:
                 s.rollback()
                 return ClickResult("refused", "Relay's engine is not running; try again shortly.")
-            title, name = cards.card_title(task), user.display_name
+            title, name = self._title(s, task), user.display_name
             s.commit()
         done = f"*{option.replace('_', ' ').capitalize()}* by {name}"
         return ClickResult(
@@ -207,18 +251,14 @@ class SlackService:
                 .order_by(m.HumanTask.created_at)
             ).all()
             out = []
-            console = ChatAppSettings().relay_console_origin
             for task in tasks:
                 channel = self.channel_for(s, task)
                 if channel is not None:
-                    out.append(
-                        CardPost(
-                            task.id,
-                            channel,
-                            cards.card_title(task),
-                            cards.approval_card(task, console),
-                        )
-                    )
+                    if self._cards.website_only(s, task) is None:
+                        blocks = cards.routine_card(task, self._cards.card(s, task))
+                    else:
+                        blocks = cards.approval_card(task, self._console)
+                    out.append(CardPost(task.id, channel, self._title(s, task), blocks))
             return out
 
     def mark_posted(self, task_id: uuid.UUID, channel: str, ts: str | None) -> None:

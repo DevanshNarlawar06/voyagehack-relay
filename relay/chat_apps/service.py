@@ -51,6 +51,9 @@ HELP = (
     "• send disconnect to stop using Relay here\n"
     "Please don't send ID numbers or documents here."
 )
+HELP_WORDS = ("help", "hi", "hello", "hey", "start", "menu")
+INBOX_WORDS = ("inbox", "tasks", "my tasks")
+LEAVE_WORDS = ("disconnect", "unlink", "stop", "unsubscribe")
 NO_FILES = "I can't take files here. Please use the upload link Relay sent you."
 
 
@@ -71,6 +74,31 @@ class Outgoing:
     address: str
     refs: tuple[str, ...]
     content: Content
+
+
+def _mine(user: m.User) -> ColumnElement[bool]:
+    return (
+        m.HumanTask.status.in_(_OPEN)
+        & m.HumanTask.assignee_role.in_(user.roles)
+        & or_(m.HumanTask.assignee_user_id.is_(None), m.HumanTask.assignee_user_id == user.id)
+    )
+
+
+def waiting_for(session: Session, user: m.User) -> list[m.HumanTask]:
+    """The open tasks this person can decide, most urgent first."""
+    return list(
+        session.scalars(
+            select(m.HumanTask)
+            .where(_mine(user))
+            .order_by(m.HumanTask.sla_due_at.asc().nulls_last(), m.HumanTask.created_at)
+        )
+    )
+
+
+def split_confidential(text: str) -> tuple[str, bool]:
+    """The message without a leading `confidential:`, and whether it had one."""
+    found = _CONFIDENTIAL.match(text)
+    return (text[found.end() :], True) if found else (text, False)
 
 
 class ChatApps:
@@ -144,23 +172,23 @@ class ChatApps:
         except accounts.LinkRefused as exc:
             session.rollback()
             return [str(exc)]
-        waiting = len(self._waiting(session, user))
+        waiting = len(waiting_for(session, user))
         note = f"{waiting} thing(s) already wait for you: send inbox.\n" if waiting else ""
         return [f"You're connected as {user.display_name}.\n{note}{HELP}"]
 
     def _command(self, session: Session, user: m.User, word: str) -> list[Content]:
-        if word in ("help", "hi", "hello", "hey", "start", "menu"):
+        if word in HELP_WORDS:
             return [HELP]
-        if word in ("inbox", "tasks", "my tasks"):
+        if word in INBOX_WORDS:
             return self._inbox(session, user)
-        if word in ("disconnect", "unlink", "stop", "unsubscribe"):
+        if word in LEAVE_WORDS:
             accounts.unlink(session, self.app, user)
             session.commit()
             return ["Disconnected. Relay will not message you here again."]
         return []
 
     def _inbox(self, session: Session, user: m.User) -> list[Content]:
-        waiting = self._waiting(session, user)
+        waiting = waiting_for(session, user)
         if not waiting:
             return ["Nothing is waiting for you."]
         shown = waiting[:_INBOX]
@@ -177,19 +205,19 @@ class ChatApps:
         auth = Authorizer(session=session, user=user, policy=self.services.policy)
         if auth.check("chat.send").effect != "ALLOW":
             return ["Your role can't ask questions here. Send inbox to see what waits for you."]
-        private = _CONFIDENTIAL.match(text)
+        words, private = split_confidential(text)
         # No engine is passed, so "I want to resign" goes to HR as a message. Starting a
         # resignation is a decision about someone's job, so it needs the website.
         reply = chat.handle_message(
             session,
             user,
-            text[private.end() :] if private else text,
+            words,
             intake,
             helpdesk,
             self.gateway,
             channel=self.app,
             now=now,
-            confidential=private is not None,
+            confidential=private,
         )
         session.commit()
         sources = [c.get("source") or c.get("title") for c in reply.citations]
@@ -217,7 +245,7 @@ class ChatApps:
                 return Outcome("refused", "This one is not yours to decide.")
             if task.status not in _OPEN:
                 return Outcome("refused", "This has already been decided.")
-            title = self.cards.card(s, task).title
+            title = self.cards.card(s, task).heading
             if option not in task.options:
                 return Outcome("refused", "That choice is no longer offered.", title)
             if decisions.reason_required(task, option):
@@ -282,22 +310,6 @@ class ChatApps:
 
     # ------------------------------------------------------------ outgoing
 
-    def _mine(self, user: m.User) -> ColumnElement[bool]:
-        return (
-            m.HumanTask.status.in_(_OPEN)
-            & m.HumanTask.assignee_role.in_(user.roles)
-            & or_(m.HumanTask.assignee_user_id.is_(None), m.HumanTask.assignee_user_id == user.id)
-        )
-
-    def _waiting(self, session: Session, user: m.User) -> list[m.HumanTask]:
-        return list(
-            session.scalars(
-                select(m.HumanTask)
-                .where(self._mine(user))
-                .order_by(m.HumanTask.sla_due_at.asc().nulls_last(), m.HumanTask.created_at)
-            )
-        )
-
     def outbox(self) -> list[Outgoing]:
         """New tasks and reminders for every linked account, since it was linked.
 
@@ -331,7 +343,7 @@ class ChatApps:
         tasks = s.scalars(
             select(m.HumanTask)
             .where(
-                self._mine(user),
+                _mine(user),
                 settled,
                 m.HumanTask.created_at >= account.created_at,
                 self._unsent(account, ref),
@@ -381,7 +393,7 @@ class ChatApps:
             if not decisions.can_decide(task, user):
                 return None
             card = self.cards.card(s, task)
-            return f"Reminder: {card.title}\n{card.url}"
+            return f"Reminder: {card.heading}\n{card.url}"
         if str((event.data or {}).get("team") or "hr_ops") not in user.roles:
             return None
         step = s.get(m.StepRun, event.step_run_id)

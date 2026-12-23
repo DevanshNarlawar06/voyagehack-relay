@@ -10,6 +10,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from relay.chat_apps.cards import Card
 from relay.db import models as m
 
 DECIDE_ACTION = "relay_decide"
@@ -109,6 +110,25 @@ def approval_card(task: m.HumanTask, console_url: str = "") -> list[dict[str, An
                 "elements": [{"type": "mrkdwn", "text": _text(f"Policy: {reason}", 1900)}],
             }
         )
+    return blocks + _buttons(task)
+
+
+def routine_card(task: m.HumanTask, card: Card) -> list[dict[str, Any]]:
+    """A routine task in plain words, as the other chat apps show it, with the same buttons."""
+    blocks: list[dict[str, Any]] = [
+        {"type": "header", "text": {"type": "plain_text", "text": _text(card.title, 150)}},
+        {"type": "section", "text": {"type": "mrkdwn", "text": _text(escape(card.body))}},
+    ]
+    return blocks + _buttons(task)
+
+
+def escape(text: str) -> str:
+    """Stop a name or note from turning into a Slack link or mention."""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _buttons(task: m.HumanTask) -> list[dict[str, Any]]:
+    analysis = (task.context_packet or {}).get("analysis")
     suggested = analysis.get("suggested_option") if isinstance(analysis, Mapping) else None
     buttons: list[dict[str, Any]] = []
     for option in task.options:
@@ -123,9 +143,9 @@ def approval_card(task: m.HumanTask, console_url: str = "") -> list[dict[str, An
         elif option == suggested or len(task.options) == 1:
             button["style"] = "primary"
         buttons.append(button)
-    if buttons:
-        blocks.append({"type": "actions", "block_id": f"task:{task.id}", "elements": buttons})
-    return blocks
+    if not buttons:
+        return []
+    return [{"type": "actions", "block_id": f"task:{task.id}", "elements": buttons}]
 
 
 def reason_modal(task_id: str, option: str, title: str) -> dict[str, Any]:

@@ -47,6 +47,12 @@ class Card:
     body: str
     options: tuple[str, ...]
     url: str
+    about: str = ""  # whose task it is; empty when that must not be said
+
+    @property
+    def heading(self) -> str:
+        """The title with the person's name, for when the body is no longer shown."""
+        return f"{self.title}: {self.about}" if self.about else self.title
 
 
 def label(option: str) -> str:
@@ -128,7 +134,8 @@ class Cards:
         shown = views.task_out(session, task, step_id)
         packet = shown.context_packet
         run = session.get(m.WorkflowRun, task.run_id) if task.run_id else None
-        lines = [f"About: {views.subject_label(run)}"] if run is not None else []
+        about = self._hide(views.subject_label(run)) if run is not None else ""
+        lines = [f"About: {about}"] if about else []
         lines.append(packet.summary)
         if packet.likely_cause:
             lines.append(f"Likely cause: {packet.likely_cause}")
@@ -141,6 +148,7 @@ class Cards:
             self._hide(self._plain("\n".join(lines), task, step_id)),
             tuple(shown.options),
             self.task_url(task),
+            about,
         )
 
     @staticmethod

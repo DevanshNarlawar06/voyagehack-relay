@@ -143,11 +143,44 @@ def test_journey_4_the_conflict_card_reaches_hr_once_with_the_analyst_summary(wo
     task = _conflict(world)
     [card] = [p for p in slack.posts if str(task.id) in str(p["blocks"])]
     assert card["channel"] == "#hr-ops"
-    assert task.context_packet["analysis"]["summary"] in str(card["blocks"])
+    with world.sessions() as s:
+        run = s.get(m.WorkflowRun, world.run_id)
+        assert run is not None
+        name = run.context["subject_label"]
+    shown = str(card["blocks"])
+    assert f"About: {name}" in shown and "PAN name" in shown and "Override" in shown
+    assert "cross_check" not in shown and "pan.name" not in shown  # Relay's own names
+    assert name in card["text"]
     assert post_pending_cards(world.service, slack) == 0  # never posted twice
     with world.sessions() as s:
         post = s.scalar(select(m.SlackPost).where(m.SlackPost.task_id == task.id))
         assert post is not None and post.ts
+
+
+def test_dm_commands_work_as_in_the_other_chat_apps(world: World) -> None:
+    inbox = world.service.on_message(HR_SLACK, "Inbox")
+    assert "waiting for you" in inbox and f"/inbox?task={_conflict(world).id}" in inbox
+    assert "confidential:" in world.service.on_message(HR_SLACK, "help")
+
+    class NoModel:
+        def run(self, *_: Any, **__: Any) -> Any:
+            raise AssertionError("a model read a confidential message")
+
+    real = world.service.services.intake
+    world.service.services.intake = NoModel()  # type: ignore[assignment]
+    try:
+        reply = world.service.on_message(HR_SLACK, "confidential: my manager shouts at me")
+    finally:
+        world.service.services.intake = real
+    assert "in confidence" in reply
+    posts = [p for p in world.service.cards_to_post() if "confidential" in p.text]
+    assert posts and "shouts" not in str(posts)
+    assert "Disconnected" in world.service.on_message(HR_SLACK, "disconnect")
+    assert world.service.on_message(HR_SLACK, "inbox") == UNKNOWN_USER
+    with world.sessions.begin() as s:
+        hr = s.scalar(select(m.User).where(m.User.email == "hr.ops@relay.test"))
+        assert hr is not None
+        hr.slack_user_id = HR_SLACK
 
 
 def test_journey_4_someone_else_cannot_decide_the_card(world: World) -> None:
