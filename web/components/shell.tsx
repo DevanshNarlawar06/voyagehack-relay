@@ -3,7 +3,10 @@
 import {
   Activity,
   Boxes,
+  BriefcaseBusiness,
+  Building2,
   ChartNoAxesColumn,
+  ChevronDown,
   FileLock,
   House,
   Inbox,
@@ -13,8 +16,10 @@ import {
   ScrollText,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkle,
   UserPlus,
   Users,
+  Waypoints,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -23,6 +28,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
+import { PersonSearch } from "@/components/person-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -34,38 +40,53 @@ interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Roles that can open the page, when not everyone can. The API still decides. */
+  roles?: string[];
 }
 
-const WORK: NavItem[] = [
-  { href: "/", label: "Home", icon: House },
-  { href: "/inbox", label: "Inbox", icon: Inbox },
-  { href: "/runs", label: "Runs", icon: Activity },
-];
+const HR = ["hr_admin", "hr_ops"];
 
-const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
-  { label: null, items: [...WORK, { href: "/chat", label: "Ask Relay", icon: MessageCircle }] },
+const HOME: NavItem = { href: "/", label: "Home", icon: House };
+const INBOX: NavItem = { href: "/inbox", label: "Inbox", icon: Inbox };
+const HIRING: NavItem = { href: "/hiring", label: "Hiring", icon: BriefcaseBusiness, roles: [...HR, "manager"] };
+const WORKFLOWS: NavItem = { href: "/workflows", label: "Workflows", icon: Waypoints, roles: HR };
+
+const NAV_GROUPS: { label: string | null; items: NavItem[]; folded?: boolean }[] = [
+  { label: null, items: [HOME, INBOX, { href: "/chat", label: "Ask Relay", icon: MessageCircle }] },
   {
     label: "People",
     items: [
+      HIRING,
       { href: "/hires", label: "New hires", icon: UserPlus },
       { href: "/employees", label: "Employees", icon: Users },
       { href: "/data-requests", label: "Data requests", icon: FileLock },
     ],
   },
   {
-    label: "Governance",
+    label: "How work gets done",
     items: [
+      WORKFLOWS,
+      { href: "/agents", label: "Agents", icon: Sparkle, roles: HR },
+      { href: "/company", label: "Company", icon: Building2 },
+    ],
+  },
+  {
+    // For whoever looks after the system. Folded so it does not get in HR's way.
+    label: "Advanced",
+    folded: true,
+    items: [
+      { href: "/runs", label: "Runs", icon: Activity },
+      { href: "/insights", label: "Insights", icon: ChartNoAxesColumn },
       { href: "/policies", label: "Policies", icon: ScrollText },
       { href: "/controls", label: "Controls", icon: SlidersHorizontal },
       { href: "/audit", label: "Audit", icon: ShieldCheck },
       { href: "/registry", label: "Registry", icon: Boxes },
-      { href: "/insights", label: "Insights", icon: ChartNoAxesColumn },
     ],
   },
 ];
 
 // Phones keep the everyday pages in the bar; the rest open from "More".
-const TABS: NavItem[] = [...WORK, { href: "/employees", label: "Employees", icon: Users }];
+const TABS: NavItem[] = [HOME, INBOX, HIRING, WORKFLOWS];
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
@@ -79,33 +100,45 @@ function Count({ value, className }: { value: number; className?: string }) {
   );
 }
 
-function NavLinks({ pathname, inboxCount, onNavigate }: { pathname: string; inboxCount: number; onNavigate?: () => void }) {
-  return NAV_GROUPS.map((group) => (
-    <div key={group.label ?? "work"} className="flex flex-col gap-0.5">
-      {group.label && <p className="px-3 pb-1 text-[13px] text-sidebar-muted">{group.label}</p>}
-      {group.items.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm whitespace-nowrap text-sidebar-foreground transition-colors pointer-coarse:min-h-11",
-              active ? "bg-turn font-semibold text-turn-foreground" : "hover:bg-sidebar-active",
-            )}
-          >
-            <Icon className="size-[18px] shrink-0" strokeWidth={1.8} aria-hidden />
-            {label}
-            {href === "/inbox" && (
-              <Count value={inboxCount} className={cn("ml-auto", active && "bg-turn-foreground text-turn")} />
-            )}
-          </Link>
-        );
-      })}
-    </div>
-  ));
+const canOpen = (item: NavItem, roles: string[]) => !item.roles || item.roles.some((role) => roles.includes(role));
+
+function NavLinks({ pathname, roles, inboxCount, onNavigate }: { pathname: string; roles: string[]; inboxCount: number; onNavigate?: () => void }) {
+  const links = (items: NavItem[]) =>
+    items.filter((item) => canOpen(item, roles)).map(({ href, label, icon: Icon }) => {
+      const active = isActive(pathname, href);
+      return (
+        <Link
+          key={href}
+          href={href}
+          onClick={onNavigate}
+          aria-current={active ? "page" : undefined}
+          className={cn(
+            "flex items-center gap-3 rounded-md px-3 py-2 text-[15px] whitespace-nowrap transition-colors pointer-coarse:min-h-11",
+            active ? "bg-sidebar-active font-semibold text-sidebar-foreground" : "text-sidebar-muted hover:text-sidebar-foreground",
+          )}
+        >
+          <Icon className="size-[18px] shrink-0" strokeWidth={1.7} aria-hidden />
+          {label}
+          {href === "/inbox" && <Count value={inboxCount} className="ml-auto" />}
+        </Link>
+      );
+    });
+  return NAV_GROUPS.map((group) =>
+    group.folded ? (
+      <details key={group.label} open={group.items.some((item) => isActive(pathname, item.href)) || undefined} className="group">
+        <summary className="flex list-none items-center justify-between rounded-md px-3 py-1.5 text-[13px] text-sidebar-muted hover:text-sidebar-foreground pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+          {group.label}
+          <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="flex flex-col gap-0.5">{links(group.items)}</div>
+      </details>
+    ) : (
+      <div key={group.label ?? "work"} className="flex flex-col gap-0.5">
+        {group.label && <p className="px-3 pb-1 text-[13px] text-sidebar-muted">{group.label}</p>}
+        {links(group.items)}
+      </div>
+    ),
+  );
 }
 
 function DemoNote({ className }: { className?: string }) {
@@ -170,18 +203,18 @@ export function Shell({ children }: { children: ReactNode }) {
       </a>
 
       <header className="flex items-center gap-2 bg-sidebar py-2 pr-2 pl-4 text-sidebar-foreground md:hidden">
-        <Logo onDark className="text-xl text-white" />
+        <Logo className="text-[28px] text-white" />
         <DemoNote className="ml-1" />
         <ThemeToggle className={cn(ICON_BUTTON, "ml-auto")} />
       </header>
 
-      <aside className="hidden w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:flex md:h-dvh">
+      <aside className="hidden w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border md:sticky md:top-0 md:flex md:h-dvh">
         <div className="flex items-center justify-between gap-2 px-6 pt-6 pb-5">
-          <Logo onDark className="text-white" />
+          <Logo className="text-white" />
           <DemoNote />
         </div>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-1">
-          <NavLinks pathname={pathname} inboxCount={inboxCount} />
+          <NavLinks pathname={pathname} roles={roles} inboxCount={inboxCount} />
         </nav>
         <div className="border-t border-sidebar-border px-3 pt-2 pb-3">
           <ThemeToggle
@@ -193,7 +226,8 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-w-0 flex-1 pb-20 md:pb-0">
-        <main id="content" className="mx-auto max-w-6xl px-4 py-6 md:px-9 md:py-8">
+        <main id="content" className="mx-auto max-w-[1280px] px-4 py-6 md:px-9 md:py-7">
+          <PersonSearch />
           {children}
         </main>
       </div>
@@ -202,7 +236,7 @@ export function Shell({ children }: { children: ReactNode }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {TABS.map(({ href, label, icon: Icon }) => {
+        {TABS.filter((item) => canOpen(item, roles)).map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <Link
@@ -244,7 +278,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </button>
           </div>
           <nav aria-label="All pages" className="flex flex-col gap-5">
-            <NavLinks pathname={pathname} inboxCount={inboxCount} onNavigate={closeMore} />
+            <NavLinks pathname={pathname} roles={roles} inboxCount={inboxCount} onNavigate={closeMore} />
           </nav>
           <div className="border-t border-sidebar-border px-3 pt-4">{user}</div>
         </div>

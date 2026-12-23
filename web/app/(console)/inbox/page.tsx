@@ -6,12 +6,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, inputStyles } from "@/components/ui";
+import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, buttonVariants, inputStyles } from "@/components/ui";
 import { DueBadge, ProgressTrack, TaskFacts } from "@/components/work";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn, humanize, roleLabel, splitSubject } from "@/lib/format";
-import type { DecisionOutput, HumanTask, RunSummary } from "@/lib/types";
+import type { Applicant, DecisionOutput, HumanTask, RunSummary } from "@/lib/types";
+import { useApplicants } from "@/lib/use-applicants";
 import { useNow } from "@/lib/use-now";
 import { useTasks } from "@/lib/use-tasks";
 
@@ -157,18 +158,20 @@ function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (messag
 function TaskDetail({
   task,
   run,
+  applicant,
   now,
   onDecided,
 }: {
   task: HumanTask;
   run?: RunSummary;
+  applicant?: Applicant;
   now: number;
   onDecided: (message: string) => void;
 }) {
   const { hasRole } = useAuth();
   const canDecide = hasRole(task.assignee_role);
   const packet = task.context_packet;
-  const subject = run && splitSubject(run.subject_label);
+  const subject = applicant ? { name: applicant.name, role: applicant.job_title } : run && splitSubject(run.subject_label);
 
   return (
     <Card role="region" aria-label="Selected task" className="space-y-5 p-5 md:p-6">
@@ -192,12 +195,16 @@ function TaskDetail({
               <Badge tone="accent">Analysis</Badge>
             </span>
           )}
-          {packet.summary}
+          {applicant ? "Their resume, the score and every step so far are on their page." : packet.summary}
         </p>
         {packet.likely_cause && <p className="mt-1.5 text-muted-foreground">Likely cause: {packet.likely_cause}</p>}
       </div>
-      <TaskFacts facts={packet.facts} />
-      {canDecide ? (
+      {!applicant && <TaskFacts facts={packet.facts} />}
+      {applicant ? (
+        <Link href={`/hiring/${applicant.ref}`} className={cn(buttonVariants({ variant: canDecide ? "primary" : "secondary" }), "max-sm:w-full")}>
+          Open {applicant.name}
+        </Link>
+      ) : canDecide ? (
         <DecisionForm task={task} onDecided={onDecided} />
       ) : (
         <p className="rounded-md bg-muted px-4 py-3 text-sm">
@@ -225,6 +232,7 @@ function TaskList({
   empty,
   tasks,
   runs,
+  applicantOf,
   current,
   now,
   mine = false,
@@ -233,6 +241,7 @@ function TaskList({
   empty?: string;
   tasks: HumanTask[];
   runs: RunSummary[];
+  applicantOf: (task: HumanTask) => Applicant | undefined;
   current: string | null;
   now: number;
   mine?: boolean;
@@ -245,7 +254,8 @@ function TaskList({
       <ul className="space-y-1">
         {tasks.map((task) => {
           const run = runs.find((candidate) => candidate.id === task.run_id);
-          const name = run ? splitSubject(run.subject_label).name : task.title;
+          const applicant = applicantOf(task);
+          const name = applicant?.name ?? (run ? splitSubject(run.subject_label).name : task.title);
           return (
             <li key={task.id}>
               <Link
@@ -260,7 +270,7 @@ function TaskList({
                 <span className="min-w-0 flex-1 text-sm leading-snug">
                   <span className="block font-semibold">{task.title}</span>
                   <span className="mb-1.5 block text-[13px] text-muted-foreground">
-                    {[run && name, !mine && `with ${roleLabel(task.assignee_role)}`].filter(Boolean).join(", ") || humanize(task.kind)}
+                    {[(run || applicant) && name, !mine && `with ${roleLabel(task.assignee_role)}`].filter(Boolean).join(", ") || humanize(task.kind)}
                   </span>
                   <DueBadge due={task.sla_due_at} now={now} mine={mine} />
                 </span>
@@ -280,6 +290,7 @@ function InboxContent() {
   const { query: tasks, all, mine, others } = useTasks(3_000);
   // Names only. A role that may not read runs still gets its tasks.
   const runs = useQuery({ queryKey: ["runs", undefined, undefined], queryFn: () => api.runs(), retry: false });
+  const { applicantOf } = useApplicants();
   const [recorded, setRecorded] = useState<string | null>(null);
 
   const chosen = all.find((task) => task.id === requested);
@@ -293,7 +304,7 @@ function InboxContent() {
         description="Decisions and exceptions waiting for a person, with the context to make them."
       />
       {recorded && (
-        <p role="status" className="mb-5 flex items-center gap-2 rounded-lg bg-accent-tint px-4 py-3 text-sm font-semibold text-accent">
+        <p role="status" className="mb-5 flex items-center gap-2 rounded-lg bg-agent-tint px-4 py-3 text-sm font-semibold text-agent-ink">
           <CircleCheck className="size-[18px] shrink-0" aria-hidden />
           Decision recorded. {recorded}
         </p>
@@ -307,8 +318,8 @@ function InboxContent() {
         <div className="grid items-start gap-6 lg:grid-cols-[19rem_1fr]">
           {/* Phones show the list, then the task you open. Wider screens show both. */}
           <div className={cn("space-y-6", chosen && "max-lg:hidden")}>
-            <TaskList title="Yours to decide" empty="Nothing is waiting for you." tasks={mine} runs={list} current={current.id} now={now} mine />
-            <TaskList title="Waiting on other people" tasks={others} runs={list} current={current.id} now={now} />
+            <TaskList title="Yours to decide" empty="Nothing is waiting for you." tasks={mine} runs={list} applicantOf={applicantOf} current={current.id} now={now} mine />
+            <TaskList title="Waiting on other people" tasks={others} runs={list} applicantOf={applicantOf} current={current.id} now={now} />
           </div>
           <div className={cn("min-w-0", !chosen && "max-lg:hidden")}>
             <Link href="/inbox" className="mb-3 inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-accent lg:hidden">
@@ -317,6 +328,7 @@ function InboxContent() {
             <TaskDetail
               key={current.id}
               task={current}
+              applicant={applicantOf(current)}
               run={list.find((run) => run.id === current.run_id)}
               now={now}
               onDecided={(message) => {

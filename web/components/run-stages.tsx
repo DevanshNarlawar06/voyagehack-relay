@@ -7,10 +7,10 @@ import { stagesOf } from "@/lib/stages";
 import type { Step, StepStatus } from "@/lib/types";
 
 const LOOK: Record<StepStatus, { icon: LucideIcon | null; mark: string; row?: string; showLabel?: boolean }> = {
-  SUCCEEDED: { icon: Check, mark: "bg-accent-tint text-accent" },
+  SUCCEEDED: { icon: Check, mark: "bg-agent-tint text-agent-ink" },
   PENDING: { icon: null, mark: "border-[1.5px] border-dashed border-muted-foreground", row: "text-muted-foreground" },
   READY: { icon: null, mark: "border-[1.5px] border-muted-foreground" },
-  RUNNING: { icon: Loader, mark: "bg-accent-foreground text-accent", row: "bg-accent text-accent-foreground font-semibold hover:bg-accent/90", showLabel: true },
+  RUNNING: { icon: Loader, mark: "bg-white text-agent", row: "bg-agent text-white font-semibold hover:bg-agent/90", showLabel: true },
   WAITING_HUMAN: { icon: Hand, mark: "bg-turn-foreground text-turn", row: "bg-turn text-turn-foreground font-semibold hover:bg-turn/85", showLabel: true },
   WAITING_TIMER: { icon: Clock, mark: "bg-turn-tint text-turn-ink", row: "bg-turn-tint text-turn-ink", showLabel: true },
   RETRY_SCHEDULED: { icon: RotateCw, mark: "bg-warn/15 text-warn", row: "bg-warn/10 text-warn font-semibold", showLabel: true },

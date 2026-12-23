@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
 import { ResignationForm } from "@/components/resignation-form";
 import { RunStatusBadge } from "@/components/status";
@@ -104,8 +105,8 @@ function EmployeeDetail({ employee }: { employee: EmployeeSummary }) {
   );
 }
 
-export default function EmployeesPage() {
-  const [open, setOpen] = useState<string | null>(null);
+function EmployeesContent({ person }: { person: string | null }) {
+  const [open, setOpen] = useState<string | null>(person);
   const employees = useQuery({ queryKey: ["employees"], queryFn: () => api.employees() });
   return (
     <>
@@ -150,5 +151,19 @@ export default function EmployeesPage() {
         </Card>
       )}
     </>
+  );
+}
+
+/** `?person=` opens that record. The key makes a second search on this page open the next one. */
+function FromSearch() {
+  const person = useSearchParams().get("person");
+  return <EmployeesContent key={person} person={person} />;
+}
+
+export default function EmployeesPage() {
+  return (
+    <Suspense fallback={<LoadingState label="Loading employees" />}>
+      <FromSearch />
+    </Suspense>
   );
 }
