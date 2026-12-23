@@ -26,8 +26,49 @@ test("signed-out visitors see the welcome page and can go on to sign in", async 
   await page.goto("/");
   await expect(page).toHaveURL(/\/welcome$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("HR work that runs itself");
-  await page.getByRole("link", { name: /Sign in to the console/ }).click();
+  await page.getByRole("link", { name: "Try the demo" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
+test("the welcome desk fills up, then waits for a person to approve the laptop", async ({ page }) => {
+  await page.goto("/welcome");
+  const status = page.getByTestId("desk-status");
+  const laptop = page.getByRole("img", { name: /Good morning, Diya/ });
+  await expect(page.getByRole("button", { name: "Approve it" })).toBeVisible({ timeout: 15_000 });
+  await expect(status).toHaveText("The laptop needs your yes");
+  await expect(laptop).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Approve it" }).click();
+  await expect(status).toHaveText("Diya is ready for day one");
+  await expect(status).toBeFocused();
+  await expect(laptop).toBeVisible();
+
+  await page.getByRole("button", { name: "Play again" }).click();
+  await expect(laptop).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Hand them to Relay" }).click();
+  await expect(page.getByRole("heading", { name: "Done, and you sent none of them" })).toBeVisible();
+  await expect(page.getByText("Laptop approved")).toBeVisible();
+});
+
+test("the welcome page skips the animation for people who asked for less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/welcome");
+  await expect(page.getByRole("button", { name: "Approve it" })).toBeVisible({ timeout: 3_000 });
+  const book = page.getByRole("img", { name: "An open book with a page turning" });
+  await book.scrollIntoViewIfNeeded();
+  await expect.poll(() => book.evaluate((el: HTMLImageElement) => el.currentSrc)).toContain("/welcome/folio.webp");
+});
+
+test("the welcome page fits a phone and every picture loads", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/welcome");
+  await expect(page.getByRole("button", { name: "Approve it" })).toBeInViewport({ timeout: 15_000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByText("synthetic data only").scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => page.evaluate(() => [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src)))
+    .toEqual([]);
 });
 
 test("the sign-in form signs in a demo account by email", async ({ page }) => {
