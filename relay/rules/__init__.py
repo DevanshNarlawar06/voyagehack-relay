@@ -13,6 +13,7 @@ from relay.core.policy import PolicyService
 from relay.rules import it, labour
 from relay.rules.dpdp import DpdpRules
 from relay.rules.exit import ExitRules
+from relay.rules.hiring import HiringRules
 from relay.rules.hr import HrRules
 from relay.rules.retention import RetentionRules
 
@@ -41,6 +42,7 @@ def build_rules(
         **HrRules(sessions).functions(),
         **ExitRules(sessions, labour_tables).functions(),
         **DpdpRules(sessions).functions(),
+        **HiringRules(sessions, retention_categories).functions(),
         **RetentionRules(sessions, retention_categories, store).functions(),
         "rules.labour.compute_onboarding_terms": compute_onboarding_terms,
         "rules.it.select_laptop": it.select_laptop,
