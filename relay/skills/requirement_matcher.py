@@ -20,7 +20,29 @@ from relay.skills.base import SkillManifest, load_manifest, load_prompt
 _LEVELS = ("clear", "some", "none")
 _CLEAR, _SOME = 0.6, 0.3  # share of a requirement's words found in one fact
 _WORD = re.compile(r"[a-z][a-z+#.]*[a-z+#]|[a-z]")
-_YEARS = re.compile(r"(\d{1,2})\s*\+?\s*(?:years?|yrs?)", re.I)
+_NUMBERS = [
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+]
+_YEARS = re.compile(rf"\b(\d{{1,2}}|{'|'.join(_NUMBERS)})\s*\+?\s*(?:years?|yrs?)\b", re.I)
 _RANGE = re.compile(r"((?:19|20)\d{2})\s*(?:to|-|\u2013|until)\s*((?:19|20)\d{2})", re.I)
 _FILLER = frozenset(
     [
@@ -84,8 +106,12 @@ def _terms(text: str) -> set[str]:
     return {_stem(w) for w in _WORD.findall(text.casefold()) if w not in _FILLER}
 
 
+def _number(text: str) -> int:
+    return int(text) if text.isdigit() else _NUMBERS.index(text.casefold()) + 1
+
+
 def _years_shown(facts: Sequence[str]) -> int:
-    stated = [int(n) for fact in facts for n in _YEARS.findall(fact)]
+    stated = [_number(n) for fact in facts for n in _YEARS.findall(fact)]
     spans = [(int(a), int(b)) for fact in facts for a, b in _RANGE.findall(fact)]
     worked = max(b for _, b in spans) - min(a for a, _ in spans) if spans else 0
     return max([worked, *stated], default=0)
@@ -101,7 +127,7 @@ def match_by_words(facts: Sequence[str], requirement: str) -> tuple[str, str | N
     if shares[best] < _SOME:
         return "none", None
     asked = _YEARS.search(requirement)
-    enough = asked is None or _years_shown(facts) >= int(asked.group(1))
+    enough = asked is None or _years_shown(facts) >= _number(asked.group(1))
     return ("clear" if shares[best] >= _CLEAR and enough else "some"), facts[best]
 
 

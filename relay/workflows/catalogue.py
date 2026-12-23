@@ -6,6 +6,7 @@ Display only. What a step is given comes from the definition itself (its declare
 
 from __future__ import annotations
 
+import json
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -17,6 +18,8 @@ from relay.config import REPO_ROOT
 from relay.core.dsl.model import Step
 
 CONSOLE_DIR = REPO_ROOT / "definitions" / "console"
+ADDED_PREFIX = "hr_"  # the ids of steps HR added in the console
+_DAYS = re.compile(r"duration\('(\d+)h'\)")
 _CTX = re.compile(r"\bctx\.([A-Za-z_]\w*)")
 _BY_KIND = {"wait": "tempo", "connector": "dispatch", "rule": "gauge"}
 _BY_SKILL = {"comms_drafter": "quill", "document_extractor": "folio", "resume_reader": "folio"}
@@ -90,11 +93,24 @@ def workflow_info(name: str) -> WorkflowInfo:
     )
 
 
+def _added_info(step: Step) -> StepInfo:
+    """The words for a step HR added: what kind it is, and the text they wrote."""
+    if step.kind == "wait":
+        found = _DAYS.search(step.until or "")
+        days = int(found[1]) // 24 if found else 0
+        return StepInfo(
+            title="Wait", does=f"Waits {days} day{'' if days == 1 else 's'} before going on."
+        )
+    if step.task:
+        return StepInfo(title="Extra check", does=json.loads(step.task.context_from[0]))
+    return StepInfo(title="Send a message", does=json.loads(step.inputs["body"]))
+
+
 def step_info(workflow: str, step: Step) -> StepInfo:
     """A step's words, falling back to its id and to what HR wrote for a step they added."""
-    return workflow_info(workflow).steps.get(step.id) or StepInfo(
-        title=humanize(step.id.removeprefix("hr_"))
-    )
+    if step.id.startswith(ADDED_PREFIX):
+        return _added_info(step)
+    return workflow_info(workflow).steps.get(step.id) or StepInfo(title=humanize(step.id))
 
 
 def agent_of(workflow: str, step: Step) -> str | None:

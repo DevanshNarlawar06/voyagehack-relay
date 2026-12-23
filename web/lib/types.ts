@@ -310,6 +310,8 @@ export interface NewHire {
   manager_code: string;
   joining_date: string;
   annual_ctc_inr: number;
+  /** The hiring application this offer comes from, if any. */
+  application_ref?: string;
 }
 
 export interface HireManager {
@@ -352,7 +354,248 @@ export interface UploadResult {
   resumed: boolean;
 }
 
+export type AgentId = "folio" | "gauge" | "quill" | "dispatch" | "tempo";
+
+export interface Agent {
+  id: AgentId;
+  name: string;
+  skill: string;
+  does: string;
+  how: string;
+  never_sees: string;
+}
+
+/** Counted from real steps over the last 7 days. */
+export interface AgentActivity {
+  agent: AgentId;
+  working: number;
+  done: number;
+  last: string | null;
+  last_at: string | null;
+}
+
+/** One step in plain words. `agent` is null when a person has it, and `role` says who. */
+export interface WorkflowStep {
+  id: string;
+  title: string;
+  does: string;
+  agent: AgentId | null;
+  role: string | null;
+  needs: string[];
+  sees: string[];
+  not_shown: string[];
+  passes_on: string[];
+  remind_after_hours: number[];
+  escalate_after_hours: number | null;
+  can_remind: boolean;
+  can_remove: boolean;
+  locked_because: string | null;
+  added_by_hr: boolean;
+}
+
+export interface StepSettings {
+  remind_after_hours?: number[] | null;
+  escalate_after_hours?: number | null;
+}
+
+export type AddedStep = { id: string; after: string } & (
+  | { block: "wait"; days: number }
+  | { block: "check"; who: "hr_ops" | "manager"; text: string }
+  | { block: "message"; text: string }
+);
+
+/** Everything HR changed, compared with the live version. */
+export interface WorkflowChanges {
+  settings: Record<string, StepSettings>;
+  removed: string[];
+  added: AddedStep[];
+}
+
+export interface WorkflowRow {
+  name: string;
+  label: string;
+  description: string | null;
+  version: number;
+  version_label: string;
+  editable: boolean;
+  why_locked: string | null;
+  has_draft: boolean;
+  steps: number;
+  people_steps: number;
+}
+
+export interface WorkflowDraft {
+  changes: WorkflowChanges;
+  base_version: number;
+  updated_by: string;
+  summary: string[];
+  problems: string[];
+}
+
+export interface WorkflowVersion {
+  version: number;
+  label: string;
+  live: boolean;
+  activated_by: string | null;
+  activated_at: string | null;
+}
+
+export interface WorkflowDetail extends WorkflowRow {
+  step_list: WorkflowStep[];
+  message_to: string | null;
+  draft: WorkflowDraft | null;
+  versions: WorkflowVersion[];
+}
+
+export interface WorkflowCheck {
+  ready: boolean;
+  summary: string[];
+  problems: string[];
+}
+
+export type Importance = "high" | "medium" | "low";
+
+export type HiringStage =
+  | "reading"
+  | "shortlist"
+  | "interview"
+  | "final_choice"
+  | "offer"
+  | "offer_sent"
+  | "declined"
+  | "stuck";
+
+export interface NewJob {
+  title: string;
+  department: string;
+  location: string;
+  manager_user_id: string;
+  requirements: { text: string; importance: Importance; must_have: boolean }[];
+}
+
+export interface Job extends Omit<NewJob, "manager_user_id" | "requirements"> {
+  ref: string;
+  manager_name: string;
+  open: boolean;
+  requirements: { id: string; text: string; importance: Importance; must_have: boolean }[];
+  applicants: number;
+  stages: Partial<Record<HiringStage, number>>;
+}
+
+/** `score` is null while it is hidden from the reader or not ready. */
+export interface Applicant {
+  ref: string;
+  name: string;
+  job_ref: string;
+  job_title: string;
+  applied_at: string;
+  stage: HiringStage;
+  score: number | null;
+  not_shown: string[];
+  run_id: string | null;
+}
+
+export interface Proof {
+  text: string;
+  importance: Importance;
+  must_have: boolean;
+  level: "clear" | "some" | "none";
+  quote: string | null;
+}
+
+export interface HiringStep {
+  id: string;
+  title: string;
+  does: string;
+  agent: AgentId | null;
+  role: string | null;
+  status: StepStatus;
+  finished_at: string | null;
+  sees: string[];
+  passes_on: string[];
+}
+
+export interface HiringDecision {
+  title: string;
+  by: string;
+  option: string;
+  reason: string | null;
+  notes: string | null;
+  at: string | null;
+}
+
+export interface ApplicantPage extends Applicant {
+  email: string | null;
+  manager_name: string;
+  resume: string | null;
+  /** The same text as the agents got it, with personal details hidden. */
+  resume_seen: string | null;
+  score_hidden: boolean;
+  proof: Proof[];
+  interview: string | null;
+  steps: HiringStep[];
+  decisions: HiringDecision[];
+  open_task_id: string | null;
+  hire_ref: string | null;
+}
+
+export interface NewApplicant {
+  full_name: string;
+  email: string;
+  consent: boolean;
+  resume_text?: string;
+  resume?: File;
+}
+
+export interface Company {
+  profile: {
+    legal_name: string;
+    short_name: string;
+    tagline: string;
+    about: string;
+    founded: number;
+    fictional: boolean;
+    website: string;
+    offices: { city: string; note: string }[];
+    working_week: { days: string; hours: string; timezone: string };
+    values: string[];
+    grades: Record<string, string>;
+  };
+  headcount: number;
+  departments: Record<string, number>;
+  roles: { name: string; roles: string[]; decides: string[] }[];
+  org_chart: { department: string; head: string; head_title: string; location: string; members: string[] }[];
+  employees: {
+    employee_code: string;
+    name: string;
+    job_title: string;
+    department: string;
+    grade: string;
+    location: string;
+    joined: string;
+    reports_to: string | null;
+  }[];
+  policies: { id: string; title: string; owner: string; used_by: string[]; text: string }[];
+  systems: { name: string; operations: string[] }[];
+}
+
 export interface RelayApi {
+  agents(): Promise<Agent[]>;
+  agentActivity(): Promise<AgentActivity[]>;
+  workflows(): Promise<WorkflowRow[]>;
+  workflow(name: string): Promise<WorkflowDetail>;
+  saveWorkflowDraft(name: string, changes: WorkflowChanges): Promise<WorkflowCheck>;
+  discardWorkflowDraft(name: string): Promise<void>;
+  checkWorkflow(name: string): Promise<WorkflowCheck>;
+  activateWorkflow(name: string): Promise<WorkflowVersion>;
+  rollbackWorkflow(name: string, version: number): Promise<WorkflowVersion>;
+  jobs(): Promise<Job[]>;
+  jobManagers(): Promise<{ id: string; name: string }[]>;
+  createJob(job: NewJob): Promise<Job>;
+  applicants(jobRef?: string, search?: string): Promise<Applicant[]>;
+  applicant(ref: string): Promise<ApplicantPage>;
+  addApplicant(jobRef: string, applicant: NewApplicant): Promise<Applicant>;
+  company(): Promise<Company>;
   /** True when this client serves fixtures, so the UI can say the numbers are not measured. */
   readonly isDemoData: boolean;
   demoUsers(): Promise<User[]>;

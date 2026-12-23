@@ -118,6 +118,10 @@ def test_the_score_is_simple_arithmetic() -> None:
         ("Hotel or travel sales", ["Two hotel chains among main clients"], "some"),
         ("CRM software", ["Ran a store"], "none"),
         ("CRM software", [], "none"),
+        # years count the same in words as in digits, and too few are not enough
+        ("3+ years building web services", ["Ran web services for six years"], "clear"),
+        ("3+ years building web services", ["Ran web services for 6 years"], "clear"),
+        ("3+ years building web services", ["Ran web services for two years"], "some"),
     ],
 )  # fmt: skip
 def test_matching_without_ai(need: str, facts: list[str], level: str) -> None:

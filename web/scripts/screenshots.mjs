@@ -21,8 +21,12 @@ async function shot(name, full = false) {
   console.log("saved", name);
 }
 
-const nav = (label) =>
-  page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label }).click();
+async function nav(label) {
+  const main = page.getByRole("navigation", { name: "Main" });
+  const link = main.getByRole("link", { name: label });
+  if (!(await link.isVisible())) await main.getByText("Advanced").click();
+  await link.click();
+}
 
 await page.goto(`${base}/welcome`);
 await shot("01-welcome");
@@ -34,6 +38,28 @@ await shot("02-sign-in");
 await page.getByRole("button", { name: "Sign in as Meera Nair" }).click();
 await page.getByRole("heading", { name: "Under way" }).waitFor();
 await shot("03-home", true);
+
+await nav("Hiring");
+await page.getByRole("navigation", { name: "Jobs" }).getByRole("link", { name: /Key Account Manager/ }).click();
+await page.getByRole("link", { name: "Ishaan Kulkarni" }).waitFor();
+await shot("14-hiring");
+await page.getByRole("link", { name: "Ishaan Kulkarni" }).click();
+await page.getByRole("table", { name: "How the score was made" }).waitFor();
+await shot("15-applicant", true);
+
+await nav("Workflows");
+await page.getByRole("heading", { level: 1, name: "Workflows" }).waitFor();
+await page.getByRole("button", { name: /Choose who to meet/ }).click();
+await page.getByRole("heading", { level: 2, name: "Choose who to meet" }).waitFor();
+await shot("16-workflows");
+
+await nav("Agents");
+await page.getByRole("region", { name: "Folio" }).waitFor();
+await shot("17-agents");
+
+await nav("Company");
+await page.getByText("Tamarind Bay Overland Private Limited").waitFor();
+await shot("18-company");
 
 await nav("Insights");
 await page.getByRole("table", { name: "By workflow" }).waitFor();

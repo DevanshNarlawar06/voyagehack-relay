@@ -2,14 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, type Tone } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { inr } from "@/lib/format";
-import type { Hire, NewHire, OfferStatus } from "@/lib/types";
+import type { ApplicantPage, Hire, NewHire, OfferStatus } from "@/lib/types";
 
 // These decide what to offer, from rbac.yaml. The API still decides what is allowed.
 const CAN_HIRE = ["hr_admin", "hr_ops"];
@@ -33,13 +33,16 @@ function Field({ name, label, children }: { name: string; label: string; childre
   );
 }
 
-function NewHireForm({ onDone }: { onDone: () => void }) {
+/** `chosen` is the applicant a hiring manager picked; their details fill the form. */
+function NewHireForm({ chosen, onDone }: { chosen?: ApplicantPage; onDone: () => void }) {
   const client = useQueryClient();
   const managers = useQuery({ queryKey: ["hire-managers"], queryFn: () => api.hireManagers() });
   const create = useMutation({
     mutationFn: (hire: NewHire) => api.createHire(hire),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["hires"] });
+      void client.invalidateQueries({ queryKey: ["applicant"] });
+      void client.invalidateQueries({ queryKey: ["applicants"] });
       onDone();
     },
   });
@@ -55,23 +58,24 @@ function NewHireForm({ onDone }: { onDone: () => void }) {
       manager_code: text("manager_code"),
       joining_date: text("joining_date"),
       annual_ctc_inr: Number(text("annual_ctc_inr")),
+      ...(chosen && { application_ref: chosen.ref }),
     });
   };
   return (
     <Card className="mb-5 p-5">
-      <h2 className="font-semibold">New hire</h2>
+      <h2 className="font-semibold">{chosen ? `Offer for ${chosen.name}` : "New hire"}</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         The offer goes to its approver first. Onboarding can start only after they approve it.
       </p>
       <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field name="full_name" label="Full name">
-          <input id="full_name" name="full_name" required minLength={2} maxLength={100} autoComplete="off" className={FIELD} />
+          <input id="full_name" name="full_name" defaultValue={chosen?.name} required minLength={2} maxLength={100} autoComplete="off" className={FIELD} />
         </Field>
         <Field name="personal_email" label="Personal email">
-          <input id="personal_email" name="personal_email" type="email" required autoComplete="off" className={FIELD} />
+          <input id="personal_email" name="personal_email" defaultValue={chosen?.email ?? undefined} type="email" required autoComplete="off" className={FIELD} />
         </Field>
         <Field name="role_title" label="Role">
-          <input id="role_title" name="role_title" required minLength={2} maxLength={100} autoComplete="off" className={FIELD} />
+          <input id="role_title" name="role_title" defaultValue={chosen?.job_title} required minLength={2} maxLength={100} autoComplete="off" className={FIELD} />
         </Field>
         <Field name="manager_code" label="Reports to">
           <select id="manager_code" name="manager_code" required defaultValue="" className={FIELD}>
@@ -166,7 +170,15 @@ function HireRow({ hire, canStart }: { hire: Hire; canStart: boolean }) {
 function HiresContent() {
   const { hasRole } = useAuth();
   const canHire = hasRole(...CAN_HIRE);
-  const [adding, setAdding] = useState(useSearchParams().get("add") === "1");
+  const params = useSearchParams();
+  const router = useRouter();
+  const application = params.get("application");
+  const [adding, setAdding] = useState(params.get("add") === "1");
+  const chosen = useQuery({
+    queryKey: ["applicant", application],
+    queryFn: () => api.applicant(application as string),
+    enabled: canHire && Boolean(application),
+  });
   const hires = useQuery({ queryKey: ["hires"], queryFn: () => api.hires() });
   return (
     <>
@@ -182,7 +194,17 @@ function HiresContent() {
           )
         }
       />
-      {canHire && adding && <NewHireForm onDone={() => setAdding(false)} />}
+      {canHire && adding && application && chosen.isPending && <LoadingState label="Loading this applicant" />}
+      {canHire && adding && chosen.isError && <ErrorState error={chosen.error} onRetry={() => chosen.refetch()} />}
+      {canHire && adding && (!application || chosen.data) && (
+        <NewHireForm
+          chosen={chosen.data}
+          onDone={() => {
+            setAdding(false);
+            if (application) router.replace("/hires");
+          }}
+        />
+      )}
       {hires.isPending && <LoadingState label="Loading new hires" />}
       {hires.isError && <ErrorState error={hires.error} onRetry={() => hires.refetch()} />}
       {hires.data?.length === 0 && <EmptyState title="No new hires yet" description="People you add appear here." />}

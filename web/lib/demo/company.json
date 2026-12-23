@@ -1,0 +1,1460 @@
+{
+ "profile": {
+  "legal_name": "Tamarind Bay Overland Private Limited",
+  "short_name": "TBO",
+  "tagline": "Hotels, coaches and guides for travel agents",
+  "about": "Tamarind Bay Overland sells road trips and hotel stays to travel agents across India. Agents book through its website, and its own teams run the trips.",
+  "founded": 2012,
+  "fictional": true,
+  "website": "https://tamarindbay.test",
+  "offices": [
+   {
+    "city": "Mumbai",
+    "note": "Head office"
+   },
+   {
+    "city": "Bengaluru",
+    "note": "Product and sales"
+   },
+   {
+    "city": "Gurugram",
+    "note": "Trips and support"
+   }
+  ],
+  "working_week": {
+   "days": "Monday to Friday",
+   "hours": "10:00 to 18:30",
+   "timezone": "Asia/Kolkata"
+  },
+  "values": [
+   "Pick up the phone",
+   "Say what went wrong",
+   "Leave a place as you found it"
+  ],
+  "grades": {
+   "G1": "Starting out",
+   "G2": "Works independently",
+   "G3": "Senior, guides others",
+   "G4": "Leads a team or an area",
+   "G5": "Heads a department"
+  }
+ },
+ "headcount": 46,
+ "departments": {
+  "Engineering": 7,
+  "Product": 8,
+  "Operations": 8,
+  "Finance": 7,
+  "Sales": 8,
+  "People": 8
+ },
+ "roles": [
+  {
+   "name": "Meera Nair",
+   "roles": [
+    "hr_admin",
+    "hr_ops"
+   ],
+   "decides": [
+    "Erase, or refuse because the law requires keeping the data",
+    "Shortlist or turn down a candidate: HR",
+    "Turn down a candidate: HR"
+   ]
+  },
+  {
+   "name": "Rohan Das",
+   "roles": [
+    "hr_ops"
+   ],
+   "decides": [
+    "Shortlist or turn down a candidate: HR",
+    "Turn down a candidate: HR"
+   ]
+  },
+  {
+   "name": "Arjun Rao",
+   "roles": [
+    "manager"
+   ],
+   "decides": [
+    "Confirm/extend probation",
+    "Choose who to hire: the hiring manager",
+    "Accept a resignation, agree release date or buyout"
+   ]
+  },
+  {
+   "name": "Kabir Shah",
+   "roles": [
+    "approver_it_spend"
+   ],
+   "decides": []
+  },
+  {
+   "name": "Tara Joshi",
+   "roles": [
+    "approver_offer"
+   ],
+   "decides": [
+    "Approve offer"
+   ]
+  },
+  {
+   "name": "Dev Malhotra",
+   "roles": [
+    "approver_finance"
+   ],
+   "decides": [
+    "Sign off full and final settlement"
+   ]
+  },
+  {
+   "name": "Farah Khan",
+   "roles": [
+    "it_ops"
+   ],
+   "decides": []
+  },
+  {
+   "name": "Leela Iyer",
+   "roles": [
+    "auditor"
+   ],
+   "decides": []
+  },
+  {
+   "name": "Arjun Rao",
+   "roles": [
+    "developer"
+   ],
+   "decides": []
+  }
+ ],
+ "org_chart": [
+  {
+   "department": "Engineering",
+   "head": "Meera Kulkarni",
+   "head_title": "Engineering Manager",
+   "location": "Mumbai",
+   "members": [
+    "Dhruv Reddy, Senior Software Engineer",
+    "Kabir Mehta, Senior Software Engineer",
+    "Joseph Rao, Software Engineer",
+    "Leela Das, Senior Software Engineer",
+    "Aniket Das, Senior Software Engineer",
+    "Farhan Sharma, Senior Software Engineer"
+   ]
+  },
+  {
+   "department": "Product",
+   "head": "Neha Singh",
+   "head_title": "Group Product Manager",
+   "location": "Bengaluru",
+   "members": [
+    "Meera Iyer, Product Analyst",
+    "Arjun Gill, Product Manager",
+    "Riya Rao, Product Manager",
+    "Arjun Fernandes, Product Manager",
+    "Neha Iyer, Product Manager",
+    "Kavya Reddy, Product Manager",
+    "Tara Nair, Product Manager"
+   ]
+  },
+  {
+   "department": "Operations",
+   "head": "Reyansh Kulkarni",
+   "head_title": "Operations Manager",
+   "location": "Mumbai",
+   "members": [
+    "Aarav Chopra, Operations Lead",
+    "Kiran Singh, Operations Lead",
+    "Tara Kulkarni, Operations Lead",
+    "Ananya Khan, Operations Lead",
+    "Zoya Reddy, Operations Executive",
+    "Harpreet Kulkarni, Operations Executive",
+    "Harpreet Ghosh, Operations Executive"
+   ]
+  },
+  {
+   "department": "Finance",
+   "head": "Diya Chopra",
+   "head_title": "Finance Manager",
+   "location": "Gurugram",
+   "members": [
+    "Diya Khan, Accounts Executive",
+    "Zoya Iyer, Finance Analyst",
+    "Lakshmi Das, Accounts Executive",
+    "Tara Iyer, Accounts Executive",
+    "Sneha Reddy, Finance Analyst",
+    "Siddharth Nair, Finance Analyst"
+   ]
+  },
+  {
+   "department": "Sales",
+   "head": "Sneha Pillai",
+   "head_title": "Regional Sales Head",
+   "location": "Bengaluru",
+   "members": [
+    "Kavya Joshi, Key Account Manager",
+    "Reyansh Gill, Key Account Manager",
+    "Saanvi Kulkarni, Key Account Manager",
+    "Tara Das, Key Account Manager",
+    "Kiran Bose, Sales Executive",
+    "Sneha Bose, Key Account Manager",
+    "Ishaan Menon, Sales Executive"
+   ]
+  },
+  {
+   "department": "People",
+   "head": "Leela Joshi",
+   "head_title": "Head of HR",
+   "location": "Gurugram",
+   "members": [
+    "Ishaan Das, HR Business Partner",
+    "Rohan Ghosh, HR Business Partner",
+    "Aditi Bose, HR Executive",
+    "Neha Pillai, HR Business Partner",
+    "Joseph Ghosh, HR Executive",
+    "Joseph Joshi, HR Business Partner",
+    "Siddharth Singh, HR Executive"
+   ]
+  }
+ ],
+ "employees": [
+  {
+   "employee_code": "TBO1000",
+   "name": "Meera Kulkarni",
+   "job_title": "Engineering Manager",
+   "department": "Engineering",
+   "grade": "G5",
+   "location": "Mumbai",
+   "joined": "2019-09-26",
+   "reports_to": null
+  },
+  {
+   "employee_code": "TBO1001",
+   "name": "Dhruv Reddy",
+   "job_title": "Senior Software Engineer",
+   "department": "Engineering",
+   "grade": "G3",
+   "location": "Mumbai",
+   "joined": "2021-11-17",
+   "reports_to": "Meera Kulkarni"
+  },
+  {
+   "employee_code": "TBO1002",
+   "name": "Kabir Mehta",
+   "job_title": "Senior Software Engineer",
+   "department": "Engineering",
+   "grade": "G3",
+   "location": "Mumbai",
+   "joined": "2021-10-28",
+   "reports_to": "Meera Kulkarni"
+  },
+  {
+   "employee_code": "TBO1003",
+   "name": "Joseph Rao",
+   "job_title": "Software Engineer",
+   "department": "Engineering",
+   "grade": "G2",
+   "location": "Mumbai",
+   "joined": "2020-07-25",
+   "reports_to": "Meera Kulkarni"
+  },
+  {
+   "employee_code": "TBO1004",
+   "name": "Leela Das",
+   "job_title": "Senior Software Engineer",
+   "department": "Engineering",
+   "grade": "G3",
+   "location": "Mumbai",
+   "joined": "2026-02-12",
+   "reports_to": "Meera Kulkarni"
+  },
+  {
+   "employee_code": "TBO1005",
+   "name": "Aniket Das",
+   "job_title": "Senior Software Engineer",
+   "department": "Engineering",
+   "grade": "G3",
+   "location": "Mumbai",
+   "joined": "2024-07-30",
+   "reports_to": "Meera Kulkarni"
+  },
+  {
+   "employee_code": "TBO1006",
+   "name": "Farhan Sharma",
+   "job_title": "Senior Software Engineer",
+   "department": "Engineering",
+   "grade": "G3",
+   "location": "Mumbai",
+   "joined": "2020-10-22",
+   "reports_to": "Meera Kulkarni"
+  },
+  {
+   "employee_code": "TBO1007",
+   "name": "Neha Singh",
+   "job_title": "Group Product Manager",
+   "department": "Product",
+   "grade": "G5",
+   "location": "Bengaluru",
+   "joined": "2022-03-18",
+   "reports_to": null
+  },
+  {
+   "employee_code": "TBO1008",
+   "name": "Meera Iyer",
+   "job_title": "Product Analyst",
+   "department": "Product",
+   "grade": "G2",
+   "location": "Bengaluru",
+   "joined": "2026-04-08",
+   "reports_to": "Neha Singh"
+  },
+  {
+   "employee_code": "TBO1009",
+   "name": "Arjun Gill",
+   "job_title": "Product Manager",
+   "department": "Product",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2025-04-14",
+   "reports_to": "Neha Singh"
+  },
+  {
+   "employee_code": "TBO1010",
+   "name": "Riya Rao",
+   "job_title": "Product Manager",
+   "department": "Product",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2020-12-05",
+   "reports_to": "Neha Singh"
+  },
+  {
+   "employee_code": "TBO1011",
+   "name": "Arjun Fernandes",
+   "job_title": "Product Manager",
+   "department": "Product",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2020-10-28",
+   "reports_to": "Neha Singh"
+  },
+  {
+   "employee_code": "TBO1012",
+   "name": "Neha Iyer",
+   "job_title": "Product Manager",
+   "department": "Product",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2023-05-20",
+   "reports_to": "Neha Singh"
+  },
+  {
+   "employee_code": "TBO1013",
+   "name": "Kavya Reddy",
+   "job_title": "Product Manager",
+   "department": "Product",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2025-07-02",
+   "reports_to": "Neha Singh"
+  },
+  {
+   "employee_code": "TBO1014",
+   "name": "Tara Nair",
+   "job_title": "Product Manager",
+   "department": "Product",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2021-02-28",
+   "reports_to": "Neha Singh"
+  },
+  {
+   "employee_code": "TBO1015",
+   "name": "Reyansh Kulkarni",
+   "job_title": "Operations Manager",
+   "department": "Operations",
+   "grade": "G5",
+   "location": "Mumbai",
+   "joined": "2020-03-07",
+   "reports_to": null
+  },
+  {
+   "employee_code": "TBO1016",
+   "name": "Aarav Chopra",
+   "job_title": "Operations Lead",
+   "department": "Operations",
+   "grade": "G3",
+   "location": "Mumbai",
+   "joined": "2024-05-07",
+   "reports_to": "Reyansh Kulkarni"
+  },
+  {
+   "employee_code": "TBO1017",
+   "name": "Kiran Singh",
+   "job_title": "Operations Lead",
+   "department": "Operations",
+   "grade": "G3",
+   "location": "Mumbai",
+   "joined": "2021-04-25",
+   "reports_to": "Reyansh Kulkarni"
+  },
+  {
+   "employee_code": "TBO1018",
+   "name": "Tara Kulkarni",
+   "job_title": "Operations Lead",
+   "department": "Operations",
+   "grade": "G3",
+   "location": "Mumbai",
+   "joined": "2022-11-19",
+   "reports_to": "Reyansh Kulkarni"
+  },
+  {
+   "employee_code": "TBO1019",
+   "name": "Ananya Khan",
+   "job_title": "Operations Lead",
+   "department": "Operations",
+   "grade": "G3",
+   "location": "Mumbai",
+   "joined": "2020-07-05",
+   "reports_to": "Reyansh Kulkarni"
+  },
+  {
+   "employee_code": "TBO1020",
+   "name": "Zoya Reddy",
+   "job_title": "Operations Executive",
+   "department": "Operations",
+   "grade": "G2",
+   "location": "Mumbai",
+   "joined": "2022-02-17",
+   "reports_to": "Reyansh Kulkarni"
+  },
+  {
+   "employee_code": "TBO1021",
+   "name": "Harpreet Kulkarni",
+   "job_title": "Operations Executive",
+   "department": "Operations",
+   "grade": "G2",
+   "location": "Mumbai",
+   "joined": "2021-04-16",
+   "reports_to": "Reyansh Kulkarni"
+  },
+  {
+   "employee_code": "TBO1022",
+   "name": "Harpreet Ghosh",
+   "job_title": "Operations Executive",
+   "department": "Operations",
+   "grade": "G2",
+   "location": "Mumbai",
+   "joined": "2020-01-16",
+   "reports_to": "Reyansh Kulkarni"
+  },
+  {
+   "employee_code": "TBO1023",
+   "name": "Diya Chopra",
+   "job_title": "Finance Manager",
+   "department": "Finance",
+   "grade": "G5",
+   "location": "Gurugram",
+   "joined": "2021-10-22",
+   "reports_to": null
+  },
+  {
+   "employee_code": "TBO1024",
+   "name": "Diya Khan",
+   "job_title": "Accounts Executive",
+   "department": "Finance",
+   "grade": "G2",
+   "location": "Gurugram",
+   "joined": "2024-03-29",
+   "reports_to": "Diya Chopra"
+  },
+  {
+   "employee_code": "TBO1025",
+   "name": "Zoya Iyer",
+   "job_title": "Finance Analyst",
+   "department": "Finance",
+   "grade": "G3",
+   "location": "Gurugram",
+   "joined": "2023-10-01",
+   "reports_to": "Diya Chopra"
+  },
+  {
+   "employee_code": "TBO1026",
+   "name": "Lakshmi Das",
+   "job_title": "Accounts Executive",
+   "department": "Finance",
+   "grade": "G2",
+   "location": "Gurugram",
+   "joined": "2020-07-21",
+   "reports_to": "Diya Chopra"
+  },
+  {
+   "employee_code": "TBO1027",
+   "name": "Tara Iyer",
+   "job_title": "Accounts Executive",
+   "department": "Finance",
+   "grade": "G2",
+   "location": "Gurugram",
+   "joined": "2023-12-19",
+   "reports_to": "Diya Chopra"
+  },
+  {
+   "employee_code": "TBO1028",
+   "name": "Sneha Reddy",
+   "job_title": "Finance Analyst",
+   "department": "Finance",
+   "grade": "G3",
+   "location": "Gurugram",
+   "joined": "2024-09-22",
+   "reports_to": "Diya Chopra"
+  },
+  {
+   "employee_code": "TBO1029",
+   "name": "Siddharth Nair",
+   "job_title": "Finance Analyst",
+   "department": "Finance",
+   "grade": "G3",
+   "location": "Gurugram",
+   "joined": "2025-12-05",
+   "reports_to": "Diya Chopra"
+  },
+  {
+   "employee_code": "TBO1030",
+   "name": "Sneha Pillai",
+   "job_title": "Regional Sales Head",
+   "department": "Sales",
+   "grade": "G5",
+   "location": "Bengaluru",
+   "joined": "2017-08-21",
+   "reports_to": null
+  },
+  {
+   "employee_code": "TBO1031",
+   "name": "Kavya Joshi",
+   "job_title": "Key Account Manager",
+   "department": "Sales",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2021-12-20",
+   "reports_to": "Sneha Pillai"
+  },
+  {
+   "employee_code": "TBO1032",
+   "name": "Reyansh Gill",
+   "job_title": "Key Account Manager",
+   "department": "Sales",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2025-08-03",
+   "reports_to": "Sneha Pillai"
+  },
+  {
+   "employee_code": "TBO1033",
+   "name": "Saanvi Kulkarni",
+   "job_title": "Key Account Manager",
+   "department": "Sales",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2026-01-02",
+   "reports_to": "Sneha Pillai"
+  },
+  {
+   "employee_code": "TBO1034",
+   "name": "Tara Das",
+   "job_title": "Key Account Manager",
+   "department": "Sales",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2020-10-26",
+   "reports_to": "Sneha Pillai"
+  },
+  {
+   "employee_code": "TBO1035",
+   "name": "Kiran Bose",
+   "job_title": "Sales Executive",
+   "department": "Sales",
+   "grade": "G2",
+   "location": "Bengaluru",
+   "joined": "2025-07-01",
+   "reports_to": "Sneha Pillai"
+  },
+  {
+   "employee_code": "TBO1036",
+   "name": "Sneha Bose",
+   "job_title": "Key Account Manager",
+   "department": "Sales",
+   "grade": "G3",
+   "location": "Bengaluru",
+   "joined": "2024-03-30",
+   "reports_to": "Sneha Pillai"
+  },
+  {
+   "employee_code": "TBO1037",
+   "name": "Ishaan Menon",
+   "job_title": "Sales Executive",
+   "department": "Sales",
+   "grade": "G2",
+   "location": "Bengaluru",
+   "joined": "2020-06-13",
+   "reports_to": "Sneha Pillai"
+  },
+  {
+   "employee_code": "TBO1038",
+   "name": "Leela Joshi",
+   "job_title": "Head of HR",
+   "department": "People",
+   "grade": "G5",
+   "location": "Gurugram",
+   "joined": "2021-09-01",
+   "reports_to": null
+  },
+  {
+   "employee_code": "TBO1039",
+   "name": "Ishaan Das",
+   "job_title": "HR Business Partner",
+   "department": "People",
+   "grade": "G3",
+   "location": "Gurugram",
+   "joined": "2021-05-31",
+   "reports_to": "Leela Joshi"
+  },
+  {
+   "employee_code": "TBO1040",
+   "name": "Rohan Ghosh",
+   "job_title": "HR Business Partner",
+   "department": "People",
+   "grade": "G3",
+   "location": "Gurugram",
+   "joined": "2026-03-01",
+   "reports_to": "Leela Joshi"
+  },
+  {
+   "employee_code": "TBO1041",
+   "name": "Aditi Bose",
+   "job_title": "HR Executive",
+   "department": "People",
+   "grade": "G2",
+   "location": "Gurugram",
+   "joined": "2020-10-22",
+   "reports_to": "Leela Joshi"
+  },
+  {
+   "employee_code": "TBO1042",
+   "name": "Neha Pillai",
+   "job_title": "HR Business Partner",
+   "department": "People",
+   "grade": "G3",
+   "location": "Gurugram",
+   "joined": "2022-04-12",
+   "reports_to": "Leela Joshi"
+  },
+  {
+   "employee_code": "TBO1043",
+   "name": "Joseph Ghosh",
+   "job_title": "HR Executive",
+   "department": "People",
+   "grade": "G2",
+   "location": "Gurugram",
+   "joined": "2022-02-19",
+   "reports_to": "Leela Joshi"
+  },
+  {
+   "employee_code": "TBO1044",
+   "name": "Joseph Joshi",
+   "job_title": "HR Business Partner",
+   "department": "People",
+   "grade": "G3",
+   "location": "Gurugram",
+   "joined": "2023-07-08",
+   "reports_to": "Leela Joshi"
+  },
+  {
+   "employee_code": "TBO1045",
+   "name": "Siddharth Singh",
+   "job_title": "HR Executive",
+   "department": "People",
+   "grade": "G2",
+   "location": "Gurugram",
+   "joined": "2026-06-30",
+   "reports_to": "Leela Joshi"
+  }
+ ],
+ "candidates": [
+  {
+   "candidate_ref": "CAND-001",
+   "name": "Reyansh Reddy",
+   "job_title": "Software Engineer",
+   "department": "Engineering",
+   "grade": "G4",
+   "joining_date": "2026-11-19",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-002",
+   "name": "Aniket Reddy",
+   "job_title": "Key Account Manager",
+   "department": "Sales",
+   "grade": "G4",
+   "joining_date": "2026-12-05",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-003",
+   "name": "Vivaan Menon",
+   "job_title": "Sales Executive",
+   "department": "Sales",
+   "grade": "G4",
+   "joining_date": "2026-11-19",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-004",
+   "name": "Meera Pillai",
+   "job_title": "HR Executive",
+   "department": "People",
+   "grade": "G1",
+   "joining_date": "2026-11-27",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-005",
+   "name": "Meera Reddy",
+   "job_title": "Operations Lead",
+   "department": "Operations",
+   "grade": "G4",
+   "joining_date": "2026-11-28",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-006",
+   "name": "Dhruv Khan",
+   "job_title": "Key Account Manager",
+   "department": "Sales",
+   "grade": "G4",
+   "joining_date": "2026-11-24",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-007",
+   "name": "Aditi Iyer",
+   "job_title": "Key Account Manager",
+   "department": "Sales",
+   "grade": "G4",
+   "joining_date": "2026-12-04",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-008",
+   "name": "Lakshmi Gill",
+   "job_title": "Finance Analyst",
+   "department": "Finance",
+   "grade": "G2",
+   "joining_date": "2026-11-24",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-009",
+   "name": "Tenzin Joshi",
+   "job_title": "Product Analyst",
+   "department": "Product",
+   "grade": "G1",
+   "joining_date": "2026-12-09",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-010",
+   "name": "Siddharth Patel",
+   "job_title": "HR Executive",
+   "department": "People",
+   "grade": "G4",
+   "joining_date": "2026-11-25",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-011",
+   "name": "Sneha Iyer",
+   "job_title": "Operations Executive",
+   "department": "Operations",
+   "grade": "G4",
+   "joining_date": "2026-11-24",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-012",
+   "name": "Pooja Ghosh",
+   "job_title": "HR Executive",
+   "department": "People",
+   "grade": "G2",
+   "joining_date": "2026-12-03",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-013",
+   "name": "Joseph Iyer",
+   "job_title": "Finance Analyst",
+   "department": "Finance",
+   "grade": "G3",
+   "joining_date": "2026-12-02",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-014",
+   "name": "Tenzin Kulkarni",
+   "job_title": "Finance Analyst",
+   "department": "Finance",
+   "grade": "G1",
+   "joining_date": "2026-11-23",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-015",
+   "name": "Vivaan Joshi",
+   "job_title": "Accounts Executive",
+   "department": "Finance",
+   "grade": "G1",
+   "joining_date": "2026-12-09",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-016",
+   "name": "Reyansh Joshi",
+   "job_title": "Operations Executive",
+   "department": "Operations",
+   "grade": "G4",
+   "joining_date": "2026-12-01",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-017",
+   "name": "Sneha Das",
+   "job_title": "HR Executive",
+   "department": "People",
+   "grade": "G3",
+   "joining_date": "2026-11-22",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-018",
+   "name": "Siddharth Khan",
+   "job_title": "Senior Software Engineer",
+   "department": "Engineering",
+   "grade": "G4",
+   "joining_date": "2026-11-26",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-019",
+   "name": "Vivaan Ghosh",
+   "job_title": "Software Engineer",
+   "department": "Engineering",
+   "grade": "G3",
+   "joining_date": "2026-11-17",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-020",
+   "name": "Vivaan Patel",
+   "job_title": "HR Executive",
+   "department": "People",
+   "grade": "G3",
+   "joining_date": "2026-11-28",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-021",
+   "name": "Ishaan Pillai",
+   "job_title": "Finance Analyst",
+   "department": "Finance",
+   "grade": "G3",
+   "joining_date": "2026-11-26",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-022",
+   "name": "Farhan Patel",
+   "job_title": "Operations Lead",
+   "department": "Operations",
+   "grade": "G2",
+   "joining_date": "2026-11-25",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-023",
+   "name": "Ishaan Gill",
+   "job_title": "Senior Software Engineer",
+   "department": "Engineering",
+   "grade": "G2",
+   "joining_date": "2026-11-28",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-024",
+   "name": "Saanvi Banerjee",
+   "job_title": "Software Engineer",
+   "department": "Engineering",
+   "grade": "G3",
+   "joining_date": "2026-11-19",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-025",
+   "name": "Farhan Nair",
+   "job_title": "Senior Software Engineer",
+   "department": "Engineering",
+   "grade": "G4",
+   "joining_date": "2026-11-17",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-026",
+   "name": "Ishaan Joshi",
+   "job_title": "Accounts Executive",
+   "department": "Finance",
+   "grade": "G1",
+   "joining_date": "2026-11-29",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-027",
+   "name": "Arjun Singh",
+   "job_title": "Software Engineer",
+   "department": "Engineering",
+   "grade": "G3",
+   "joining_date": "2026-11-27",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-028",
+   "name": "Leela Fernandes",
+   "job_title": "Product Manager",
+   "department": "Product",
+   "grade": "G4",
+   "joining_date": "2026-11-21",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-029",
+   "name": "Nisha Joshi",
+   "job_title": "HR Executive",
+   "department": "People",
+   "grade": "G1",
+   "joining_date": "2026-11-24",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-030",
+   "name": "Sneha Chopra",
+   "job_title": "Key Account Manager",
+   "department": "Sales",
+   "grade": "G1",
+   "joining_date": "2026-12-01",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-031",
+   "name": "Joseph Khan",
+   "job_title": "HR Business Partner",
+   "department": "People",
+   "grade": "G3",
+   "joining_date": "2026-11-20",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-032",
+   "name": "Arjun Sharma",
+   "job_title": "Group Product Manager",
+   "department": "Product",
+   "grade": "G5",
+   "joining_date": "2026-11-26",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-033",
+   "name": "Tara Fernandes",
+   "job_title": "Operations Manager",
+   "department": "Operations",
+   "grade": "G5",
+   "joining_date": "2026-12-01",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-034",
+   "name": "Ishaan Reddy",
+   "job_title": "Senior Software Engineer",
+   "department": "Engineering",
+   "grade": "G4",
+   "joining_date": "2026-11-29",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-035",
+   "name": "Aniket Kulkarni",
+   "job_title": "Product Manager",
+   "department": "Product",
+   "grade": "G2",
+   "joining_date": "2026-12-06",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-036",
+   "name": "Tenzin Chopra",
+   "job_title": "Product Manager",
+   "department": "Product",
+   "grade": "G3",
+   "joining_date": "2026-12-09",
+   "offer_approved": true
+  },
+  {
+   "candidate_ref": "CAND-037",
+   "name": "Tenzin Banerjee",
+   "job_title": "Key Account Manager",
+   "department": "Sales",
+   "grade": "G3",
+   "joining_date": "2026-11-27",
+   "offer_approved": false
+  }
+ ],
+ "leave_balances": [
+  {
+   "employee_code": "TBO1000",
+   "earned": 18.0,
+   "casual": 1.0,
+   "sick": 7.0
+  },
+  {
+   "employee_code": "TBO1001",
+   "earned": 24.0,
+   "casual": 0.0,
+   "sick": 3.0
+  },
+  {
+   "employee_code": "TBO1002",
+   "earned": 24.0,
+   "casual": 2.0,
+   "sick": 7.0
+  },
+  {
+   "employee_code": "TBO1003",
+   "earned": 6.0,
+   "casual": 3.0,
+   "sick": 0.0
+  },
+  {
+   "employee_code": "TBO1004",
+   "earned": 11.0,
+   "casual": 7.0,
+   "sick": 0.0
+  },
+  {
+   "employee_code": "TBO1005",
+   "earned": 6.0,
+   "casual": 0.0,
+   "sick": 4.0
+  },
+  {
+   "employee_code": "TBO1006",
+   "earned": 16.0,
+   "casual": 8.0,
+   "sick": 7.0
+  },
+  {
+   "employee_code": "TBO1007",
+   "earned": 14.0,
+   "casual": 8.0,
+   "sick": 1.0
+  },
+  {
+   "employee_code": "TBO1008",
+   "earned": 13.0,
+   "casual": 6.0,
+   "sick": 1.0
+  },
+  {
+   "employee_code": "TBO1009",
+   "earned": 3.0,
+   "casual": 4.0,
+   "sick": 6.0
+  },
+  {
+   "employee_code": "TBO1010",
+   "earned": 7.0,
+   "casual": 5.0,
+   "sick": 1.0
+  },
+  {
+   "employee_code": "TBO1011",
+   "earned": 2.0,
+   "casual": 0.0,
+   "sick": 2.0
+  },
+  {
+   "employee_code": "TBO1012",
+   "earned": 0.0,
+   "casual": 3.0,
+   "sick": 8.0
+  },
+  {
+   "employee_code": "TBO1013",
+   "earned": 7.0,
+   "casual": 0.0,
+   "sick": 0.0
+  },
+  {
+   "employee_code": "TBO1014",
+   "earned": 9.0,
+   "casual": 0.0,
+   "sick": 3.0
+  },
+  {
+   "employee_code": "TBO1015",
+   "earned": 0.0,
+   "casual": 0.0,
+   "sick": 4.0
+  },
+  {
+   "employee_code": "TBO1016",
+   "earned": 5.0,
+   "casual": 6.0,
+   "sick": 3.0
+  },
+  {
+   "employee_code": "TBO1017",
+   "earned": 24.0,
+   "casual": 7.0,
+   "sick": 1.0
+  },
+  {
+   "employee_code": "TBO1018",
+   "earned": 13.0,
+   "casual": 7.0,
+   "sick": 1.0
+  },
+  {
+   "employee_code": "TBO1019",
+   "earned": 10.0,
+   "casual": 5.0,
+   "sick": 2.0
+  },
+  {
+   "employee_code": "TBO1020",
+   "earned": 18.0,
+   "casual": 3.0,
+   "sick": 0.0
+  },
+  {
+   "employee_code": "TBO1021",
+   "earned": 2.0,
+   "casual": 2.0,
+   "sick": 6.0
+  },
+  {
+   "employee_code": "TBO1022",
+   "earned": 14.0,
+   "casual": 0.0,
+   "sick": 8.0
+  },
+  {
+   "employee_code": "TBO1023",
+   "earned": 22.0,
+   "casual": 1.0,
+   "sick": 2.0
+  },
+  {
+   "employee_code": "TBO1024",
+   "earned": 24.0,
+   "casual": 7.0,
+   "sick": 7.0
+  },
+  {
+   "employee_code": "TBO1025",
+   "earned": 0.0,
+   "casual": 5.0,
+   "sick": 7.0
+  },
+  {
+   "employee_code": "TBO1026",
+   "earned": 19.0,
+   "casual": 2.0,
+   "sick": 2.0
+  },
+  {
+   "employee_code": "TBO1027",
+   "earned": 6.0,
+   "casual": 8.0,
+   "sick": 1.0
+  },
+  {
+   "employee_code": "TBO1028",
+   "earned": 23.0,
+   "casual": 3.0,
+   "sick": 3.0
+  },
+  {
+   "employee_code": "TBO1029",
+   "earned": 15.0,
+   "casual": 0.0,
+   "sick": 2.0
+  },
+  {
+   "employee_code": "TBO1030",
+   "earned": 15.0,
+   "casual": 1.0,
+   "sick": 8.0
+  },
+  {
+   "employee_code": "TBO1031",
+   "earned": 13.0,
+   "casual": 1.0,
+   "sick": 5.0
+  },
+  {
+   "employee_code": "TBO1032",
+   "earned": 17.0,
+   "casual": 1.0,
+   "sick": 2.0
+  },
+  {
+   "employee_code": "TBO1033",
+   "earned": 18.0,
+   "casual": 1.0,
+   "sick": 4.0
+  },
+  {
+   "employee_code": "TBO1034",
+   "earned": 15.0,
+   "casual": 0.0,
+   "sick": 6.0
+  },
+  {
+   "employee_code": "TBO1035",
+   "earned": 15.0,
+   "casual": 5.0,
+   "sick": 5.0
+  },
+  {
+   "employee_code": "TBO1036",
+   "earned": 8.0,
+   "casual": 8.0,
+   "sick": 5.0
+  },
+  {
+   "employee_code": "TBO1037",
+   "earned": 1.0,
+   "casual": 6.0,
+   "sick": 6.0
+  },
+  {
+   "employee_code": "TBO1038",
+   "earned": 7.0,
+   "casual": 5.0,
+   "sick": 1.0
+  },
+  {
+   "employee_code": "TBO1039",
+   "earned": 12.0,
+   "casual": 7.0,
+   "sick": 6.0
+  },
+  {
+   "employee_code": "TBO1040",
+   "earned": 16.0,
+   "casual": 2.0,
+   "sick": 5.0
+  },
+  {
+   "employee_code": "TBO1041",
+   "earned": 18.0,
+   "casual": 7.0,
+   "sick": 3.0
+  },
+  {
+   "employee_code": "TBO1042",
+   "earned": 8.0,
+   "casual": 8.0,
+   "sick": 1.0
+  },
+  {
+   "employee_code": "TBO1043",
+   "earned": 4.0,
+   "casual": 4.0,
+   "sick": 1.0
+  },
+  {
+   "employee_code": "TBO1044",
+   "earned": 14.0,
+   "casual": 2.0,
+   "sick": 6.0
+  },
+  {
+   "employee_code": "TBO1045",
+   "earned": 8.0,
+   "casual": 3.0,
+   "sick": 6.0
+  }
+ ],
+ "exits": [
+  {
+   "employee_code": "TBO1019",
+   "name": "Ananya Khan",
+   "resigned_on": "2026-11-09",
+   "asked_to_leave_on": "2027-01-08"
+  },
+  {
+   "employee_code": "TBO1005",
+   "name": "Aniket Das",
+   "resigned_on": "2026-11-09",
+   "asked_to_leave_on": "2027-01-08"
+  },
+  {
+   "employee_code": "TBO1045",
+   "name": "Siddharth Singh",
+   "resigned_on": "2026-11-05",
+   "asked_to_leave_on": "2026-12-24"
+  },
+  {
+   "employee_code": "TBO1025",
+   "name": "Zoya Iyer",
+   "resigned_on": "2026-11-05",
+   "asked_to_leave_on": "2026-12-24"
+  },
+  {
+   "employee_code": "TBO1036",
+   "name": "Sneha Bose",
+   "resigned_on": "2026-11-09",
+   "asked_to_leave_on": "2027-01-08"
+  }
+ ],
+ "policies": [
+  {
+   "id": "hiring",
+   "title": "Hiring",
+   "owner": "HR",
+   "used_by": [
+    "hiring"
+   ],
+   "text": "## 1. What we ask for\nEvery open role has a written list of needs before anyone applies. Each need is about the work. Age, gender, marital status, religion, caste, looks and home state are never a need.\n\n## 2. Reading applications\nNames, contact details, addresses and dates of birth are hidden while a resume is read and compared. Relay may point to the lines that show a need is met. It may not turn anyone away.\n\n## 3. Who decides\nHR decides who we meet. The hiring manager makes the final choice. The offer approver approves the pay. A \"no\" always comes with a written reason.\n\n## 4. Interviews\nInterviewers write their notes before they see any score or anyone else's opinion.\n\n## 5. People we do not hire\nWe reply to everyone. We delete their resume 180 days after the decision."
+  },
+  {
+   "id": "onboarding",
+   "title": "Joining",
+   "owner": "HR",
+   "used_by": [
+    "onboarding",
+    "onboarding_probation"
+   ],
+   "text": "## 1. Before day one\nJoining starts only once a named approver has approved the offer. We ask for a PAN card, an Aadhaar card and bank proof through a private link, and we ask for consent on the same page.\n\n## 2. Checking details\nThe name, date of birth and joining date must match across every document. If they do not, HR settles it with the joiner. Nobody is set up in payroll until this is done.\n\n## 3. Probation\nProbation is 6 months for grades G1 to G3 and 3 months for G4 and G5. The manager confirms it. If nobody decides, HR is told.\n\n## 4. The first day\nEvery joiner has a laptop, a work account, an access card and a buddy on the first morning."
+  },
+  {
+   "id": "it-equipment",
+   "title": "Laptops and equipment",
+   "owner": "IT",
+   "used_by": [
+    "onboarding",
+    "exit"
+   ],
+   "text": "## 1. Choosing a laptop\nThe laptop follows the grade, so nobody has to ask for one.\n\n## 2. Costly equipment\nAnything above ₹1,50,000 needs approval from the IT spend approver before it is ordered.\n\n## 3. Giving it back\nEquipment belongs to the company and is returned on the last working day."
+  },
+  {
+   "id": "leave",
+   "title": "Leave",
+   "owner": "HR",
+   "used_by": [
+    "exit",
+    "helpdesk"
+   ],
+   "text": "## 1. How much leave\nEveryone gets 18 days of earned leave, 8 days of casual leave and 8 days of sick leave a year. The leave year runs from January to December, and leave starts to build up on the joining date.\n\n## 2. During probation\nEarned leave builds up during probation and can be used after it. Casual and sick leave can be used from the first day.\n\n## 3. Carrying leave over\nUp to 30 days of earned leave move into the next year. Casual and sick leave do not.\n\n## 4. During notice\nEarned leave during notice needs the manager's agreement. Casual and sick leave do not. Unused earned leave is paid when someone leaves."
+  },
+  {
+   "id": "exit-and-settlement",
+   "title": "Leaving and final settlement",
+   "owner": "HR and Finance",
+   "used_by": [
+    "exit"
+   ],
+   "text": "## 1. Handover\nThe employee and the manager agree a handover plan in the first week of notice.\n\n## 2. Access and equipment\nAccess stays open until 18:00 on the last working day. The laptop and access card come back that day.\n\n## 3. Final settlement\nWages due are paid within 2 working days of the last day. Finance checks and signs every settlement before money moves.\n\n## 4. Gratuity\nGratuity is due after 5 years of continuous service and is paid within 30 days, up to ₹20,00,000.\n\n## 5. Relieving letter\nHR sends the relieving letter once Finance has signed."
+  },
+  {
+   "id": "notice-period",
+   "title": "Notice period",
+   "owner": "HR",
+   "used_by": [
+    "exit"
+   ],
+   "text": "## 1. Resigning\nA resignation is a dated message to HR or the manager. It counts from the day it is sent. The manager accepts it.\n\n## 2. Length\nNotice is 30 days for G1 and G2, 60 days for G3, and 90 days for G4 and G5. During probation it is 15 days for everyone.\n\n## 3. Leaving earlier\nThe manager may agree to an earlier last day, or to a buyout of the days left. The manager decides this, and it is written down."
+  },
+  {
+   "id": "personal-data",
+   "title": "Personal data",
+   "owner": "HR",
+   "used_by": [
+    "data_request",
+    "retention_sweeper"
+   ],
+   "text": "## 1. Asking first\nWe say what we need, why, and how long we keep it. People agree before they send anything.\n\n## 2. How long we keep it\nAadhaar copies are deleted 30 days after they are checked. PAN and bank papers are kept for 2920 days after someone leaves. Photos go 30 days after they leave.\n\n## 3. Your rights\nAnyone can ask to see, correct or erase their data. HR answers. If the law makes us keep something, we say so."
+  }
+ ],
+ "systems": [
+  {
+   "name": "access",
+   "operations": [
+    "issue_card",
+    "revoke_card",
+    "lookup"
+   ]
+  },
+  {
+   "name": "assets",
+   "operations": [
+    "allocate_laptop",
+    "recover_laptop",
+    "lookup_by_reference"
+   ]
+  },
+  {
+   "name": "calendar",
+   "operations": [
+    "create_events"
+   ]
+  },
+  {
+   "name": "directory",
+   "operations": [
+    "create_account",
+    "disable_account",
+    "lookup"
+   ]
+  },
+  {
+   "name": "notify",
+   "operations": [
+    "slack_dm",
+    "email"
+   ]
+  },
+  {
+   "name": "payroll",
+   "operations": [
+    "setup_employee",
+    "notify_exit",
+    "lookup"
+   ]
+  },
+  {
+   "name": "statutory",
+   "operations": [
+    "register_pf",
+    "lookup"
+   ]
+  },
+  {
+   "name": "ticketing",
+   "operations": [
+    "create_ticket",
+    "get_ticket",
+    "comment"
+   ]
+  }
+ ]
+}

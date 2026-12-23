@@ -1,0 +1,2379 @@
+[
+ {
+  "name": "applicant_retention",
+  "label": "Deleting old applications",
+  "description": "Delete the data of applicants who were turned down, after the retention period",
+  "version": 1,
+  "version_label": "Built-in 1",
+  "editable": false,
+  "why_locked": "Your data policy sets when applications are deleted.",
+  "has_draft": false,
+  "steps": 2,
+  "people_steps": 0,
+  "step_list": [
+   {
+    "id": "find_applicants",
+    "title": "Find old applications",
+    "does": "Lists people turned down long enough ago.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [],
+    "sees": [
+     "Date"
+    ],
+    "not_shown": [],
+    "passes_on": [
+     "Applications past their date"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Your data policy sets when applications are deleted.",
+    "added_by_hr": false
+   },
+   {
+    "id": "delete_applicants",
+    "title": "Delete them",
+    "does": "Deletes the resume, name and score.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "find_applicants"
+    ],
+    "sees": [
+     "Applications past their date"
+    ],
+    "not_shown": [
+     "Date"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Your data policy sets when applications are deleted.",
+    "added_by_hr": false
+   }
+  ],
+  "message_to": null,
+  "draft": null,
+  "versions": [
+   {
+    "version": 1,
+    "label": "Built-in 1",
+    "live": true,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:37:18.617686+05:30"
+   }
+  ]
+ },
+ {
+  "name": "data_request",
+  "label": "Personal data requests",
+  "description": "A data principal's request to see, correct or erase their data, answered and recorded",
+  "version": 2,
+  "version_label": "Built-in 2",
+  "editable": false,
+  "why_locked": "The law sets how these requests are answered.",
+  "has_draft": false,
+  "steps": 6,
+  "people_steps": 2,
+  "step_list": [
+   {
+    "id": "verify_requester",
+    "title": "Check the request",
+    "does": "Confirms who is asking.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [],
+    "sees": [
+     "Request"
+    ],
+    "not_shown": [
+     "Request type"
+    ],
+    "passes_on": [
+     "Requester"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The law sets how these requests are answered.",
+    "added_by_hr": false
+   },
+   {
+    "id": "build_export",
+    "title": "Prepare a copy of their data",
+    "does": "Gathers what Relay holds.",
+    "agent": "folio",
+    "role": null,
+    "needs": [
+     "verify_requester"
+    ],
+    "sees": [
+     "Request"
+    ],
+    "not_shown": [
+     "Request type",
+     "Requester"
+    ],
+    "passes_on": [
+     "Copy of their data"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The law sets how these requests are answered.",
+    "added_by_hr": false
+   },
+   {
+    "id": "review_correction",
+    "title": "Decide on the correction",
+    "does": "HR approves or refuses.",
+    "agent": null,
+    "role": "hr_ops",
+    "needs": [
+     "verify_requester"
+    ],
+    "sees": [
+     "Requester",
+     "Request type"
+    ],
+    "not_shown": [
+     "Request",
+     "Copy of their data"
+    ],
+    "passes_on": [
+     "Correction"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The law sets how these requests are answered.",
+    "added_by_hr": false
+   },
+   {
+    "id": "decide_erasure",
+    "title": "Decide on erasing data",
+    "does": "HR admin erases, or keeps what the law requires.",
+    "agent": null,
+    "role": "hr_admin",
+    "needs": [
+     "verify_requester"
+    ],
+    "sees": [
+     "Requester",
+     "Request type"
+    ],
+    "not_shown": [
+     "Request",
+     "Copy of their data",
+     "Correction"
+    ],
+    "passes_on": [
+     "Erasure"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The law sets how these requests are answered.",
+    "added_by_hr": false
+   },
+   {
+    "id": "close_request",
+    "title": "Close the request",
+    "does": "Records how it ended.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "build_export",
+     "review_correction",
+     "decide_erasure"
+    ],
+    "sees": [
+     "Request",
+     "Correction",
+     "Erasure"
+    ],
+    "not_shown": [
+     "Request type",
+     "Requester",
+     "Copy of their data"
+    ],
+    "passes_on": [
+     "Closed"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The law sets how these requests are answered.",
+    "added_by_hr": false
+   },
+   {
+    "id": "notify_requester",
+    "title": "Tell the person",
+    "does": "Sends the answer.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "close_request"
+    ],
+    "sees": [
+     "Requester",
+     "Closed"
+    ],
+    "not_shown": [
+     "Request",
+     "Request type",
+     "Copy of their data",
+     "Correction",
+     "Erasure"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The law sets how these requests are answered.",
+    "added_by_hr": false
+   }
+  ],
+  "message_to": null,
+  "draft": null,
+  "versions": [
+   {
+    "version": 2,
+    "label": "Built-in 2",
+    "live": true,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:54:20.341530+05:30"
+   },
+   {
+    "version": 1,
+    "label": "Built-in 1",
+    "live": false,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:54:20.331414+05:30"
+   }
+  ]
+ },
+ {
+  "name": "exit",
+  "label": "Exit",
+  "description": "Resignation to relieving letter, across the manager, IT, Admin, Payroll and Finance",
+  "version": 3,
+  "version_label": "Built-in 3",
+  "editable": true,
+  "why_locked": null,
+  "has_draft": false,
+  "steps": 20,
+  "people_steps": 2,
+  "step_list": [
+   {
+    "id": "route_resignation",
+    "title": "Read the resignation",
+    "does": "Finds the employee and the manager who decides.",
+    "agent": "folio",
+    "role": null,
+    "needs": [],
+    "sees": [
+     "Employee number"
+    ],
+    "not_shown": [
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice"
+    ],
+    "passes_on": [
+     "Employee and manager"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "accept_resignation",
+    "title": "Accept the resignation",
+    "does": "The manager accepts and agrees the last day.",
+    "agent": null,
+    "role": "manager",
+    "needs": [
+     "route_resignation"
+    ],
+    "sees": [
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Employee and manager"
+    ],
+    "passes_on": [
+     "What the manager agreed"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "A person has to decide here.",
+    "added_by_hr": false
+   },
+   {
+    "id": "compute_last_day",
+    "title": "Work out the last day",
+    "does": "Applies your notice period rules.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "accept_resignation"
+    ],
+    "sees": [
+     "Employee and manager",
+     "Date they resigned",
+     "Last day they asked for",
+     "What the manager agreed"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Their reason",
+     "Whether they asked to buy out notice"
+    ],
+    "passes_on": [
+     "Last working day"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "knowledge_transfer_plan",
+    "title": "Write the handover plan",
+    "does": "Drafts a plan for the team.",
+    "agent": "quill",
+    "role": null,
+    "needs": [
+     "compute_last_day"
+    ],
+    "sees": [
+     "Employee and manager",
+     "Last working day"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "What the manager agreed"
+    ],
+    "passes_on": [
+     "Handover plan"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": true,
+    "locked_because": null,
+    "added_by_hr": false
+   },
+   {
+    "id": "send_kt_plan",
+    "title": "Send the handover plan",
+    "does": "Emails the plan.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "knowledge_transfer_plan"
+    ],
+    "sees": [
+     "Employee and manager",
+     "Handover plan"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "What the manager agreed",
+     "Last working day"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": true,
+    "locked_because": null,
+    "added_by_hr": false
+   },
+   {
+    "id": "schedule_access_revocation",
+    "title": "Wait for the last day",
+    "does": "Keeps access open until the end of the last day.",
+    "agent": "tempo",
+    "role": null,
+    "needs": [
+     "compute_last_day"
+    ],
+    "sees": [],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "Employee and manager",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "find_laptop",
+    "title": "Find the laptop",
+    "does": "Looks up what was issued.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "schedule_access_revocation",
+     "send_kt_plan"
+    ],
+    "sees": [
+     "Employee number"
+    ],
+    "not_shown": [
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "Employee and manager",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan"
+    ],
+    "passes_on": [
+     "Laptop"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "recover_assets",
+    "title": "Collect the laptop",
+    "does": "Arranges its return.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "find_laptop"
+    ],
+    "sees": [
+     "Laptop"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "Employee and manager",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [
+     24
+    ],
+    "escalate_after_hours": 48,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "find_access_card",
+    "title": "Find the access card",
+    "does": "Looks up the card.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "schedule_access_revocation",
+     "send_kt_plan"
+    ],
+    "sees": [
+     "Employee number"
+    ],
+    "not_shown": [
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "Employee and manager",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan",
+     "Laptop"
+    ],
+    "passes_on": [
+     "Access card"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "revoke_access_card",
+    "title": "Cancel the access card",
+    "does": "Turns the card off.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "find_access_card"
+    ],
+    "sees": [
+     "Access card"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "Employee and manager",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan",
+     "Laptop"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "find_directory_account",
+    "title": "Find the work account",
+    "does": "Looks up the account.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "schedule_access_revocation",
+     "send_kt_plan"
+    ],
+    "sees": [
+     "Employee number"
+    ],
+    "not_shown": [
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "Employee and manager",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan",
+     "Laptop",
+     "Access card"
+    ],
+    "passes_on": [
+     "Work account"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "disable_directory",
+    "title": "Close the work account",
+    "does": "Turns the account off.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "find_directory_account"
+    ],
+    "sees": [
+     "Work account"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "Employee and manager",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan",
+     "Laptop",
+     "Access card"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "find_payroll_record",
+    "title": "Find the payroll record",
+    "does": "Looks up payroll.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "find_laptop",
+     "recover_assets",
+     "find_access_card",
+     "revoke_access_card",
+     "find_directory_account",
+     "disable_directory"
+    ],
+    "sees": [
+     "Employee number"
+    ],
+    "not_shown": [
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "Employee and manager",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan",
+     "Laptop",
+     "Access card",
+     "Work account"
+    ],
+    "passes_on": [
+     "Payroll record"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "notify_payroll_exit",
+    "title": "Tell payroll",
+    "does": "Tells payroll the employee is leaving.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "find_payroll_record"
+    ],
+    "sees": [
+     "Payroll record"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "Employee and manager",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan",
+     "Laptop",
+     "Access card",
+     "Work account"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "compute_fnf_inputs",
+    "title": "Work out the settlement",
+    "does": "Applies gratuity, leave and notice rules.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "notify_payroll_exit"
+    ],
+    "sees": [
+     "Employee and manager",
+     "Last working day"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "What the manager agreed",
+     "Handover plan",
+     "Laptop",
+     "Access card",
+     "Work account",
+     "Payroll record"
+    ],
+    "passes_on": [
+     "Settlement figures"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "fnf_signoff",
+    "title": "Approve the settlement",
+    "does": "Finance checks the sums and signs.",
+    "agent": null,
+    "role": "approver_finance",
+    "needs": [
+     "compute_fnf_inputs"
+    ],
+    "sees": [
+     "Settlement figures",
+     "Last working day"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "Employee and manager",
+     "What the manager agreed",
+     "Handover plan",
+     "Laptop",
+     "Access card",
+     "Work account",
+     "Payroll record"
+    ],
+    "passes_on": [
+     "Finance approval"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "A person has to decide here.",
+    "added_by_hr": false
+   },
+   {
+    "id": "issue_relieving_letter",
+    "title": "Write the relieving letter",
+    "does": "Prepares the letter once Finance has signed.",
+    "agent": "quill",
+    "role": null,
+    "needs": [
+     "fnf_signoff"
+    ],
+    "sees": [
+     "Employee and manager",
+     "Last working day",
+     "Finance approval"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "What the manager agreed",
+     "Handover plan",
+     "Laptop",
+     "Access card",
+     "Work account",
+     "Payroll record",
+     "Settlement figures"
+    ],
+    "passes_on": [
+     "Relieving letter"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "send_relieving_letter",
+    "title": "Send the relieving letter",
+    "does": "Emails the letter.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "issue_relieving_letter"
+    ],
+    "sees": [
+     "Employee and manager",
+     "Relieving letter"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan",
+     "Laptop",
+     "Access card",
+     "Work account",
+     "Payroll record",
+     "Settlement figures",
+     "Finance approval"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The person leaving must get this letter.",
+    "added_by_hr": false
+   },
+   {
+    "id": "exit_survey",
+    "title": "Ask for feedback",
+    "does": "Sends the exit survey.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "issue_relieving_letter"
+    ],
+    "sees": [
+     "Employee and manager",
+     "Relieving letter"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan",
+     "Laptop",
+     "Access card",
+     "Work account",
+     "Payroll record",
+     "Settlement figures",
+     "Finance approval"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": true,
+    "locked_because": null,
+    "added_by_hr": false
+   },
+   {
+    "id": "close_exit",
+    "title": "Close the record",
+    "does": "Marks the employee as left.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "send_relieving_letter",
+     "exit_survey"
+    ],
+    "sees": [
+     "Employee and manager"
+    ],
+    "not_shown": [
+     "Employee number",
+     "Date they resigned",
+     "Last day they asked for",
+     "Their reason",
+     "Whether they asked to buy out notice",
+     "What the manager agreed",
+     "Last working day",
+     "Handover plan",
+     "Laptop",
+     "Access card",
+     "Work account",
+     "Payroll record",
+     "Settlement figures",
+     "Finance approval",
+     "Relieving letter"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   }
+  ],
+  "message_to": "the person leaving",
+  "draft": null,
+  "versions": [
+   {
+    "version": 3,
+    "label": "Built-in 3",
+    "live": true,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:54:20.397445+05:30"
+   },
+   {
+    "version": 2,
+    "label": "Built-in 2",
+    "live": false,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:54:20.380531+05:30"
+   },
+   {
+    "version": 1,
+    "label": "Built-in 1",
+    "live": false,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:54:20.361872+05:30"
+   }
+  ]
+ },
+ {
+  "name": "hiring",
+  "label": "Hiring",
+  "description": "Application to offer, with a person making every decision about the applicant",
+  "version": 1,
+  "version_label": "Built-in 1",
+  "editable": true,
+  "why_locked": null,
+  "has_draft": false,
+  "steps": 15,
+  "people_steps": 3,
+  "step_list": [
+   {
+    "id": "open_application",
+    "title": "Open the application",
+    "does": "Hides the name, contact details and birth date.",
+    "agent": "tempo",
+    "role": null,
+    "needs": [],
+    "sees": [
+     "Application number"
+    ],
+    "not_shown": [],
+    "passes_on": [
+     "Name, email and hiring manager",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Consented purposes"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "read_resume",
+    "title": "Read the resume",
+    "does": "Lists the facts without knowing what the job needs.",
+    "agent": "folio",
+    "role": null,
+    "needs": [
+     "open_application"
+    ],
+    "sees": [
+     "Resume with personal details hidden"
+    ],
+    "not_shown": [
+     "Application number",
+     "Name, email and hiring manager",
+     "What the job needs"
+    ],
+    "passes_on": [
+     "Facts from the resume"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "compare",
+    "title": "Compare with the job",
+    "does": "Finds the line that shows each need is met.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "read_resume"
+    ],
+    "sees": [
+     "Facts from the resume",
+     "What the job needs"
+    ],
+    "not_shown": [
+     "Application number",
+     "Name, email and hiring manager",
+     "Resume with personal details hidden"
+    ],
+    "passes_on": [
+     "Proof for each need"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "add_up_score",
+    "title": "Add up the score",
+    "does": "Adds up the proof. More important needs count for more.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "compare"
+    ],
+    "sees": [
+     "Application number",
+     "What the job needs",
+     "Proof for each need"
+    ],
+    "not_shown": [
+     "Name, email and hiring manager",
+     "Resume with personal details hidden",
+     "Facts from the resume"
+    ],
+    "passes_on": [
+     "Score"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "shortlist",
+    "title": "Choose who to meet",
+    "does": "HR decides. The score is only a suggestion.",
+    "agent": null,
+    "role": "hr_ops",
+    "needs": [
+     "add_up_score"
+    ],
+    "sees": [
+     "Name, email and hiring manager",
+     "Score"
+    ],
+    "not_shown": [
+     "Application number",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need"
+    ],
+    "passes_on": [
+     "HR's decision"
+    ],
+    "remind_after_hours": [
+     24
+    ],
+    "escalate_after_hours": 72,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "A person has to decide here.",
+    "added_by_hr": false
+   },
+   {
+    "id": "plan_interview",
+    "title": "Pick an interview time",
+    "does": "Finds a morning at least two working days away.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "shortlist"
+    ],
+    "sees": [],
+    "not_shown": [
+     "Application number",
+     "Name, email and hiring manager",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need",
+     "Score",
+     "HR's decision"
+    ],
+    "passes_on": [
+     "Interview time"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "book_interview",
+    "title": "Book the interview",
+    "does": "Puts it in the calendar.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "plan_interview"
+    ],
+    "sees": [
+     "Application number",
+     "Interview time"
+    ],
+    "not_shown": [
+     "Name, email and hiring manager",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need",
+     "Score",
+     "HR's decision"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The interview has to be booked.",
+    "added_by_hr": false
+   },
+   {
+    "id": "write_invite",
+    "title": "Write the invite",
+    "does": "Writes a short invite.",
+    "agent": "quill",
+    "role": null,
+    "needs": [
+     "book_interview"
+    ],
+    "sees": [
+     "Name, email and hiring manager",
+     "Interview time"
+    ],
+    "not_shown": [
+     "Application number",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need",
+     "Score",
+     "HR's decision"
+    ],
+    "passes_on": [
+     "Interview invite"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": true,
+    "locked_because": null,
+    "added_by_hr": false
+   },
+   {
+    "id": "send_invite",
+    "title": "Send the invite",
+    "does": "Emails the applicant.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "write_invite"
+    ],
+    "sees": [
+     "Name, email and hiring manager",
+     "Interview invite"
+    ],
+    "not_shown": [
+     "Application number",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need",
+     "Score",
+     "HR's decision",
+     "Interview time"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The applicant needs the date and time.",
+    "added_by_hr": false
+   },
+   {
+    "id": "interview_notes",
+    "title": "Add interview notes",
+    "does": "The hiring manager writes them before seeing the score.",
+    "agent": null,
+    "role": "manager",
+    "needs": [
+     "send_invite"
+    ],
+    "sees": [
+     "Name, email and hiring manager",
+     "Interview time"
+    ],
+    "not_shown": [
+     "Application number",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need",
+     "Score",
+     "HR's decision",
+     "Interview invite"
+    ],
+    "passes_on": [
+     "Interview notes"
+    ],
+    "remind_after_hours": [
+     96
+    ],
+    "escalate_after_hours": 168,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "A person has to decide here.",
+    "added_by_hr": false
+   },
+   {
+    "id": "final_choice",
+    "title": "Make the final choice",
+    "does": "The hiring manager decides.",
+    "agent": null,
+    "role": "manager",
+    "needs": [
+     "interview_notes"
+    ],
+    "sees": [
+     "Name, email and hiring manager",
+     "Score",
+     "Interview notes"
+    ],
+    "not_shown": [
+     "Application number",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need",
+     "HR's decision",
+     "Interview time",
+     "Interview invite"
+    ],
+    "passes_on": [
+     "Final choice"
+    ],
+    "remind_after_hours": [
+     24
+    ],
+    "escalate_after_hours": 72,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "A person has to decide here.",
+    "added_by_hr": false
+   },
+   {
+    "id": "write_decline",
+    "title": "Write a kind no",
+    "does": "Writes only after a person has said no, without the reason.",
+    "agent": "quill",
+    "role": null,
+    "needs": [
+     "final_choice"
+    ],
+    "sees": [
+     "Name, email and hiring manager"
+    ],
+    "not_shown": [
+     "Application number",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need",
+     "Score",
+     "HR's decision",
+     "Interview time",
+     "Interview invite",
+     "Interview notes",
+     "Final choice"
+    ],
+    "passes_on": [
+     "Reply to the applicant"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": true,
+    "locked_because": null,
+    "added_by_hr": false
+   },
+   {
+    "id": "send_decline",
+    "title": "Send the no",
+    "does": "Emails the applicant.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "write_decline"
+    ],
+    "sees": [
+     "Name, email and hiring manager",
+     "Reply to the applicant"
+    ],
+    "not_shown": [
+     "Application number",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need",
+     "Score",
+     "HR's decision",
+     "Interview time",
+     "Interview invite",
+     "Interview notes",
+     "Final choice"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Everyone who applies gets an answer.",
+    "added_by_hr": false
+   },
+   {
+    "id": "close_declined",
+    "title": "Close the application",
+    "does": "Starts the time until their data is deleted.",
+    "agent": "tempo",
+    "role": null,
+    "needs": [
+     "send_decline"
+    ],
+    "sees": [
+     "Application number"
+    ],
+    "not_shown": [
+     "Name, email and hiring manager",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need",
+     "Score",
+     "HR's decision",
+     "Interview time",
+     "Interview invite",
+     "Interview notes",
+     "Final choice",
+     "Reply to the applicant"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "await_offer",
+    "title": "Wait for the offer",
+    "does": "Reminds HR to prepare the offer.",
+    "agent": "tempo",
+    "role": null,
+    "needs": [
+     "final_choice"
+    ],
+    "sees": [],
+    "not_shown": [
+     "Application number",
+     "Name, email and hiring manager",
+     "Resume with personal details hidden",
+     "What the job needs",
+     "Facts from the resume",
+     "Proof for each need",
+     "Score",
+     "HR's decision",
+     "Interview time",
+     "Interview invite",
+     "Interview notes",
+     "Final choice",
+     "Reply to the applicant"
+    ],
+    "passes_on": [
+     "Offer"
+    ],
+    "remind_after_hours": [
+     24,
+     72
+    ],
+    "escalate_after_hours": 120,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   }
+  ],
+  "message_to": "the applicant",
+  "draft": null,
+  "versions": [
+   {
+    "version": 1,
+    "label": "Built-in 1",
+    "live": true,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:37:18.853829+05:30"
+   }
+  ]
+ },
+ {
+  "name": "onboarding",
+  "label": "Onboarding",
+  "description": "Offer accepted to day-one ready, across HR, IT, Admin, Finance and the manager",
+  "version": 3,
+  "version_label": "Built-in 3",
+  "editable": true,
+  "why_locked": null,
+  "has_draft": false,
+  "steps": 22,
+  "people_steps": 0,
+  "step_list": [
+   {
+    "id": "create_prehire",
+    "title": "Open the joiner's record",
+    "does": "Uses the approved offer to open a record.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [],
+    "sees": [
+     "Candidate number",
+     "Manager"
+    ],
+    "not_shown": [],
+    "passes_on": [
+     "Joiner and offer details"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "compute_terms",
+    "title": "Work out the joining terms",
+    "does": "Applies your probation and joining rules.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "create_prehire"
+    ],
+    "sees": [
+     "Joiner and offer details"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager"
+    ],
+    "passes_on": [
+     "Joining terms"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "issue_upload_link",
+    "title": "Prepare the upload link",
+    "does": "Makes a private link that works once.",
+    "agent": "tempo",
+    "role": null,
+    "needs": [
+     "compute_terms"
+    ],
+    "sees": [
+     "Joiner and offer details"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joining terms"
+    ],
+    "passes_on": [
+     "Upload link"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "request_documents_and_consent",
+    "title": "Ask for documents",
+    "does": "Sends the joiner the link.",
+    "agent": "tempo",
+    "role": null,
+    "needs": [
+     "issue_upload_link"
+    ],
+    "sees": [
+     "Joiner and offer details",
+     "Upload link"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joining terms"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "await_documents",
+    "title": "Wait for documents",
+    "does": "Reminds the joiner and tells HR if nothing arrives.",
+    "agent": "tempo",
+    "role": null,
+    "needs": [
+     "request_documents_and_consent"
+    ],
+    "sees": [],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joiner and offer details",
+     "Joining terms",
+     "Upload link"
+    ],
+    "passes_on": [
+     "Which documents arrived",
+     "What the joiner agreed to"
+    ],
+    "remind_after_hours": [
+     24,
+     48
+    ],
+    "escalate_after_hours": 72,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "collect_documents",
+    "title": "Collect the documents",
+    "does": "Brings the uploaded files together.",
+    "agent": "folio",
+    "role": null,
+    "needs": [
+     "await_documents"
+    ],
+    "sees": [
+     "Which documents arrived"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joiner and offer details",
+     "Joining terms",
+     "Upload link"
+    ],
+    "passes_on": [
+     "Uploaded documents"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "extract_documents",
+    "title": "Read the documents",
+    "does": "Reads the PAN, Aadhaar and bank proof.",
+    "agent": "folio",
+    "role": null,
+    "needs": [
+     "collect_documents"
+    ],
+    "sees": [
+     "Uploaded documents"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joiner and offer details",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived"
+    ],
+    "passes_on": [
+     "Facts read from the documents"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "cross_check",
+    "title": "Compare the details",
+    "does": "Checks that every document agrees with the offer.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "extract_documents"
+    ],
+    "sees": [
+     "Joiner and offer details",
+     "Facts read from the documents",
+     "Uploaded documents"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived"
+    ],
+    "passes_on": [
+     "Whether the details match"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "record_verification",
+    "title": "Note when documents were checked",
+    "does": "Starts the clock for deleting ID copies.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "cross_check"
+    ],
+    "sees": [
+     "Joiner and offer details",
+     "Which documents arrived"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joining terms",
+     "Upload link",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match"
+    ],
+    "passes_on": [
+     "When documents were checked"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "activate_employee_id",
+    "title": "Give an employee number",
+    "does": "Creates the number and work email.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "cross_check"
+    ],
+    "sees": [
+     "Joiner and offer details"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked"
+    ],
+    "passes_on": [
+     "Employee number",
+     "Work email"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "provision_identity",
+    "title": "Create the email account",
+    "does": "Sets up the work account.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "activate_employee_id"
+    ],
+    "sees": [
+     "Employee number",
+     "Joiner and offer details",
+     "Work email"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "select_laptop_spec",
+    "title": "Choose the laptop",
+    "does": "Picks the laptop for the grade.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "activate_employee_id"
+    ],
+    "sees": [
+     "Joiner and offer details"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Employee number",
+     "Work email"
+    ],
+    "passes_on": [
+     "Laptop for the grade"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "order_laptop",
+    "title": "Order the laptop",
+    "does": "Orders it once. A costly one needs approval.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "select_laptop_spec"
+    ],
+    "sees": [
+     "Employee number",
+     "Laptop for the grade"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joiner and offer details",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Work email"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [
+     12
+    ],
+    "escalate_after_hours": 24,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "issue_access_card",
+    "title": "Issue the access card",
+    "does": "Asks Admin for a building card.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "activate_employee_id"
+    ],
+    "sees": [
+     "Employee number"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joiner and offer details",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Work email",
+     "Laptop for the grade"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "setup_payroll",
+    "title": "Set up payroll",
+    "does": "Uses exactly the pay that was approved.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "activate_employee_id"
+    ],
+    "sees": [
+     "Employee number",
+     "Joiner and offer details"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Work email",
+     "Laptop for the grade"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "register_statutory",
+    "title": "Register for provident fund",
+    "does": "Registers the joiner as the law requires.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "activate_employee_id"
+    ],
+    "sees": [
+     "Employee number"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joiner and offer details",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Work email",
+     "Laptop for the grade"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "assign_buddy",
+    "title": "Choose a buddy",
+    "does": "Finds someone in the team who is free to help.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "activate_employee_id"
+    ],
+    "sees": [
+     "Joiner and offer details"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Employee number",
+     "Work email",
+     "Laptop for the grade"
+    ],
+    "passes_on": [
+     "Buddy"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "draft_manager_brief",
+    "title": "Write the welcome note",
+    "does": "Drafts a note to the manager.",
+    "agent": "quill",
+    "role": null,
+    "needs": [
+     "assign_buddy"
+    ],
+    "sees": [
+     "Joiner and offer details",
+     "Joining terms",
+     "Buddy"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Employee number",
+     "Work email",
+     "Laptop for the grade"
+    ],
+    "passes_on": [
+     "Welcome note"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": true,
+    "locked_because": null,
+    "added_by_hr": false
+   },
+   {
+    "id": "notify_manager",
+    "title": "Send the welcome note",
+    "does": "Emails the note to the manager.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "draft_manager_brief"
+    ],
+    "sees": [
+     "Joiner and offer details",
+     "Welcome note"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Employee number",
+     "Work email",
+     "Laptop for the grade",
+     "Buddy"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": true,
+    "locked_because": null,
+    "added_by_hr": false
+   },
+   {
+    "id": "schedule_day_one",
+    "title": "Plan day one",
+    "does": "Books the first-day sessions.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "provision_identity",
+     "select_laptop_spec",
+     "order_laptop",
+     "issue_access_card",
+     "setup_payroll",
+     "register_statutory"
+    ],
+    "sees": [
+     "Employee number",
+     "Joining terms"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joiner and offer details",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Work email",
+     "Laptop for the grade",
+     "Buddy",
+     "Welcome note"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": true,
+    "locked_because": null,
+    "added_by_hr": false
+   },
+   {
+    "id": "policy_acknowledgements",
+    "title": "Wait for policies to be read",
+    "does": "Waits until the joiner confirms.",
+    "agent": "tempo",
+    "role": null,
+    "needs": [
+     "schedule_day_one"
+    ],
+    "sees": [],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Joiner and offer details",
+     "Joining terms",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Employee number",
+     "Work email",
+     "Laptop for the grade",
+     "Buddy",
+     "Welcome note"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "readiness_gate",
+    "title": "Ready for day one",
+    "does": "Checks that nothing is missing.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [
+     "provision_identity",
+     "select_laptop_spec",
+     "order_laptop",
+     "issue_access_card",
+     "setup_payroll",
+     "register_statutory",
+     "policy_acknowledgements",
+     "notify_manager"
+    ],
+    "sees": [
+     "Joiner and offer details",
+     "Joining terms"
+    ],
+    "not_shown": [
+     "Candidate number",
+     "Manager",
+     "Upload link",
+     "Which documents arrived",
+     "Uploaded documents",
+     "Facts read from the documents",
+     "Whether the details match",
+     "When documents were checked",
+     "Employee number",
+     "Work email",
+     "Laptop for the grade",
+     "Buddy",
+     "Welcome note"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   }
+  ],
+  "message_to": "the joiner",
+  "draft": null,
+  "versions": [
+   {
+    "version": 3,
+    "label": "Built-in 3",
+    "live": true,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:54:20.471234+05:30"
+   },
+   {
+    "version": 2,
+    "label": "Built-in 2",
+    "live": false,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:54:20.453091+05:30"
+   },
+   {
+    "version": 1,
+    "label": "Built-in 1",
+    "live": false,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:54:20.435513+05:30"
+   }
+  ]
+ },
+ {
+  "name": "onboarding_probation",
+  "label": "Probation",
+  "description": "At probation end, the named manager confirms, extends or refers to HR (reserved)",
+  "version": 1,
+  "version_label": "Built-in 1",
+  "editable": true,
+  "why_locked": null,
+  "has_draft": false,
+  "steps": 2,
+  "people_steps": 1,
+  "step_list": [
+   {
+    "id": "wait_for_probation_end",
+    "title": "Wait for probation to end",
+    "does": "Waits until the last day of probation.",
+    "agent": "tempo",
+    "role": null,
+    "needs": [],
+    "sees": [],
+    "not_shown": [
+     "Employee",
+     "Probation end date",
+     "Manager"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "Later steps depend on this one.",
+    "added_by_hr": false
+   },
+   {
+    "id": "probation_confirmation",
+    "title": "Confirm the employee",
+    "does": "The manager confirms, extends or asks HR.",
+    "agent": null,
+    "role": "manager",
+    "needs": [
+     "wait_for_probation_end"
+    ],
+    "sees": [
+     "Probation end date"
+    ],
+    "not_shown": [
+     "Employee",
+     "Manager"
+    ],
+    "passes_on": [],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": true,
+    "can_remove": false,
+    "locked_because": "A person has to decide here.",
+    "added_by_hr": false
+   }
+  ],
+  "message_to": null,
+  "draft": null,
+  "versions": [
+   {
+    "version": 1,
+    "label": "Built-in 1",
+    "live": true,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:04:14.561652+05:30"
+   }
+  ]
+ },
+ {
+  "name": "retention_sweeper",
+  "label": "Deleting old documents",
+  "description": "Purge documents whose DPDP retention has ended, auditing each purge",
+  "version": 1,
+  "version_label": "Built-in 1",
+  "editable": false,
+  "why_locked": "The law and your data policy set when documents are deleted.",
+  "has_draft": false,
+  "steps": 2,
+  "people_steps": 0,
+  "step_list": [
+   {
+    "id": "find_expired",
+    "title": "Find old documents",
+    "does": "Lists what is past its date.",
+    "agent": "gauge",
+    "role": null,
+    "needs": [],
+    "sees": [
+     "Date"
+    ],
+    "not_shown": [],
+    "passes_on": [
+     "Documents past their date"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The law and your data policy set when documents are deleted.",
+    "added_by_hr": false
+   },
+   {
+    "id": "purge_documents",
+    "title": "Delete them",
+    "does": "Deletes the files and records it.",
+    "agent": "dispatch",
+    "role": null,
+    "needs": [
+     "find_expired"
+    ],
+    "sees": [
+     "Documents past their date"
+    ],
+    "not_shown": [
+     "Date"
+    ],
+    "passes_on": [
+     "Purge"
+    ],
+    "remind_after_hours": [],
+    "escalate_after_hours": null,
+    "can_remind": false,
+    "can_remove": false,
+    "locked_because": "The law and your data policy set when documents are deleted.",
+    "added_by_hr": false
+   }
+  ],
+  "message_to": null,
+  "draft": null,
+  "versions": [
+   {
+    "version": 1,
+    "label": "Built-in 1",
+    "live": true,
+    "activated_by": "bootstrap",
+    "activated_at": "2026-12-23T14:04:14.564746+05:30"
+   }
+  ]
+ }
+]

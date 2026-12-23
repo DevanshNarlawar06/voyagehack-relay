@@ -1,5 +1,6 @@
 // Invented data for building the screens before the API exists. Nothing here is measured, and the
 // shell labels it as such. All people and identifiers are synthetic.
+import { createDemoPart, decideDemoHiring, demoHiringTasks } from "@/lib/demo/api";
 import type {
   DataRequest,
   AuditEvent,
@@ -233,7 +234,7 @@ route_only:
   - "whistleblower.*"
 `;
 
-export function createFixtureApi(): RelayApi {
+export function createFixtureApi(roles: () => string[]): RelayApi {
   const runs: RunDetail[] = [
     buildRun("run-0031", "Aarav Mehta · Senior Engineer", "running", steps({
       ...allDone,
@@ -569,6 +570,7 @@ export function createFixtureApi(): RelayApi {
 
   return {
     isDemoData: true,
+    ...createDemoPart(roles),
     demoUsers: () => wait(USERS),
     login: (email) => {
       const user = USERS.find((u) => u.email === email);
@@ -586,8 +588,13 @@ export function createFixtureApi(): RelayApi {
       const run = runs.find((r) => r.id === id);
       return run ? wait(run) : Promise.reject(new Error(`Run ${id} was not found.`));
     },
-    tasks: () => wait(tasks.filter((t) => t.status === "open" || t.status === "claimed")),
-    decideTask: (id, option, reason, output) => {
+    tasks: async () => [
+      ...(await wait(tasks.filter((t) => t.status === "open" || t.status === "claimed"))),
+      ...(await demoHiringTasks()),
+    ],
+    decideTask: async (id, option, reason, output) => {
+      const hiring = await decideDemoHiring(id, option, reason, output);
+      if (hiring) return hiring;
       const task = tasks.find((t) => t.id === id);
       if (!task) return Promise.reject(new Error("Task not found."));
       if (output?.release_date && output?.buyout_agreed) {

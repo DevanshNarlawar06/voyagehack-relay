@@ -12,7 +12,7 @@ import type { RunStatus } from "@/lib/types";
 import { useTasks } from "@/lib/use-tasks";
 
 const FILTERS: RunStatus[] = ["running", "waiting", "paused", "completed", "failed", "cancelled"];
-const WORKFLOWS = ["onboarding", "onboarding_probation", "exit"];
+const WORKFLOWS = ["hiring", "onboarding", "onboarding_probation", "exit"];
 
 function href(status?: string, workflow?: string): string {
   const query = new URLSearchParams();

@@ -2,6 +2,16 @@
 // NEXT_PUBLIC_RELAY_API_URL to use the real backend. The shell shows a banner in fixtures mode.
 import { createFixtureApi } from "@/lib/fixtures";
 import type {
+  Agent,
+  AgentActivity,
+  Applicant,
+  ApplicantPage,
+  Company,
+  Job,
+  WorkflowCheck,
+  WorkflowDetail,
+  WorkflowRow,
+  WorkflowVersion,
   DataRequest,
   AuditEvent,
   ChatReply,
@@ -61,13 +71,15 @@ export function storeSession(session: Session | null): void {
 
 function createHttpApi(baseUrl: string): RelayApi {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    // A form sets its own content type, with the boundary in it.
+    const json = !(init?.body instanceof FormData);
     const token = storedSession()?.token;
     let response: Response;
     try {
       response = await fetch(`${baseUrl}/api/v1${path}`, {
         ...init,
         headers: {
-          "Content-Type": "application/json",
+          ...(json ? { "Content-Type": "application/json" } : {}),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...init?.headers,
         },
@@ -85,9 +97,41 @@ function createHttpApi(baseUrl: string): RelayApi {
   }
   const post = <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+  const workflow = (name: string) => `/workflows/${encodeURIComponent(name)}`;
 
   return {
     isDemoData: false,
+    agents: () => request<Agent[]>("/agents"),
+    agentActivity: () => request<AgentActivity[]>("/agents/activity"),
+    workflows: () => request<WorkflowRow[]>("/workflows"),
+    workflow: (name) => request<WorkflowDetail>(workflow(name)),
+    saveWorkflowDraft: (name, changes) =>
+      request<WorkflowCheck>(`${workflow(name)}/draft`, { method: "PUT", body: JSON.stringify(changes) }),
+    discardWorkflowDraft: (name) => request<void>(`${workflow(name)}/draft`, { method: "DELETE" }),
+    checkWorkflow: (name) => post<WorkflowCheck>(`${workflow(name)}/check`),
+    activateWorkflow: (name) => post<WorkflowVersion>(`${workflow(name)}/activate`),
+    rollbackWorkflow: (name, version) => post<WorkflowVersion>(`${workflow(name)}/rollback`, { version }),
+    jobs: () => request<Job[]>("/jobs"),
+    jobManagers: () => request<{ id: string; name: string }[]>("/jobs/managers"),
+    createJob: (job) => post<Job>("/jobs", job),
+    applicants: (jobRef, search) => {
+      const query = new URLSearchParams();
+      if (jobRef) query.set("job_ref", jobRef);
+      if (search) query.set("q", search);
+      const qs = query.toString();
+      return request<Applicant[]>(`/applications${qs ? `?${qs}` : ""}`);
+    },
+    applicant: (ref) => request<ApplicantPage>(`/applications/${encodeURIComponent(ref)}`),
+    addApplicant: (jobRef, applicant) => {
+      const form = new FormData();
+      form.append("full_name", applicant.full_name);
+      form.append("email", applicant.email);
+      form.append("consent", String(applicant.consent));
+      if (applicant.resume) form.append("resume", applicant.resume);
+      else form.append("resume_text", applicant.resume_text ?? "");
+      return request<Applicant>(`/jobs/${encodeURIComponent(jobRef)}/applications`, { method: "POST", body: form });
+    },
+    company: () => request<Company>("/company"),
     demoUsers: () => request<User[]>("/auth/demo-users"),
     login: (email, accessCode) =>
       post<Session>("/auth/demo-login", { email, access_code: accessCode ?? "" }),
@@ -178,7 +222,7 @@ function createHttpApi(baseUrl: string): RelayApi {
 
 const baseUrl = process.env.NEXT_PUBLIC_RELAY_API_URL;
 
-export const api: RelayApi = baseUrl ? createHttpApi(baseUrl.replace(/\/$/, "")) : createFixtureApi();
+export const api: RelayApi = baseUrl ? createHttpApi(baseUrl.replace(/\/$/, "")) : createFixtureApi(() => storedSession()?.user.roles ?? []);
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong.";

@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -26,7 +26,7 @@ from relay.core.registry.store import DefinitionStore
 from relay.db import models as m
 from relay.hiring import service
 from relay.hiring.scoring import Importance, Level, Requirement
-from relay.hiring.text import UnreadableResume, pdf_text
+from relay.hiring.text import UnreadableResume, hide_identity, pdf_text
 from relay.workflows import catalogue as words
 
 router = APIRouter(prefix="/api/v1", tags=["finding talent"])
@@ -90,6 +90,7 @@ class ApplicantOut(BaseModel):
     stage: Stage
     score: int | None
     not_shown: list[str]
+    run_id: UUID | None
 
 
 class ProofOut(BaseModel):
@@ -133,6 +134,7 @@ class ApplicantPageOut(ApplicantOut):
     email: str | None
     manager_name: str
     resume: str | None
+    resume_seen: str | None  # the same text as the agents got it, with personal details hidden
     score_hidden: bool
     proof: list[ProofOut]
     interview: str | None
@@ -140,7 +142,6 @@ class ApplicantPageOut(ApplicantOut):
     decisions: list[DecisionOut]
     open_task_id: UUID | None  # the decision waiting for the person looking
     hire_ref: str | None
-    run_id: UUID | None
 
 
 def _ctx(run: m.WorkflowRun | None) -> Mapping[str, Any]:
@@ -214,10 +215,13 @@ def _applicant(
         stage=stage_of(run, row),
         score=None if hidden else row.score,
         not_shown=[] if hidden else _missing(row),
+        run_id=run.id if run else None,
     )
 
 
-def _applicants(session: Session, auth: Authorizer, job_ref: str | None) -> list[ApplicantOut]:
+def _applicants(
+    session: Session, auth: Authorizer, job_ref: str | None, q: str = ""
+) -> list[ApplicantOut]:
     query = (
         select(m.Application, m.Job, m.Person.full_name)
         .join(m.Job, m.Job.id == m.Application.job_id)
@@ -230,6 +234,15 @@ def _applicants(session: Session, auth: Authorizer, job_ref: str | None) -> list
     if not _sees_all(auth):
         query = query.where(m.Job.manager_user_id == auth.user.id)
     rows = session.execute(query).all()
+    if words_wanted := q.casefold().split():  # resumes are encrypted, so the search is done here
+        rows = [
+            found
+            for found in rows
+            if all(
+                w in f"{found[2]} {found[1].title} {found[0].resume_text}".casefold()
+                for w in words_wanted
+            )
+        ]
     runs = _runs(session, [row.ref for row, _, _ in rows])
     return [_applicant(auth, row, job, name, runs.get(row.ref)) for row, job, name in rows]
 
@@ -320,10 +333,12 @@ def get_job(job_ref: str, auth: Auth, session: Db) -> JobOut:
 
 
 @router.get("/applications")
-def list_applications(auth: Auth, session: Db, job_ref: str | None = None) -> list[ApplicantOut]:
-    """Applicants, newest first, optionally for one job."""
+def list_applications(
+    auth: Auth, session: Db, job_ref: str | None = None, q: str = Query(default="", max_length=100)
+) -> list[ApplicantOut]:
+    """Applicants, newest first. `q` looks for a name, a job title or words in the resume."""
     auth.require(READ)
-    return _applicants(session, auth, job_ref)
+    return _applicants(session, auth, job_ref, q)
 
 
 def _resume_text(pasted: str | None, upload: UploadFile | None) -> str:
@@ -471,6 +486,7 @@ def get_application(ref: str, auth: Auth, session: Db) -> ApplicantPageOut:
         email=person.email,
         manager_name=session.get_one(m.User, job.manager_user_id).display_name,
         resume=row.resume_text,
+        resume_seen=hide_identity(row.resume_text, person.full_name) if row.resume_text else None,
         score_hidden=hidden,
         proof=[ProofOut(**{k: p[k] for k in ProofOut.model_fields}) for p in proof],
         interview=(_ctx(run).get("interview") or {}).get("shown"),
@@ -478,7 +494,6 @@ def get_application(ref: str, auth: Auth, session: Db) -> ApplicantPageOut:
         decisions=_decisions(session, run, wf, hidden) if run and wf else [],
         open_task_id=_my_task(session, run, auth.user) if run else None,
         hire_ref=row.hire_ref,
-        run_id=run.id if run else None,
     )
 
 

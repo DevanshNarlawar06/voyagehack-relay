@@ -1,61 +1,64 @@
 @import "tailwindcss";
 
 /*
- * Evergreen. Two working colours carry meaning:
- *   accent (forest) = Relay is doing the work, and the main action on a page
- *   turn (lime)     = it is a person's turn
+ * Mostly black, with two colours that carry meaning:
+ *   agent (forest) = an agent has the work
+ *   turn (lime)    = it is a person's turn
+ * `accent` is the main action on a page: forest in light mode, lime in dark mode.
  * Danger is only for overdue, failed or destructive. Warn is only for degraded or unfinished.
  */
 :root {
-  --background: #f3f7f2;
-  --foreground: #0e231b;
+  --background: #f3f4f3;
+  --foreground: #111111;
   --surface: #ffffff;
-  --border: #d7e2da;
-  --muted: #eaf1eb;
-  --muted-foreground: #4f645a;
+  --border: #dcdfdc;
+  --muted: #e9ebe9;
+  --muted-foreground: #5a5f5b;
   --accent: #0b5a43;
   --accent-foreground: #ffffff;
   --accent-tint: #ddefe5;
+  --agent: #0b5a43;
+  --agent-ink: #0b5a43;
+  --agent-tint: #ddefe5;
   --turn: #c8f169;
-  --turn-foreground: #16290a;
-  --turn-tint: #eefacb;
+  --turn-foreground: #111111;
+  --turn-tint: #e6f7bd;
   --turn-ink: #40570a;
   --good: #1f6e45;
   --warn: #8a5300;
   --danger: #a62b1f;
   --danger-foreground: #ffffff;
-  --sidebar: #0b3b2e;
-  --sidebar-foreground: #ddede4;
-  --sidebar-muted: #9dbdae;
-  --sidebar-active: #15503f;
-  --sidebar-border: #1f5344;
+  --sidebar: #0b0c0b;
+  --sidebar-foreground: #f2f3f1;
+  --sidebar-muted: #a3aaa5;
+  --sidebar-active: #1e211f;
+  --sidebar-border: #2b2f2c;
   color-scheme: light;
 }
 
-/* A `.dark` class on <html> opts in to these tokens. */
+/* The default. THEME_SCRIPT adds `.dark` to <html> unless the person chose light. */
 :root.dark {
-  --background: #0a1712;
-  --foreground: #e8f3ec;
-  --surface: #11231b;
-  --border: #264236;
-  --muted: #1a3127;
-  --muted-foreground: #a0baad;
-  --accent: #5fce9f;
-  --accent-foreground: #06231a;
-  --accent-tint: #17402f;
+  --background: #0b0c0b;
+  --foreground: #f2f3f1;
+  --surface: #151716;
+  --border: #2b2f2c;
+  --muted: #1e211f;
+  --muted-foreground: #a3aaa5;
+  --accent: #c8f169;
+  --accent-foreground: #111111;
+  --accent-tint: #262e18;
+  --agent: #0b5a43;
+  --agent-ink: #7fd6b0;
+  --agent-tint: #12352a;
   --turn: #c8f169;
-  --turn-foreground: #16290a;
-  --turn-tint: #2c3c13;
+  --turn-foreground: #111111;
+  --turn-tint: #33401a;
   --turn-ink: #d3f58a;
   --good: #7ad6a4;
   --warn: #f0be6a;
   --danger: #ff9a8b;
   --danger-foreground: #2c0a05;
-  --sidebar: #07110d;
-  --sidebar-foreground: #ddede4;
-  --sidebar-muted: #93b0a2;
-  --sidebar-active: #173026;
-  --sidebar-border: #1c3329;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -68,6 +71,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-tint: var(--accent-tint);
+  --color-agent: var(--agent);
+  --color-agent-ink: var(--agent-ink);
+  --color-agent-tint: var(--agent-tint);
   --color-turn: var(--turn);
   --color-turn-foreground: var(--turn-foreground);
   --color-turn-tint: var(--turn-tint);
@@ -81,19 +87,20 @@
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-border: var(--sidebar-border);
-  --font-sans: var(--font-hanken), system-ui, sans-serif;
-  --font-mono: var(--font-mono-face), ui-monospace, monospace;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 14px;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-serif: var(--font-geist-serif-regular), Georgia, serif;
+  --font-logo: var(--font-logo-face), Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --radius-md: 7px;
+  --radius-lg: 9px;
+  --radius-xl: 10px;
 }
 
 @layer base {
-  /* The font variables live on <body>, so read them directly rather than through :root. */
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: var(--font-hanken), system-ui, sans-serif;
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -104,8 +111,9 @@
   }
 
   h1 {
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-family: var(--font-geist-serif-regular), Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.015em;
   }
 
   button:not(:disabled),

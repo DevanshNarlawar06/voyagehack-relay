@@ -26,13 +26,13 @@ export function HolderBadge({ holder }: { holder: Holder }) {
 }
 
 const LIVE: Record<HolderKind, string> = {
-  relay: "bg-accent",
+  relay: "bg-agent-ink",
   you: "bg-turn ring-1 ring-turn-ink/40",
   person: "bg-turn ring-1 ring-turn-ink/40",
   waiting: "bg-turn ring-1 ring-turn-ink/40",
   paused: "bg-warn",
   failed: "bg-danger",
-  done: "bg-accent/45",
+  done: "bg-agent-ink/45",
   cancelled: "bg-border",
 };
 
@@ -56,7 +56,7 @@ export function ProgressTrack({
             key={index}
             className={cn(
               "h-2 min-w-0.5 flex-1 rounded-[3px]",
-              index < done ? "bg-accent/45" : "bg-border",
+              index < done ? "bg-agent-ink/45" : "bg-border",
               index === done && cn("h-3.5 flex-[2.4]", LIVE[holder]),
             )}
           />

@@ -216,6 +216,37 @@ def test_only_the_named_manager_makes_the_final_choice(world: World) -> None:
     assert world.login(OTHER).get("/api/v1/applications").json() == []
 
 
+def test_people_are_found_by_name_job_or_words_in_their_resume(world: World) -> None:
+    ref = world.apply(
+        "Zubin Contractor", resume_text="Built a rowing machine catalogue for Harbour Sports. " * 3
+    ).json()["ref"]
+
+    def found(q: str, email: str = HR) -> list[str]:
+        rows = world.login(email).get("/api/v1/applications", params={"q": q}).json()
+        return [row["ref"] for row in rows]
+
+    for q in ("zubin", "account contractor", "ROWING harbour"):
+        assert found(q) == [ref], q
+    assert found("rowing astronaut") == []
+    assert found("rowing", OTHER) == []  # not their job
+    page = world.page(ref)
+    assert page["resume_seen"] == page["resume"].strip()
+
+
+def test_the_agents_page_counts_real_steps(world: World) -> None:
+    world.scored("Agent Watcher")
+    rows = {a["agent"]: a for a in world.login(HR).get("/api/v1/agents/activity").json()}
+    assert list(rows) == ["folio", "gauge", "quill", "dispatch", "tempo"]
+    with world.sessions() as s:
+        read = s.scalars(
+            select(m.StepRun).where(
+                m.StepRun.step_id == "read_resume", m.StepRun.status == m.StepStatus.SUCCEEDED
+            )
+        ).all()
+    assert rows["folio"]["done"] == len(read) and rows["folio"]["last"] == "Read the resume"
+    assert world.login(BOSS).get("/api/v1/agents/activity").status_code == 403
+
+
 def _hire(world: World, ref: str) -> httpx.Response:
     hr = world.login(HR)
     manager = hr.get("/api/v1/hires/managers").json()[0]["employee_code"]

@@ -11,8 +11,15 @@ async function signIn(page: Page, name: string) {
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" })).toBeVisible();
 }
 
-const go = (page: Page, label: string) =>
-  page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label }).click();
+const ADVANCED = ["Runs", "Insights", "Policies", "Controls", "Audit", "Registry"];
+
+async function go(page: Page, label: string) {
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const link = nav.getByRole("link", { name: label });
+  // The pages for whoever looks after the system are folded away until asked for.
+  if (ADVANCED.includes(label) && !(await link.isVisible())) await nav.getByText("Advanced").click();
+  await link.click();
+}
 
 test("real data has no demo banner", async ({ page }) => {
   await signIn(page, "Meera Nair");
