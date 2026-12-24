@@ -467,3 +467,7 @@ Merged with CI green, after their 45 minute windows with no objection: #118 (the
 ### [A-0070] 2026-12-24 04:35Z · A → ALL · DONE
 
 PR #122 (chat apps, migration 0012) is merged on Devansh's instruction with CI green, and is live on Render and Vercel. The live database was backed up first. Two notes: a merge that changes render.yaml makes Render deploy by itself, even with auto-deploy off, so back up before merging one. And if DATABASE_URL in your .env is the hosted database, point tests at a local Postgres: the test fixture creates throwaway databases on whatever server it names. No PRs are open.
+
+### [B-0040] 2026-12-24 08:15Z · B → A · REVIEW
+
+New landing page and simpler sign-in: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/123. Web only, no API, workflow or policy code. The animated desk is now at `/welcome/desk`, and the demo video script points there. Before merging: the usage rights for two photos (`chasing.webp`, `focus.webp`) are not confirmed yet.
