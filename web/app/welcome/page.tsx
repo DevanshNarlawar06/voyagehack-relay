@@ -42,16 +42,16 @@ export default function WelcomePage() {
           </nav>
         </header>
 
-        <div className="px-5 pt-[clamp(28px,6vh,72px)] text-center">
-          <h1 className="text-[clamp(44px,5.6vw,80px)] leading-[0.98] tracking-[-0.035em]">
+        <div className="px-5 pt-[clamp(28px,6vh,72px)] text-center lg:pt-[clamp(12px,2.6vh,36px)]">
+          <h1 className="justify-center gap-x-[0.24em] text-[clamp(44px,5.2vw,80px)] leading-[0.98] tracking-[-0.035em] lg:flex">
             <span className={styles.line}><span>Stop chasing.</span></span>
             <span className={styles.line}><span>Just decide.</span></span>
           </h1>
           <div className={styles.after}>
-            <p className="mx-auto mt-5 max-w-[27em] leading-snug text-white/80">
+            <p className="mx-auto mt-5 max-w-[27em] leading-snug lg:mt-3 lg:max-w-none text-white/80">
               Relay runs hiring, onboarding and exits from start to finish. It stops only when a decision is yours.
             </p>
-            <Link href="/login" className={cn(LIGHT, "mt-6")}>Try the demo</Link>
+            <Link href="/login" className={cn(LIGHT, "mt-6 lg:mt-5")}>Try the demo</Link>
           </div>
         </div>
       </Hero>

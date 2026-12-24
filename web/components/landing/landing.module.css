@@ -83,6 +83,13 @@
   transform: translate(-50%, calc(var(--s, 0) * -14%));
 }
 
+/* On a wide screen the trees sit lower, so more of the console shows. */
+@media (min-width: 1024px) {
+  .canopy {
+    bottom: calc(max(100vw, 1080px) * -0.19);
+  }
+}
+
 @keyframes stand {
   from {
     transform: translateY(38%);

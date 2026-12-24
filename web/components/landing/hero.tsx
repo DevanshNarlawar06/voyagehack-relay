@@ -32,7 +32,7 @@ export function Hero({ children }: { children: ReactNode }) {
 
       {children}
 
-      <div className={cn(styles.screen, "mx-auto mt-[clamp(36px,6vh,64px)] w-[min(1000px,100%-32px)]")}>
+      <div className={cn(styles.screen, "mx-auto mt-[clamp(36px,6vh,64px)] w-[min(1180px,100%-32px)] lg:mt-[clamp(24px,3.6vh,44px)]")}>
         <div className="overflow-hidden rounded-[10px] shadow-[0_40px_120px_rgb(0_0_0/0.6)] ring-1 ring-white/15">
           <Image
             src="/landing/home.webp"
@@ -40,7 +40,7 @@ export function Hero({ children }: { children: ReactNode }) {
             width={2880}
             height={1800}
             priority
-            sizes="(min-width: 640px) 1000px, 190vw"
+            sizes="(min-width: 640px) 1180px, 190vw"
             className="w-[190%] max-w-none sm:w-full"
           />
         </div>
@@ -55,7 +55,7 @@ export function Hero({ children }: { children: ReactNode }) {
         sizes="(min-width: 768px) 100vw, 260vw"
         className={cn(styles.canopy, "pointer-events-none absolute left-1/2 h-auto w-[max(100%,1080px)] max-w-none")}
       />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[24%] bg-linear-to-t from-[#0b0c0b] from-15% to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[15%] bg-linear-to-t from-[#0b0c0b] from-15% to-transparent" />
     </section>
   );
 }
