@@ -39,7 +39,7 @@ For the video you show **one journey (onboarding)** end to end. You also mention
 
 ## Part 2: Before you press record (2 minutes)
 
-1. Open https://relay-hr-console.vercel.app/welcome in Chrome at 100% zoom, full screen, light mode.
+1. Open https://relay-hr-console.vercel.app/welcome/desk in Chrome at 100% zoom, full screen, light mode.
 2. **Refresh the page right before recording.** The demo data resets on every refresh, so earlier clicks are undone.
 3. Close other tabs and notifications.
 4. Do one silent practice run through the click path below.

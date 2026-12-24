@@ -28,7 +28,7 @@ async function nav(label) {
   await link.click();
 }
 
-await page.goto(`${base}/welcome`);
+await page.goto(`${base}/welcome/desk`);
 await page.getByRole("button", { name: "Approve it" }).click({ timeout: 20_000 });
 await shot("01-welcome");
 
