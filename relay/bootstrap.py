@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from relay.api.app import create_app as create_api
 from relay.api.deps import ApiServices, EngineGateway
+from relay.chat_bootstrap import add_commands, attach_chat_apps
 from relay.config import get_config
 from relay.connectors.faults import HttpFaultControl
 from relay.connectors.http import load_connectors
@@ -166,7 +167,7 @@ def in_process_api(
 def create_app() -> FastAPI:
     """Build the API with the production wiring and its own engine (workers tick separately)."""
     engine: Any = build_engine()
-    return create_api(default_services(engine=engine))
+    return attach_chat_apps(create_api(default_services(engine=engine)))
 
 
 def create_app_with_worker() -> FastAPI:
@@ -373,6 +374,9 @@ def slack(
     assert app_token is not None
     typer.echo("slack app running (Socket Mode)")
     slack_app.run(service, bot_token=bot_token, app_token=app_token)
+
+
+add_commands(cli)
 
 
 @cli.command()

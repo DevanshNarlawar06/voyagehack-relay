@@ -127,6 +127,9 @@ Render provides the `https` address.
    - `RELAY_ACCESS_CODE`: a long code that people type to sign in, for example from `openssl rand -hex 8`.
    - `GEMINI_API_KEY`. To use the offline mock model instead, set both `RELAY_MODEL_TIER1` and
      `RELAY_MODEL_TIER2` to `mock`.
+   - For Slack and Discord: `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `DISCORD_BOT_TOKEN` and
+     `DISCORD_INVITE_URL`. Stop every other copy of Relay that uses the same bots, on your own
+     computer too, or messages will go to the wrong copy. They answer only while the service is awake.
 3. Create it and open `https://YOUR-SERVICE.onrender.com/api/v1/health`. It should show `{"status":"ok"}`.
 4. Sign in and raise a data request. If it stays on "waiting", the encryption key is probably wrong:
    the service starts with any valid key, but can't read data that was stored with another one.

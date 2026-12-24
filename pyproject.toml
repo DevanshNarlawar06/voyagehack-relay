@@ -21,6 +21,7 @@ dependencies = [
     "pyjwt>=2.15.1",
     "python-multipart>=0.0.33",
     "slack-bolt>=1.21",
+    "discord-py>=2.7",
     "pypdf>=5.1",
 ]
 
@@ -85,16 +86,16 @@ include_external_packages = true
 name = "core does not import concrete connectors, skills or interfaces"
 type = "forbidden"
 source_modules = ["relay.core"]
-forbidden_modules = ["relay.connectors", "relay.skills", "relay.api", "relay.slack"]
+forbidden_modules = ["relay.connectors", "relay.skills", "relay.api", "relay.slack", "relay.chat_apps"]
 
 [[tool.importlinter.contracts]]
 name = "only relay.connectors may import httpx (PRD 6.4)"
 type = "forbidden"
-source_modules = ["relay.core", "relay.db", "relay.rules", "relay.evaluation", "relay.skills", "relay.models", "relay.api", "relay.slack", "relay.worker", "relay.cli"]
+source_modules = ["relay.core", "relay.db", "relay.rules", "relay.evaluation", "relay.skills", "relay.models", "relay.api", "relay.slack", "relay.chat_apps", "relay.worker", "relay.cli"]
 forbidden_modules = ["httpx"]
 
 [[tool.importlinter.contracts]]
 name = "only relay.models may import litellm (PRD 6.5)"
 type = "forbidden"
-source_modules = ["relay.core", "relay.db", "relay.rules", "relay.evaluation", "relay.skills", "relay.connectors", "relay.api", "relay.slack", "relay.worker", "relay.cli"]
+source_modules = ["relay.core", "relay.db", "relay.rules", "relay.evaluation", "relay.skills", "relay.connectors", "relay.api", "relay.slack", "relay.chat_apps", "relay.worker", "relay.cli"]
 forbidden_modules = ["litellm"]

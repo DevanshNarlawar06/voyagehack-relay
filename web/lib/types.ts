@@ -623,6 +623,23 @@ export interface Company {
   systems: { name: string; operations: string[] }[];
 }
 
+export type ChatAppName = "slack" | "discord" | "whatsapp";
+
+export interface ChatApp {
+  app: ChatAppName;
+  /** Relay has the keys this app needs. */
+  ready: boolean;
+  linked: boolean;
+  open_url: string | null;
+}
+
+/** Sent from the chat app to connect it. Whoever sends it is connected as the signed-in person. */
+export interface ChatLinkCode {
+  code: string;
+  expires_at: string;
+  open_url: string | null;
+}
+
 export interface RelayApi {
   agents(): Promise<Agent[]>;
   agentActivity(): Promise<AgentActivity[]>;
@@ -678,6 +695,9 @@ export interface RelayApi {
   startExit(resignation: Resignation): Promise<{ run_ids: string[] }>;
   dataRequests(): Promise<DataRequest[]>;
   raiseDataRequest(type: DataRequestType, details?: string): Promise<{ id: string; run_id: string | null }>;
+  chatApps(): Promise<ChatApp[]>;
+  createChatLinkCode(app: ChatAppName): Promise<ChatLinkCode>;
+  disconnectChatApp(app: ChatAppName): Promise<void>;
   chat(text: string, confidential?: boolean): Promise<ChatReply>;
   uploadDocuments(
     token: string,

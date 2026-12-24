@@ -7,6 +7,7 @@ SLACK_BOT_TOKEN and SLACK_APP_TOKEN are set (issue #21).
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import threading
@@ -14,11 +15,14 @@ from typing import Any
 
 from slack_bolt import App
 
+from relay.api.ratelimit import SlidingWindowLimiter
+from relay.chat_apps import accounts
 from relay.slack import cards
-from relay.slack.service import SlackService
+from relay.slack.service import ClickResult, SlackService
 
 log = logging.getLogger(__name__)
 _DECIDE = re.compile(rf"^{cards.DECIDE_ACTION}:")
+_codes = SlidingWindowLimiter(limit=5, window_seconds=600)
 
 
 # The poster and digests take any object with Slack's `chat_postMessage` (WebClient, or a fake).
@@ -70,23 +74,69 @@ def reply_to_dm(service: SlackService, event: dict[str, Any]) -> str | None:
     """The reply to a direct message, or None for anything that is not a person's DM."""
     if event.get("channel_type") != "im" or event.get("bot_id") or event.get("subtype"):
         return None
-    return service.on_message(str(event["user"]), str(event.get("text", "")))
+    slack_id, text = str(event["user"]), str(event.get("text", ""))
+    return _connected(service, slack_id, text) or service.on_message(slack_id, text)
+
+
+def _connected(service: SlackService, slack_id: str, text: str) -> str | None:
+    """The answer to a link code from the console's Chat apps page, or None if it is not one."""
+    code = accounts.code_in(text)
+    if code is None:
+        return None
+    with service.sessions() as s:
+        if service.user_for(s, slack_id) is not None and not text.lower().lstrip().startswith(
+            "link"
+        ):
+            return None  # already connected, so an eight-letter word is just a word
+        if not _codes.allow(slack_id):
+            return "Too many codes. Please try again in ten minutes."
+        try:
+            sender = accounts.Sender(key=slack_id, address=slack_id)
+            user = accounts.link(s, "slack", sender, code, service.services.clock())
+        except accounts.LinkRefused as exc:
+            return str(exc)
+        name = user.display_name
+        s.commit()
+    return f"You're connected as {name}. Ask me a question, or wait for a card that needs you."
 
 
 def handle_click(service: SlackService, client: Any, body: dict[str, Any]) -> None:
     """A card button: open the reason modal if one is needed, else decide and update the card."""
     task_id, option = cards.parse_button_value(body["actions"][0]["value"])
     result = service.click(body["user"]["id"], task_id, option)
-    if result.kind == "needs_input":
-        modal = cards.MODALS[result.action]
-        client.views_open(trigger_id=body["trigger_id"], view=modal(task_id, option, result.title))
-        return
     if result.kind == "needs_reason":
-        client.views_open(
-            trigger_id=body["trigger_id"], view=cards.reason_modal(task_id, option, result.title)
-        )
+        modal = cards.reason_modal(task_id, option, result.title)
+        client.views_open(trigger_id=body["trigger_id"], view=_from_card(modal, body))
         return
     _answer(client, body, result.kind, result.text, result.title)
+
+
+def _from_card(modal: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """Note in the modal which card opened it, so that card can show the outcome afterwards."""
+    card = {
+        "channel": body.get("channel", {}).get("id"),
+        "ts": body.get("message", {}).get("ts"),
+    }
+    return modal | {"private_metadata": json.dumps(json.loads(modal["private_metadata"]) | card)}
+
+
+def _show_on_card(
+    client: Any, body: dict[str, Any], view: dict[str, Any], result: ClickResult
+) -> None:
+    """Replace the buttons on the card the modal came from with the decision and who made it.
+
+    The reason is left out: the card may be in a channel, and a reason can be private.
+    """
+    card = json.loads(view["private_metadata"])
+    if result.kind != "decided" or not card.get("channel") or not card.get("ts"):
+        return
+    outcome = f"*{card['option'].replace('_', ' ').capitalize()}* by <@{body['user']['id']}>"
+    client.chat_update(
+        channel=card["channel"],
+        ts=card["ts"],
+        text=result.title,
+        blocks=cards.decided_card_from_title(result.title, outcome),
+    )
 
 
 def reason_errors(view: dict[str, Any]) -> dict[str, str] | None:
@@ -103,16 +153,7 @@ def handle_reason(
     task_id, option = cards.parse_button_value(view["private_metadata"])
     result = service.decide(body["user"]["id"], task_id, option, reason)
     client.chat_postMessage(channel=body["user"]["id"], text=result.text)
-
-
-def handle_input(
-    service: SlackService, client: Any, body: dict[str, Any], view: dict[str, Any]
-) -> None:
-    """An input modal (accepting a resignation) was submitted: decide with its fields."""
-    output, note = cards.read_resignation_modal(view)
-    task_id, option = cards.parse_button_value(view["private_metadata"])
-    result = service.decide(body["user"]["id"], task_id, option, note, output)
-    client.chat_postMessage(channel=body["user"]["id"], text=result.text)
+    _show_on_card(client, body, view, result)
 
 
 def build_app(service: SlackService, *, token: str, signing_secret: str | None = None) -> App:
@@ -138,11 +179,6 @@ def build_app(service: SlackService, *, token: str, signing_secret: str | None =
             return
         ack()
         handle_reason(service, client, body, view)
-
-    @app.view(cards.INPUT_VIEW)
-    def on_input(ack: Any, body: dict[str, Any], view: dict[str, Any], client: Any) -> None:
-        ack()
-        handle_input(service, client, body, view)
 
     return app
 
@@ -180,6 +216,9 @@ def run(
 
     threading.Thread(target=poster, name="relay-slack-cards", daemon=True).start()
     try:
-        SocketModeHandler(app, app_token).start()  # type: ignore[no-untyped-call]
+        # Not `start()`: it installs a signal handler on Windows, which only the main thread may do.
+        SocketModeHandler(app, app_token).connect()  # type: ignore[no-untyped-call]
+        while not stop.wait(1):
+            pass
     finally:
         stop.set()

@@ -16,6 +16,7 @@ import {
   ScrollText,
   ShieldCheck,
   SlidersHorizontal,
+  Smartphone,
   Sparkle,
   UserPlus,
   Users,
@@ -45,6 +46,19 @@ interface NavItem {
 }
 
 const HR = ["hr_admin", "hr_ops"];
+// Everyone but auditors and developers, who have nothing to ask or decide in a chat app.
+const CHAT_USERS = [
+  ...HR,
+  "manager",
+  "employee",
+  "new_joiner",
+  "approver_offer",
+  "approver_it_spend",
+  "approver_finance",
+  "it_ops",
+  "admin_ops",
+  "finance_ops",
+];
 
 const HOME: NavItem = { href: "/", label: "Home", icon: House };
 const INBOX: NavItem = { href: "/inbox", label: "Inbox", icon: Inbox };
@@ -52,7 +66,15 @@ const HIRING: NavItem = { href: "/hiring", label: "Hiring", icon: BriefcaseBusin
 const WORKFLOWS: NavItem = { href: "/workflows", label: "Workflows", icon: Waypoints, roles: HR };
 
 const NAV_GROUPS: { label: string | null; items: NavItem[]; folded?: boolean }[] = [
-  { label: null, items: [HOME, INBOX, { href: "/chat", label: "Ask Relay", icon: MessageCircle }] },
+  {
+    label: null,
+    items: [
+      HOME,
+      INBOX,
+      { href: "/chat", label: "Ask Relay", icon: MessageCircle },
+      { href: "/chat-apps", label: "Chat apps", icon: Smartphone, roles: CHAT_USERS },
+    ],
+  },
   {
     label: "People",
     items: [
@@ -88,7 +110,7 @@ const NAV_GROUPS: { label: string | null; items: NavItem[]; folded?: boolean }[]
 // Phones keep the everyday pages in the bar; the rest open from "More".
 const TABS: NavItem[] = [HOME, INBOX, HIRING, WORKFLOWS];
 
-const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+const isActive = (pathname: string, href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
 function Count({ value, className }: { value: number; className?: string }) {
   if (value === 0) return null;

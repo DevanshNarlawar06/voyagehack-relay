@@ -393,7 +393,11 @@ The Slack app (`relay/slack/`, Socket Mode) gives people:
 - **SLA reminders, then escalation** to the next level, all audited.
 - **Chat intake.** Employees DM Relay ("my salary slip looks wrong") and it routes the request or answers from the handbook.
 
-Setup is in [docs/slack.md](docs/slack.md). A Microsoft Teams adapter can be added beside it with no core change ([docs/teams.md](docs/teams.md)).
+Setup is in [docs/slack.md](docs/slack.md).
+
+**Discord and WhatsApp** take questions, show routine cards and send reminders as direct messages. Decisions about hiring, resignations, pay and personal data stay on the website: chat only says one is waiting. People connect their own account with a one-time code from the console's Chat apps page. Discord and Slack have been tried with real accounts; WhatsApp only against a stand-in so far. Setup is in [docs/chat-apps.md](docs/chat-apps.md).
+
+A Microsoft Teams adapter can be added beside it with no core change ([docs/teams.md](docs/teams.md)).
 
 ## 13. Tech stack
 
@@ -566,6 +570,7 @@ scripts/       sync.sh, post.sh, status.sh (session coordination)
 | [docs/cost-projection.md](docs/cost-projection.md) | Measured cost per onboarding and the monthly projection formula |
 | [docs/developer-guide.md](docs/developer-guide.md) | How to add a workflow, skill, connector or policy |
 | [docs/slack.md](docs/slack.md) | The Slack app and how to set it up |
+| [docs/chat-apps.md](docs/chat-apps.md) | Discord and WhatsApp, and connecting an account |
 | [docs/teams.md](docs/teams.md) | Design for a Microsoft Teams adapter beside Slack, with no core change |
 | [docs/pii-inventory.md](docs/pii-inventory.md) | What personal data each skill sees, generated from the manifests |
 | [docs/problem-statements/PS6-darwinbox-hr.txt](docs/problem-statements/PS6-darwinbox-hr.txt) | Original TBO brief |
@@ -609,6 +614,7 @@ All runtime dependencies are permissively licensed. Check each at its pinned ver
 | httpx | BSD-3-Clause | Connectors only |
 | LiteLLM (optional `llm` extra) | MIT | Model router only |
 | slack-bolt, slack-sdk | MIT | Slack app |
+| discord.py | MIT | Discord bot |
 | Typer | MIT | CLI |
 | uvicorn | BSD-3-Clause | ASGI server |
 | cryptography | Apache-2.0 / BSD | Field encryption |

@@ -3,6 +3,7 @@
 import { createDemoPart, decideDemoHiring, demoHiringTasks } from "@/lib/demo/api";
 import { createDemoEvaluations } from "@/lib/demo/evaluations";
 import type {
+  ChatApp,
   DataRequest,
   AuditEvent,
   AuditEventDetail,
@@ -539,6 +540,11 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
       run_id: null,
     },
   ];
+  const chatApps: ChatApp[] = [
+    { app: "slack", ready: true, linked: true, open_url: null },
+    { app: "discord", ready: true, linked: false, open_url: null },
+    { app: "whatsapp", ready: true, linked: false, open_url: null },
+  ];
   const dataRequests: DataRequest[] = [
     {
       id: "r1",
@@ -773,6 +779,14 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
       return wait({ run_id: runs[0].id });
     },
     startExit: () => wait({ run_ids: [] }),
+    chatApps: () => wait(chatApps.map((row) => ({ ...row }))),
+    createChatLinkCode: () =>
+      wait({ code: "DEMX-2345", expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), open_url: null }),
+    disconnectChatApp: (app) => {
+      const row = chatApps.find((item) => item.app === app);
+      if (row) row.linked = false;
+      return wait(undefined);
+    },
     dataRequests: () => wait(dataRequests),
     raiseDataRequest: (type, details) => {
       if (type === "correction" && !details?.trim()) {

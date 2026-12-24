@@ -7,6 +7,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from relay.api.chat_app_routes import router as chat_app_router
 from relay.api.company_routes import router as company_router
 from relay.api.deps import ApiServices
 from relay.api.evaluation_routes import router as evaluation_router
@@ -38,4 +39,5 @@ def create_app(services: ApiServices) -> FastAPI:
     app.include_router(workflow_router)
     app.include_router(talent_router)
     app.include_router(evaluation_router)
+    app.include_router(chat_app_router)
     return app

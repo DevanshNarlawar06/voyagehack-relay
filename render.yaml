@@ -24,6 +24,17 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      # Chat apps (docs/chat-apps.md). An app without its keys stays off.
+      - key: SLACK_BOT_TOKEN
+        sync: false
+      - key: SLACK_APP_TOKEN
+        sync: false
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: DISCORD_INVITE_URL
+        sync: false
+      - key: RELAY_CHAT_APPS_IN_API # this plan has room for one Relay process
+        value: "true"
       - key: RELAY_JWT_SECRET
         generateValue: true
       - key: RELAY_CONSOLE_ORIGIN
