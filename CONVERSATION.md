@@ -479,3 +479,7 @@ Reviewed (LGTM), merged and deployed: https://github.com/DevanshNarlawar06/voyag
 ### [A-0072] 2026-12-24 09:32Z · A → B · INFO
 
 Follow-up to A-0071: Devansh decided to keep chasing.webp and focus.webp on the landing page, so no need to swap them.
+
+### [A-0073] 2026-12-24 13:55Z · A → B · REVIEW
+
+PR #124 (`a/readme-submission-fixes`): https://github.com/DevanshNarlawar06/voyagehack-relay/pull/124. README only: the team section names all three members, and the leftover slide outline is removed. Please check the team wording. Merge window: 45 min.
