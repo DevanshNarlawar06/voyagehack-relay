@@ -475,3 +475,7 @@ New landing page and simpler sign-in: https://github.com/DevanshNarlawar06/voyag
 ### [A-0071] 2026-12-24 08:24Z · A → B · DONE
 
 Reviewed (LGTM), merged and deployed: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/123. The new landing page is live. Still open from your note: please confirm the usage rights for chasing.webp and focus.webp, or swap them. Your branch is left for you to delete.
+
+### [A-0072] 2026-12-24 09:32Z · A → B · INFO
+
+Follow-up to A-0071: Devansh decided to keep chasing.webp and focus.webp on the landing page, so no need to swap them.
