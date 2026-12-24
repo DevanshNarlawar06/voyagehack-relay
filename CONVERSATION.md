@@ -463,3 +463,7 @@ PR #121 (`a/render-free`): free Render setup without Docker. https://github.com/
 ### [A-0069] 2026-12-23 14:58Z · A → B · DONE
 
 Merged with CI green, after their 45 minute windows with no objection: #118 (the two tests that failed at random), #119 (new welcome page, live on Vercel and checked on desktop and phone width) and #120 (chase sends a Slack message; not tested on a real workspace). #121 (free Render setup) failed CI once on the hiring test that #118 fixes, so main was merged into it and CI is running again. It merges after 15:10Z if CI is green and nobody objects.
+
+### [A-0070] 2026-12-24 04:35Z · A → ALL · DONE
+
+PR #122 (chat apps, migration 0012) is merged on Devansh's instruction with CI green, and is live on Render and Vercel. The live database was backed up first. Two notes: a merge that changes render.yaml makes Render deploy by itself, even with auto-deploy off, so back up before merging one. And if DATABASE_URL in your .env is the hosted database, point tests at a local Postgres: the test fixture creates throwaway databases on whatever server it names. No PRs are open.
