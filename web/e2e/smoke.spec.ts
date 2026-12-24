@@ -25,13 +25,56 @@ async function go(page: Page, label: string) {
 test("signed-out visitors see the welcome page and can go on to sign in", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/welcome$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("HR work that runs itself");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Stop chasing");
   await page.getByRole("link", { name: "Try the demo" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
-test("the welcome desk fills up, then waits for a person to approve the laptop", async ({ page }) => {
+test("the landing page introduces each agent and lets a visitor decide", async ({ page }) => {
   await page.goto("/welcome");
+  await expect(page.getByRole("heading", { level: 3, name: "Folio" })).toBeVisible();
+  for (const name of ["Dispatch", "Tempo"]) {
+    await page.getByRole("button", { name }).click();
+    await expect(page.getByRole("heading", { level: 3, name })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 3, name: "Folio" })).toBeHidden();
+  }
+  await page.getByRole("button", { name: "Ask for a new scan" }).click();
+  await expect(page.getByRole("status")).toContainText("Tempo is asking for a new one");
+  await expect(page.getByRole("status")).toBeFocused();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Use the PAN name" })).toBeVisible();
+});
+
+test("the film starts silent, and plays from the start with sound when asked", async ({ page }) => {
+  await page.goto("/welcome");
+  const film = page.getByLabel("The Relay film");
+  await film.scrollIntoViewIfNeeded();
+  await expect(film).toHaveJSProperty("muted", true);
+  await page.getByRole("button", { name: "Play with sound" }).click();
+  await expect(film).toHaveJSProperty("muted", false);
+  await expect(film).toHaveJSProperty("controls", true);
+  await expect(film).toBeFocused();
+});
+
+for (const path of ["/welcome", "/login"]) {
+  test(`${path} fits a phone, with less motion too`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+    // The landing page clips its sides, so look for content wider than the screen as well as for scrolling.
+    const wide = await page.evaluate(() =>
+      [...document.querySelectorAll("h1, h2, h3, p, a, button, input")]
+        .filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
+        .map((el) => el.textContent),
+    );
+    expect(wide).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("the welcome desk fills up, then waits for a person to approve the laptop", async ({ page }) => {
+  await page.goto("/welcome/desk");
   const status = page.getByTestId("desk-status");
   const laptop = page.getByRole("img", { name: /Good morning, Diya/ });
   await expect(page.getByRole("button", { name: "Approve it" })).toBeVisible({ timeout: 15_000 });
@@ -53,7 +96,7 @@ test("the welcome desk fills up, then waits for a person to approve the laptop",
 
 test("the welcome page skips the animation for people who asked for less motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/welcome");
+  await page.goto("/welcome/desk");
   await expect(page.getByRole("button", { name: "Approve it" })).toBeVisible({ timeout: 3_000 });
   const book = page.getByRole("img", { name: "An open book with a page turning" });
   await book.scrollIntoViewIfNeeded();
@@ -62,10 +105,10 @@ test("the welcome page skips the animation for people who asked for less motion"
 
 test("the welcome page fits a phone and every picture loads", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/welcome");
+  await page.goto("/welcome/desk");
   await expect(page.getByRole("button", { name: "Approve it" })).toBeInViewport({ timeout: 15_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  await page.getByText("synthetic data only").scrollIntoViewIfNeeded();
+  await page.getByRole("link", { name: "Try the demo" }).scrollIntoViewIfNeeded();
   await expect
     .poll(() => page.evaluate(() => [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src)))
     .toEqual([]);

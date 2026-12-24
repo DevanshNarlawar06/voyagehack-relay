@@ -1,75 +1,177 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import { AgentsStage } from "@/components/landing/agents-stage";
+import { DecisionCard } from "@/components/landing/decision-card";
+import { Film } from "@/components/landing/film";
+import { FlutedGlass } from "@/components/landing/fluted-glass";
+import { Hero } from "@/components/landing/hero";
+import styles from "@/components/landing/landing.module.css";
+import { Statement } from "@/components/landing/statement";
 import { Logo } from "@/components/logo";
-import { WelcomeDesk } from "@/components/welcome-desk";
-import { WelcomeEmails } from "@/components/welcome-emails";
 import { cn } from "@/lib/format";
 
-// What a visitor sees before signing in. Its colours are its own and stay the same in light and dark mode.
+// The landing page. Its colours are its own and stay the same in light and dark mode.
 
-const AGENTS = [
-  { id: "folio", name: "Folio", does: "Reads the documents", picture: "An open book with a page turning", panel: "bg-[#0b5a43] text-white" },
-  { id: "gauge", name: "Gauge", does: "Compares the facts", picture: "A brass dial with a moving needle", panel: "bg-[#d9583b] text-[#111]" },
-  { id: "quill", name: "Quill", does: "Writes the letters", picture: "A fountain pen writing a letter", panel: "bg-[#f2f7f3] text-[#0b3b2e]" },
-  { id: "dispatch", name: "Dispatch", does: "Arranges the kit", picture: "A parcel with Diya's name on it", panel: "bg-[#e9b949] text-[#111]" },
-  { id: "tempo", name: "Tempo", does: "Chases the replies", picture: "An alarm clock", panel: "bg-[#12352a] text-white" },
+export const metadata: Metadata = {
+  title: "Relay: stop chasing, just decide",
+  description: "Relay runs hiring, onboarding and exits from start to finish, and stops only when a decision is yours.",
+};
+
+const CONTROL = [
+  { title: "Some calls are never automated", text: "Offers, probation, resignations and final settlements go to a named person. No setting can switch that off." },
+  { title: "Nothing happens off the record", text: "Every action is logged with who took it and the rule that allowed it. Change an old entry and it shows." },
+  { title: "One switch stops everything", text: "Pause a single workflow or all of them. The agents check before every step they take." },
 ];
+
+const HEADING = "font-serif text-[clamp(34px,4.2vw,60px)] leading-[1.04] tracking-[-0.03em]";
+const LIGHT = "inline-flex min-h-11 items-center rounded-md bg-white px-5 text-[15px] font-semibold text-[#0b0c0b] transition-colors hover:bg-turn focus-visible:outline-turn";
 
 export default function WelcomePage() {
   return (
-    <main className="min-h-dvh text-[17px]">
-      <WelcomeDesk>
-        <header className="flex items-center justify-between py-5">
-          <Logo className="text-[42px] text-white" />
-          <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-white hover:underline">
-            Sign in
-          </Link>
+    <main className="overflow-x-clip bg-white text-base text-[#0b0c0b] [color-scheme:light]">
+      <Hero>
+        <header className="mx-auto flex h-[72px] w-[min(1200px,100%-2*clamp(16px,4vw,56px))] shrink-0 items-center justify-between">
+          <Logo className="text-[32px]" />
+          <nav aria-label="Page" className="flex items-center gap-7 text-[15px]">
+            <a href="#film" className="hidden min-h-11 items-center hover:underline sm:inline-flex">Film</a>
+            <a href="#agents" className="hidden min-h-11 items-center hover:underline sm:inline-flex">Agents</a>
+            <a href="#control" className="hidden min-h-11 items-center hover:underline sm:inline-flex">Control</a>
+            <Link href="/login" className="inline-flex min-h-11 items-center font-semibold hover:underline">Sign in</Link>
+          </nav>
         </header>
-        <h1 className="mt-5 max-w-[900px] text-[clamp(44px,5.9vw,84px)] leading-none tracking-[-0.025em] text-white lg:mt-8">
-          HR work that runs itself. <span className="text-turn">Until it needs you.</span>
-        </h1>
-        <p className="mt-5 max-w-[520px] text-xl text-[#d3e4da]">Diya starts soon. Watch the agents get her desk ready.</p>
-      </WelcomeDesk>
 
-      <WelcomeEmails />
+        <div className="px-5 pt-[clamp(28px,6vh,72px)] text-center">
+          <h1 className="text-[clamp(44px,5.6vw,80px)] leading-[0.98] tracking-[-0.035em]">
+            <span className={styles.line}><span>Stop chasing.</span></span>
+            <span className={styles.line}><span>Just decide.</span></span>
+          </h1>
+          <div className={styles.after}>
+            <p className="mx-auto mt-5 max-w-[27em] leading-snug text-white/80">
+              Relay runs hiring, onboarding and exits from start to finish. It stops only when a decision is yours.
+            </p>
+            <Link href="/login" className={cn(LIGHT, "mt-6")}>Try the demo</Link>
+          </div>
+        </div>
+      </Hero>
 
-      <section className="bg-sidebar text-white">
-        <h2 className="mx-auto max-w-[1440px] px-5 pt-16 pb-10 font-serif text-[clamp(36px,4.8vw,66px)] leading-[1.04] tracking-[-0.02em] sm:px-10 lg:px-14 lg:pt-24">
-          Meet the five who do the work
-        </h2>
-        <ul className="grid grid-cols-2 lg:grid-cols-5">
-          {AGENTS.map(({ id, name, does, picture, panel }) => (
-            <li key={id} className={cn("overflow-hidden px-5 pt-6 pb-8 last:col-span-2 sm:px-7 lg:last:col-span-1", panel)}>
-              {/* The still picture is for people who asked for less motion. */}
-              <picture>
-                <source media="(prefers-reduced-motion: no-preference)" srcSet={`/welcome/${id}-move.webp`} />
-                <Image src={`/welcome/${id}.webp`} alt={picture} width={364} height={364} unoptimized className="-mx-3 w-full max-w-[300px]" />
-              </picture>
-              <h3 className="font-serif text-[34px] leading-tight sm:text-[40px]">{name}</h3>
-              <p className="mt-1">{does}</p>
-            </li>
-          ))}
-        </ul>
+      <section id="film" className="bg-[#0b0c0b] text-white">
+        <div className="mx-auto w-[min(1040px,100%-2*clamp(16px,4vw,56px))] pt-[clamp(56px,9vh,100px)] pb-[clamp(88px,15vh,160px)]">
+          <Film />
+        </div>
       </section>
 
-      <footer className="bg-turn text-turn-foreground">
-        <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-10 lg:px-14 lg:py-20">
-          <p className="font-serif text-[clamp(76px,17vw,246px)] leading-[0.86] tracking-[-0.045em]">Your turn</p>
-          <div className="mt-11 flex flex-wrap items-center justify-between gap-6">
-            <p className="max-w-[620px] text-[22px] leading-snug">
-              Hiring, pay, resignations, discipline and final settlements always wait for a person.
-            </p>
-            <Link
-              href="/login"
-              className="inline-flex min-h-14 items-center rounded-lg bg-[#111] px-8 font-semibold text-white hover:bg-[#2b2f2c] focus-visible:outline-[#111]"
-            >
-              Try the demo
-            </Link>
+      <div className={styles.frame}>
+        <section className="grid items-center gap-x-16 gap-y-14 px-5 py-[clamp(88px,15vh,160px)] sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+          <Statement className="max-w-[17em] font-serif text-[clamp(28px,3.2vw,44px)] leading-[1.16] tracking-[-0.02em]">
+            Someone accepts your offer. Relay collects their documents, checks every name and date, orders the laptop, sets up payroll and plans day one. You never send a follow-up.
+          </Statement>
+          <Image
+            src="/landing/chasing.webp"
+            alt="Four people around one desk, two of them on the phone, all waiting on something"
+            width={736}
+            height={920}
+            sizes="(min-width: 1024px) 420px, 100vw"
+            className="w-full rounded-[10px] max-lg:max-w-[420px]"
+          />
+        </section>
+
+        <figure className="border-t border-[#dfe2dd]">
+          <div className="grid grid-cols-[clamp(12px,5vw,72px)_minmax(0,1fr)_clamp(12px,5vw,72px)]">
+            <div aria-hidden className={cn(styles.hatch, "border-r border-[#dfe2dd]")} />
+            <div className="overflow-hidden">
+              <Image
+                src="/landing/run.webp"
+                alt="Diya Kapoor's onboarding in Relay: 15 of 19 steps done, with one laptop order waiting for approval"
+                width={2880}
+                height={1800}
+                sizes="(min-width: 1200px) 1060px, 200vw"
+                className="w-[200%] max-w-none sm:w-full"
+              />
+            </div>
+            <div aria-hidden className={cn(styles.hatch, "border-l border-[#dfe2dd]")} />
           </div>
-          <p className="mt-12 text-sm">TBO · VoyageHack 4.0 · synthetic data only</p>
+          <figcaption className="border-t border-[#dfe2dd] px-5 py-5 text-[15px] text-[#4b504c] sm:px-8">
+            One onboarding, on one page. IT, Admin and Finance move at the same time, and the one thing holding it up is an approval.
+          </figcaption>
+        </figure>
+      </div>
+
+      <section id="agents" className="bg-[#0b0c0b] text-white">
+        <div className="mx-auto w-[min(1200px,100%-2*clamp(16px,4vw,56px))] pt-[clamp(96px,18vh,190px)] pb-[clamp(60px,12vh,140px)]">
+          <h2 className={HEADING}>
+            Five agents. <span className="block text-white/45">One job each.</span>
+          </h2>
+          <p className="mt-8 max-w-[30em] leading-snug text-white/70 lg:text-lg">
+            Each one sees only what its own job needs, so a first impression in one place can’t colour the next.
+          </p>
         </div>
-      </footer>
+        <AgentsStage />
+      </section>
+
+      <div className={styles.frame}>
+        <section className="grid lg:grid-cols-2">
+          <div className="px-5 py-[clamp(96px,18vh,200px)] sm:px-8 lg:self-center">
+            <h2 className={HEADING}>
+              Then it stops, <span className="block text-[#8d938e]">and asks you.</span>
+            </h2>
+            <p className="mt-8 max-w-[25em] leading-snug text-[#4b504c] lg:text-lg">
+              You get the question, the facts side by side and the deadline. Go on, this one is yours.
+            </p>
+          </div>
+          <div className="relative isolate grid min-h-[min(640px,80vh)] place-items-center overflow-hidden border-[#dfe2dd] px-4 py-16 max-lg:border-t sm:px-10 lg:border-l">
+            <FlutedGlass level={0.3} className="-z-10" />
+            <DecisionCard />
+          </div>
+        </section>
+
+        <div aria-hidden className={cn(styles.hatch, "h-8 border-y border-[#dfe2dd]")} />
+
+        <section id="control">
+          <div className="grid items-center gap-x-16 gap-y-14 px-5 py-[clamp(88px,15vh,160px)] sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+            <h2 className={HEADING}>
+              You can check <span className="block text-[#8d938e]">all of it.</span>
+            </h2>
+            <Image
+              src="/landing/focus.webp"
+              alt="One person working calmly at a computer while blurred figures move around them"
+              width={1000}
+              height={1327}
+              sizes="(min-width: 1024px) 420px, 100vw"
+              className="aspect-4/5 w-full rounded-[10px] object-cover object-bottom max-lg:max-w-[420px]"
+            />
+          </div>
+          <div className="grid border-t border-[#dfe2dd] md:grid-cols-3">
+            {CONTROL.map(({ title, text }) => (
+              <div key={title} className="border-[#dfe2dd] px-5 pt-8 pb-14 not-last:max-md:border-b sm:px-8 md:not-last:border-r lg:pt-10 lg:pb-24">
+                <h3 className="max-w-[11em] text-xl leading-tight font-medium tracking-[-0.01em] lg:text-[22px]">{title}</h3>
+                <p className="mt-4 max-w-[24em] leading-normal text-[#4b504c]">{text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <section className="relative isolate overflow-hidden text-white">
+        <FlutedGlass level={0.86} className="-z-10" />
+        <div className="mx-auto flex min-h-[min(720px,86svh)] w-[min(1200px,100%-2*clamp(16px,4vw,56px))] flex-col justify-end pt-60">
+          <div className="flex flex-wrap items-end justify-between gap-8 pb-12">
+            <p className="font-serif text-[clamp(46px,6.6vw,96px)] leading-[0.96] tracking-[-0.045em]">
+              The rest <span className="block">is handled.</span>
+            </p>
+            <Link href="/login" className={LIGHT}>Open Relay</Link>
+          </div>
+          <footer className="flex items-center justify-between border-t border-white/20 py-6 text-[15px]">
+            <Logo className="text-[28px]" />
+            <div className="flex gap-7">
+              <a href="#agents" className="inline-flex min-h-11 items-center hover:underline">Agents</a>
+              <a href="#control" className="inline-flex min-h-11 items-center hover:underline">Control</a>
+              <Link href="/login" className="inline-flex min-h-11 items-center hover:underline">Sign in</Link>
+            </div>
+          </footer>
+        </div>
+      </section>
     </main>
   );
 }
