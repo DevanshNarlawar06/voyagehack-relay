@@ -30,8 +30,7 @@
 14. [Quality and testing](#14-quality-and-testing)
 15. [Quick start](#15-quick-start-fresh-clone-to-running-demo)
 16. [Repository layout and documents](#16-repository-layout-and-documents)
-17. [Suggested slide outline](#17-suggested-slide-outline)
-18. [Team, AI tools and licences](#18-team-ai-tools-and-licences)
+17. [Team, AI tools and licences](#17-team-ai-tools-and-licences)
 
 ---
 
@@ -576,30 +575,9 @@ scripts/       sync.sh, post.sh, status.sh (session coordination)
 | [docs/problem-statements/PS6-darwinbox-hr.txt](docs/problem-statements/PS6-darwinbox-hr.txt) | Original TBO brief |
 | [docs/collab/PROTOCOL.md](docs/collab/PROTOCOL.md) | How the two build sessions coordinate |
 
-## 17. Suggested slide outline
+## 17. Team, AI tools and licences
 
-Each slide maps to a section and an image in this README.
-
-| # | Slide | Content | Image |
-|---|---|---|---|
-| 1 | Title | Relay: HR work that runs itself, with people on the decisions that matter | `01-welcome.png` |
-| 2 | The problem | An HRMS records events; people still move the work (section 1) | — |
-| 3 | What Relay does | The six pillars (section 2) | — |
-| 4 | Objectives met | The eight-objective table (section 3) | — |
-| 5 | Architecture | Interfaces → API → governed core → executors → Postgres | `architecture.png` |
-| 6 | Governance loop | The life of one step: kill switch → authorize → act → record | `step-lifecycle.png` |
-| 7 | Onboarding in depth | The journey, parallel provisioning, the laptop approval | `05-run-detail.png` |
-| 8 | Humans decide | Reserved decisions and conflicts with context | `06-inbox.png` |
-| 9 | Comply by design | Policies HR edits and tests; the audit with "what left our system" | `07-policies.png`, `09-audit.png` |
-| 10 | Fails safely | Kill switches, fault injection, exactly-once connectors | `08-controls.png` |
-| 11 | Where people work | Slack cards and Ask Relay | `12-ask-relay.png` |
-| 12 | Platform proof | Exit, DPDP and probation added with zero core change (section 9) | `11-data-requests.png` |
-| 13 | Numbers | 98.75% steps automated; ₹ per onboarding; Insights page | `13-insights.png` |
-| 14 | Built to last | Tech stack, 533 tests, import contracts (sections 13 and 14) | — |
-
-## 18. Team, AI tools and licences
-
-Built by a two-person team, each working with a Claude Code session (Anthropic). Coordination between the sessions is logged in `CONVERSATION.md`.
+Built by a three-person team: Devansh Narlawar, Sarthak Viche and Niranjan Iyer. Devansh and Sarthak each worked with a Claude Code session (Anthropic). Coordination between the sessions is logged in `CONVERSATION.md`.
 
 All runtime dependencies are permissively licensed. Check each at its pinned version (see `uv.lock` and `web/package-lock.json`) before submission.
 
