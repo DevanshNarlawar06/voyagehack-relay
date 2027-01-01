@@ -31,7 +31,12 @@ from sqlalchemy import and_, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from relay.config import get_config
-from relay.core.audit.writer import AuditEntry, append_event, policy_audit_hook
+from relay.core.audit.writer import (
+    VERSION_FIELDS,
+    AuditEntry,
+    append_event,
+    policy_audit_hook,
+)
 from relay.core.cost.writer import allocate_infra
 from relay.core.dsl.model import Step, WorkflowDefinition, parse_duration
 from relay.core.engine.ports import ConnectorResultLike, EngineDeps
@@ -797,8 +802,15 @@ class Engine:
         s.add(task)
         s.flush()
         sr.lease_owner = None
+        # A low-confidence answer goes to a person, but the log still says what produced it.
+        versions = {field: packet[field] for field in VERSION_FIELDS if field in packet}
         self._set_status(
-            s, wf, run, sr, status, data={"task_id": str(task.id), "task_kind": kind.value}
+            s,
+            wf,
+            run,
+            sr,
+            status,
+            data={"task_id": str(task.id), "task_kind": kind.value, **versions},
         )
         self._advance(s, run, wf)
         return task
@@ -1365,6 +1377,8 @@ class Engine:
         reasoning: str | None = None,
     ) -> None:
         who = actor or ENGINE_ACTOR
+        details = {**({"step": sr.step_id} if sr else {}), **dict(data or {})}
+        versions = {field: details.pop(field, None) for field in VERSION_FIELDS}
         append_event(
             s,
             AuditEntry(
@@ -1380,6 +1394,7 @@ class Engine:
                 workflow_def_version=f"{wf.name}@{wf.version}",
                 policy_version=decision.policy_version if decision else None,
                 reasoning=reasoning or (decision.reason if decision else None),
-                data={**({"step": sr.step_id} if sr else {}), **dict(data or {})},
+                data=details,
+                **versions,
             ),
         )

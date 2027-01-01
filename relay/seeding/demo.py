@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from relay.db import models as m
@@ -78,7 +78,15 @@ def checklist(session: Session) -> list[DemoStep]:
     )
     model_events = _count(
         session,
-        select(func.count()).select_from(m.AuditEvent).where(m.AuditEvent.model_id.is_not(None)),
+        select(func.count())
+        .select_from(m.AuditEvent)
+        .where(
+            # Early events kept the model id in `data` (relay.core.audit.writer.recorded_version).
+            or_(
+                m.AuditEvent.model_id.is_not(None),
+                m.AuditEvent.data["model_id"].astext.is_not(None),
+            )
+        ),
     )
     exits = _count(
         session,

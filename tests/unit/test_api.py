@@ -990,6 +990,39 @@ def test_audit_search_detail_and_verify(api: Api) -> None:
     assert client.get("/api/v1/audit", params={"limit": 0}).status_code == 422
 
 
+def test_events_from_before_the_version_columns_still_name_their_model(api: Api) -> None:
+    from relay.core.audit.writer import AuditEntry, append_event
+
+    run = api.run()
+    step = m.StepRun(
+        run_id=run.id, step_id="extract", kind=m.StepKind.SKILL, status=m.StepStatus.SUCCEEDED
+    )
+    api.session.add(step)
+    api.session.flush()
+    event = append_event(
+        api.session,
+        AuditEntry(
+            actor_type=m.ActorType.SYSTEM,
+            actor_id="engine",
+            action="step.succeeded",
+            run_id=run.id,
+            step_run_id=step.id,
+            data={
+                "model_id": "mock/deterministic",
+                "prompt_version": "p@1",
+                "skill_version": "s@1",
+            },
+        ),
+    )
+    (listed,) = api.client("auditor").get("/api/v1/audit", params={"run_id": str(run.id)}).json()
+    detail = api.client("auditor").get(f"/api/v1/audit/{event.id}").json()
+    for body in (listed, detail):
+        assert body["model_id"] == "mock/deterministic"
+        assert body["prompt_version"] == "p@1" and body["skill_version"] == "s@1"
+    (shown,) = api.client("hr_ops").get(f"/api/v1/runs/{run.id}").json()["steps"]
+    assert shown["model_id"] == "mock/deterministic" and shown["prompt_version"] == "p@1"
+
+
 def test_metrics_endpoint_uses_the_canonical_queries(api: Api) -> None:
     window = {"from": "2031-01-01T00:00:00Z", "to": "2031-02-01T00:00:00Z"}
     start = datetime(2031, 1, 2, tzinfo=UTC)

@@ -30,6 +30,7 @@ from relay.api.schemas import (
     TimelineEventOut,
 )
 from relay.api.task_packet import describe
+from relay.core.audit.writer import recorded_version
 from relay.core.dsl.model import parse_definition
 from relay.core.engine.sealed import unseal
 from relay.db import models as m
@@ -189,7 +190,9 @@ def run_detail(session: Session, run: m.WorkflowRun) -> RunDetailOut:
     )
     step_names = {step.id: step.step_id for step, _ in rows}
     models: dict[UUID, m.AuditEvent] = {
-        event.step_run_id: event for event in events if event.step_run_id and event.model_id
+        event.step_run_id: event
+        for event in events
+        if event.step_run_id and recorded_version(event, "model_id")
     }
 
     steps: list[StepOut] = []
@@ -216,8 +219,10 @@ def run_detail(session: Session, run: m.WorkflowRun) -> RunDetailOut:
                 )
                 if decision
                 else None,
-                model_id=model_event.model_id if model_event else None,
-                prompt_version=model_event.prompt_version if model_event else None,
+                model_id=recorded_version(model_event, "model_id") if model_event else None,
+                prompt_version=recorded_version(model_event, "prompt_version")
+                if model_event
+                else None,
                 error=_error_text(step.error),
             )
         )

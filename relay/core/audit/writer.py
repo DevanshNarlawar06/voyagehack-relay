@@ -18,6 +18,9 @@ from relay.db.models import ActorType, AuditEvent
 # Arbitrary fixed key for pg_advisory_xact_lock: appends form one global chain.
 _CHAIN_LOCK = 7_203_114_601
 
+# What produced a skill's answer. Each has its own column on `audit_events`.
+VERSION_FIELDS = ("skill_version", "prompt_version", "model_id")
+
 
 class AuditEntry(BaseModel):
     """What happened. The writer adds id, timestamp and hashes. Never put 🔒 fields in here."""
@@ -62,6 +65,15 @@ def append_event(session: Session, entry: AuditEntry) -> AuditEvent:
     session.add(event)
     session.flush()
     return event
+
+
+def recorded_version(event: AuditEvent, field: str) -> str | None:
+    """Return one of `VERSION_FIELDS` for an event.
+
+    Early events kept these in `data`. The log is append-only, so they are read from there.
+    """
+    value = getattr(event, field) or event.data.get(field)
+    return str(value) if value else None
 
 
 def policy_audit_hook(session: Session, event: Mapping[str, Any]) -> None:
