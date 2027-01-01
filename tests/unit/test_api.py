@@ -1023,6 +1023,50 @@ def test_events_from_before_the_version_columns_still_name_their_model(api: Api)
     assert shown["model_id"] == "mock/deterministic" and shown["prompt_version"] == "p@1"
 
 
+def test_early_events_find_the_masked_text_their_step_sent(api: Api) -> None:
+    from relay.core.audit.writer import AuditEntry, append_event
+
+    run = api.run()
+    step_run_id = uuid.uuid4()
+    hour = timedelta(hours=1)
+    now = datetime.now(UTC)
+    for text, direction, at in (
+        ("first try", m.PayloadDirection.OUT, now - 2 * hour),
+        ("PAN <PAN_1>", m.PayloadDirection.OUT, now - hour),
+        ("the reply", m.PayloadDirection.IN, now - hour),
+        ("the analyst, later", m.PayloadDirection.OUT, now + hour),
+    ):
+        api.session.add(
+            m.ModelPayload(
+                run_id=run.id,
+                step_run_id=step_run_id,
+                direction=direction,
+                masked_text=text,
+                provider="p",
+                created_at=at,
+            )
+        )
+
+    def payload(action: str, data: dict[str, Any]) -> Any:
+        event = append_event(
+            api.session,
+            AuditEntry(
+                actor_type=m.ActorType.SYSTEM,
+                actor_id="engine",
+                action=action,
+                run_id=run.id,
+                step_run_id=step_run_id,
+                data=data,
+            ),
+        )
+        return api.client("auditor").get(f"/api/v1/audit/{event.id}").json()["payload"]
+
+    used = payload("step.succeeded", {"model_id": "mock/deterministic"})
+    unsure = payload("step.waiting_human", {"task_kind": "low_confidence"})
+    assert used["masked_text"] == unsure["masked_text"] == "PAN <PAN_1>"
+    assert payload("step.ready", {}) is None  # this event sent nothing
+
+
 def test_metrics_endpoint_uses_the_canonical_queries(api: Api) -> None:
     window = {"from": "2031-01-01T00:00:00Z", "to": "2031-02-01T00:00:00Z"}
     start = datetime(2031, 1, 2, tzinfo=UTC)

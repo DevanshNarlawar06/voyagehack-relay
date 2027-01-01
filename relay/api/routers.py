@@ -508,9 +508,7 @@ def get_audit_event(event_id: UUID, auth: Auth, session: Db) -> s.AuditEventDeta
     event = session.get(m.AuditEvent, event_id)
     if event is None:
         raise _not_found("This event")
-    payload = (
-        session.get(m.ModelPayload, event.masked_payload_ref) if event.masked_payload_ref else None
-    )
+    payload = views.sent_payload(session, event)
     return s.AuditEventDetailOut(
         **s.AuditEventOut.model_validate(event).model_dump(),
         payload=s.ModelPayloadOut.model_validate(payload) if payload else None,

@@ -161,7 +161,23 @@ def test_every_model_answer_is_logged_with_its_model_prompt_and_skill_version(re
             )
         )
         events = s.scalars(select(m.AuditEvent).where(m.AuditEvent.model_id.is_not(None))).all()
+        unsure = s.scalars(
+            select(m.AuditEvent).where(
+                m.AuditEvent.data["task_kind"].astext == "low_confidence",
+                m.AuditEvent.action == "step.waiting_human",
+            )
+        ).all()
+        sent = {
+            p.id: p.step_run_id
+            for p in s.scalars(
+                select(m.ModelPayload).where(m.ModelPayload.direction == m.PayloadDirection.OUT)
+            )
+        }
     assert called and called <= {event.step_run_id for event in events}
     for event in events:
         assert event.prompt_version and event.skill_version
         assert not {"model_id", "prompt_version", "skill_version"} & set(event.data)
+    # Each links the masked text that was sent, also when the answer was too unsure to use.
+    assert any(event.masked_payload_ref for event in unsure)
+    for event in [*events, *(e for e in unsure if e.step_run_id in sent.values())]:
+        assert event.masked_payload_ref and sent[event.masked_payload_ref] == event.step_run_id
