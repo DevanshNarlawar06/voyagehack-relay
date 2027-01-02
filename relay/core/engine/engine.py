@@ -31,7 +31,13 @@ from sqlalchemy import and_, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from relay.config import get_config
-from relay.core.audit.writer import AuditEntry, append_event, policy_audit_hook
+from relay.core.audit.writer import (
+    VERSION_FIELDS,
+    AuditEntry,
+    append_event,
+    last_sent_payload,
+    policy_audit_hook,
+)
 from relay.core.cost.writer import allocate_infra
 from relay.core.dsl.model import Step, WorkflowDefinition, parse_duration
 from relay.core.engine.ports import ConnectorResultLike, EngineDeps
@@ -69,6 +75,8 @@ ESCALATION_ACTION = "sla.escalation"
 # Tasks that decide the step's own action, as opposed to what to do about a problem with it.
 DECISION_TASKS = (m.HumanTaskKind.RESERVED_DECISION, m.HumanTaskKind.APPROVAL)
 ANALYST = "exception_analyst"
+# What a skill's step leaves on its audit event, in columns of their own.
+STAMP_FIELDS = (*VERSION_FIELDS, "masked_payload_ref")
 ANALYSE_ACTION = "exception.analyse"
 ANALYSED_TASKS = {
     m.HumanTaskKind.CONFLICT,
@@ -644,12 +652,17 @@ class Engine:
         if skill is None:
             raise PermanentError(f"unknown skill {step.uses}")
         # Skills run in process and return masked output, so they may see sealed inputs opened.
+        sent_before = last_sent_payload(s, run.id, sr.id)
         out = skill.run(unseal(inputs), run_id=run.id, step_run_id=sr.id)
-        stamp = {
+        versions = {
             "skill_version": out.skill_version,
             "prompt_version": out.prompt_version,
             "model_id": out.model_id,
         }
+        # Linked even when the answer was thrown away: the text still left our infrastructure.
+        # An earlier attempt's text is not this attempt's.
+        sent = last_sent_payload(s, run.id, sr.id)
+        stamp = {**versions, "masked_payload_ref": sent if sent != sent_before else None}
         if out.confidence is not None:
             gate = self._request(s, run, wf, step, sr, {**attrs, "confidence": out.confidence})
             decision, decision_id = self.policy.authorize(s, gate)
@@ -659,7 +672,8 @@ class Engine:
                 self._open_task(
                     s, run, wf, step, sr, kind=m.HumanTaskKind.LOW_CONFIDENCE, action=step.action,
                     role=decision.approver_role or "hr_ops", options=["accept", "retry", "override", "fail"],
-                    packet={"reason": decision.reason, "confidence": out.confidence, "proposed": dict(out.output), **stamp},
+                    packet={"reason": decision.reason, "confidence": out.confidence, "proposed": dict(out.output), **versions},
+                    stamp=stamp,
                 )  # fmt: skip
                 return
         self._finish(
@@ -782,6 +796,7 @@ class Engine:
         packet: Mapping[str, Any],
         user_id: uuid.UUID | None = None,
         status: m.StepStatus = m.StepStatus.WAITING_HUMAN,
+        stamp: Mapping[str, Any] | None = None,
     ) -> m.HumanTask:
         context = {"step": step.id, "workflow": f"{wf.name}@{wf.version}", **packet}
         if kind in ANALYSED_TASKS and ANALYST in self.deps.skills:
@@ -798,7 +813,12 @@ class Engine:
         s.flush()
         sr.lease_owner = None
         self._set_status(
-            s, wf, run, sr, status, data={"task_id": str(task.id), "task_kind": kind.value}
+            s,
+            wf,
+            run,
+            sr,
+            status,
+            data={"task_id": str(task.id), "task_kind": kind.value, **dict(stamp or {})},
         )
         self._advance(s, run, wf)
         return task
@@ -1365,6 +1385,8 @@ class Engine:
         reasoning: str | None = None,
     ) -> None:
         who = actor or ENGINE_ACTOR
+        details = {**({"step": sr.step_id} if sr else {}), **dict(data or {})}
+        stamp = {field: details.pop(field, None) for field in STAMP_FIELDS}
         append_event(
             s,
             AuditEntry(
@@ -1380,6 +1402,7 @@ class Engine:
                 workflow_def_version=f"{wf.name}@{wf.version}",
                 policy_version=decision.policy_version if decision else None,
                 reasoning=reasoning or (decision.reason if decision else None),
-                data={**({"step": sr.step_id} if sr else {}), **dict(data or {})},
+                data=details,
+                **stamp,
             ),
         )

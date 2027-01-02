@@ -140,3 +140,44 @@ def test_every_finished_joiners_aadhaar_expires_30_days_after_it_was_verified(re
     assert not set(verified) & set(retention.find_expired(first.isoformat())["documents"])
     after = (last + timedelta(days=1)).isoformat()
     assert set(verified) <= set(retention.find_expired(after)["documents"])
+
+
+def test_every_model_answer_is_logged_with_its_model_prompt_and_skill_version(report) -> None:  # type: ignore[no-untyped-def]
+    """The run page and the audit page explain an agent's step from these columns (PRD 16.3).
+
+    A step a person settled is left out: the model's answer was too unsure and was thrown away.
+    """
+    _, sessions, _ = report
+    with sessions() as s:
+        called = set(
+            s.scalars(
+                select(m.CostEvent.step_run_id)
+                .join(m.StepRun, m.StepRun.id == m.CostEvent.step_run_id)
+                .where(
+                    m.CostEvent.model_id.is_not(None),
+                    m.StepRun.kind == m.StepKind.SKILL,
+                    m.StepRun.human_touched.is_(False),
+                )
+            )
+        )
+        events = s.scalars(select(m.AuditEvent).where(m.AuditEvent.model_id.is_not(None))).all()
+        unsure = s.scalars(
+            select(m.AuditEvent).where(
+                m.AuditEvent.data["task_kind"].astext == "low_confidence",
+                m.AuditEvent.action == "step.waiting_human",
+            )
+        ).all()
+        sent = {
+            p.id: p.step_run_id
+            for p in s.scalars(
+                select(m.ModelPayload).where(m.ModelPayload.direction == m.PayloadDirection.OUT)
+            )
+        }
+    assert called and called <= {event.step_run_id for event in events}
+    for event in events:
+        assert event.prompt_version and event.skill_version
+        assert not {"model_id", "prompt_version", "skill_version"} & set(event.data)
+    # Each links the masked text that was sent, also when the answer was too unsure to use.
+    assert any(event.masked_payload_ref for event in unsure)
+    for event in [*events, *(e for e in unsure if e.step_run_id in sent.values())]:
+        assert event.masked_payload_ref and sent[event.masked_payload_ref] == event.step_run_id

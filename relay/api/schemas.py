@@ -9,6 +9,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 
+from relay.core.audit.writer import VERSION_FIELDS, recorded_version
+from relay.db.models import AuditEvent
+
 
 class UserOut(BaseModel):
     """A person, without anything sensitive."""
@@ -261,6 +264,15 @@ class AuditEventOut(BaseModel):
     data: dict[str, Any]
     prev_hash: str
     hash: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def _versions_of_early_events(cls, value: Any) -> Any:
+        """Show the versions of events written before they had their own columns."""
+        if not isinstance(value, AuditEvent):
+            return value
+        fields = {name: getattr(value, name) for name in AuditEventOut.model_fields}
+        return fields | {name: recorded_version(value, name) for name in VERSION_FIELDS}
 
 
 class ModelPayloadOut(BaseModel):

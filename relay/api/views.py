@@ -30,6 +30,7 @@ from relay.api.schemas import (
     TimelineEventOut,
 )
 from relay.api.task_packet import describe
+from relay.core.audit.writer import last_sent_payload, recorded_version
 from relay.core.dsl.model import parse_definition
 from relay.core.engine.sealed import unseal
 from relay.db import models as m
@@ -189,7 +190,9 @@ def run_detail(session: Session, run: m.WorkflowRun) -> RunDetailOut:
     )
     step_names = {step.id: step.step_id for step, _ in rows}
     models: dict[UUID, m.AuditEvent] = {
-        event.step_run_id: event for event in events if event.step_run_id and event.model_id
+        event.step_run_id: event
+        for event in events
+        if event.step_run_id and recorded_version(event, "model_id")
     }
 
     steps: list[StepOut] = []
@@ -216,8 +219,10 @@ def run_detail(session: Session, run: m.WorkflowRun) -> RunDetailOut:
                 )
                 if decision
                 else None,
-                model_id=model_event.model_id if model_event else None,
-                prompt_version=model_event.prompt_version if model_event else None,
+                model_id=recorded_version(model_event, "model_id") if model_event else None,
+                prompt_version=recorded_version(model_event, "prompt_version")
+                if model_event
+                else None,
                 error=_error_text(step.error),
             )
         )
@@ -469,3 +474,17 @@ def employee_detail(session: Session, employee_id: UUID) -> EmployeeDetailOut | 
             for r in requests
         ],
     )
+
+
+def sent_payload(session: Session, event: m.AuditEvent) -> m.ModelPayload | None:
+    """Return the masked text an event's step sent to a model, or None if it sent nothing.
+
+    Early events have no link, so the text is found by step: the last one sent before the event.
+    """
+    ref = event.masked_payload_ref
+    used_model = (
+        recorded_version(event, "model_id") or event.data.get("task_kind") == "low_confidence"
+    )
+    if ref is None and used_model and event.run_id and event.step_run_id:
+        ref = last_sent_payload(session, event.run_id, event.step_run_id, before=event.ts)
+    return session.get(m.ModelPayload, ref) if ref else None

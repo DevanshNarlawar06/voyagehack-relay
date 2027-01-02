@@ -13,10 +13,13 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from relay.core.audit.chain import CHAINED_FIELDS, GENESIS_HASH, compute_hash
-from relay.db.models import ActorType, AuditEvent
+from relay.db.models import ActorType, AuditEvent, ModelPayload, PayloadDirection
 
 # Arbitrary fixed key for pg_advisory_xact_lock: appends form one global chain.
 _CHAIN_LOCK = 7_203_114_601
+
+# What produced a skill's answer. Each has its own column on `audit_events`.
+VERSION_FIELDS = ("skill_version", "prompt_version", "model_id")
 
 
 class AuditEntry(BaseModel):
@@ -62,6 +65,29 @@ def append_event(session: Session, entry: AuditEntry) -> AuditEvent:
     session.add(event)
     session.flush()
     return event
+
+
+def recorded_version(event: AuditEvent, field: str) -> str | None:
+    """Return one of `VERSION_FIELDS` for an event.
+
+    Early events kept these in `data`. The log is append-only, so they are read from there.
+    """
+    value = getattr(event, field) or event.data.get(field)
+    return str(value) if value else None
+
+
+def last_sent_payload(
+    session: Session, run_id: uuid.UUID, step_run_id: uuid.UUID, before: datetime | None = None
+) -> uuid.UUID | None:
+    """Return the id of the last masked text a step sent to a model, if it sent any."""
+    query = select(ModelPayload.id).where(
+        ModelPayload.run_id == run_id,
+        ModelPayload.step_run_id == step_run_id,
+        ModelPayload.direction == PayloadDirection.OUT,
+    )
+    if before is not None:
+        query = query.where(ModelPayload.created_at <= before)
+    return session.scalar(query.order_by(ModelPayload.created_at.desc()).limit(1))
 
 
 def policy_audit_hook(session: Session, event: Mapping[str, Any]) -> None:
