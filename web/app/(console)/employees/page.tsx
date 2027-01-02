@@ -7,7 +7,7 @@ import { Suspense, useState } from "react";
 
 import { ResignationForm } from "@/components/resignation-form";
 import { RunStatusBadge } from "@/components/status";
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, type Tone } from "@/components/ui";
+import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, buttonVariants, type Tone } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { dateTime, humanize } from "@/lib/format";
@@ -108,9 +108,20 @@ function EmployeeDetail({ employee }: { employee: EmployeeSummary }) {
 function EmployeesContent({ person }: { person: string | null }) {
   const [open, setOpen] = useState<string | null>(person);
   const employees = useQuery({ queryKey: ["employees"], queryFn: () => api.employees() });
+  const { hasRole } = useAuth();
   return (
     <>
-      <PageHeader title="Employees" description="The system of record: who is where in their lifecycle, and what they have agreed to." />
+      <PageHeader
+        title="Employees"
+        description="The system of record: who is where in their lifecycle, and what they have agreed to."
+        actions={
+          hasRole("hr_admin") && (
+            <Link href="/employees/import" className={buttonVariants({ variant: "primary" })}>
+              Import people
+            </Link>
+          )
+        }
+      />
       {employees.isPending && <LoadingState label="Loading employees" />}
       {employees.isError && <ErrorState error={employees.error} onRetry={() => employees.refetch()} />}
       {employees.data?.length === 0 && <EmptyState title="No employees yet" description="Records appear once onboarding starts or the seed data is loaded." />}

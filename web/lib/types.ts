@@ -640,6 +640,47 @@ export interface ChatLinkCode {
   open_url: string | null;
 }
 
+export type ImportKind = "employees" | "leave" | "new_hires" | "applicants";
+
+/** What HR changed by hand, per file: header -> field, or "" to leave the column out. */
+export type ImportChoices = Record<string, { kind?: ImportKind; columns?: Record<string, string> }>;
+
+export interface ImportTotals {
+  employees: number;
+  leave_balances: number;
+  new_hires: number;
+  applicants: number;
+  sign_ins: number;
+}
+
+export interface ImportTable {
+  source: string;
+  kind: ImportKind | null;
+  columns: { header: string; field: string | null }[];
+  missing: string[];
+  rows: number;
+  new: number;
+  already: number;
+  skipped: number;
+}
+
+export interface ImportCheck {
+  /** Importing needs this back, so what is saved is what was checked. */
+  fingerprint: string;
+  ready: boolean;
+  totals: ImportTotals;
+  tables: ImportTable[];
+  issues: { source: string; row: number | null; who: string; level: "skipped" | "note"; message: string }[];
+  issues_total: number;
+  left_out: { name: string; why: string }[];
+  kinds: { name: ImportKind; label: string; fields: { name: string; label: string; required: boolean }[] }[];
+}
+
+export interface ImportResult {
+  totals: ImportTotals;
+  not_started: string[];
+}
+
 export interface RelayApi {
   agents(): Promise<Agent[]>;
   agentActivity(): Promise<AgentActivity[]>;
@@ -688,6 +729,9 @@ export interface RelayApi {
   definitions(): Promise<Definition[]>;
   employees(): Promise<EmployeeSummary[]>;
   employee(id: string): Promise<EmployeeRecord>;
+  /** Say what an import would do. Saves nothing. */
+  checkImport(files: File[], choices: ImportChoices, agreed: boolean): Promise<ImportCheck>;
+  runImport(files: File[], choices: ImportChoices, agreed: boolean, fingerprint: string): Promise<ImportResult>;
   hires(): Promise<Hire[]>;
   hireManagers(): Promise<HireManager[]>;
   createHire(hire: NewHire): Promise<Hire>;

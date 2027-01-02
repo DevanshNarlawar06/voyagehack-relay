@@ -30,6 +30,9 @@ import type {
   Hire,
   HireManager,
   HumanTask,
+  ImportCheck,
+  ImportChoices,
+  ImportResult,
   KillScope,
   KillSwitch,
   MetricsSummary,
@@ -102,6 +105,14 @@ function createHttpApi(baseUrl: string): RelayApi {
   }
   const post = <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+  const upload = <T>(path: string, files: File[], choices: ImportChoices, agreed: boolean, fingerprint?: string) => {
+    const form = new FormData();
+    files.forEach((file) => form.append("files", file));
+    form.append("choices", JSON.stringify(choices));
+    form.append("agreed", String(agreed));
+    if (fingerprint) form.append("fingerprint", fingerprint);
+    return request<T>(path, { method: "POST", body: form });
+  };
   const workflow = (name: string) => `/workflows/${encodeURIComponent(name)}`;
 
   return {
@@ -191,6 +202,9 @@ function createHttpApi(baseUrl: string): RelayApi {
     definitions: () => request<Definition[]>("/definitions"),
     employees: () => request<EmployeeSummary[]>("/employees"),
     employee: (id) => request<EmployeeRecord>(`/employees/${encodeURIComponent(id)}`),
+    checkImport: (files, choices, agreed) => upload<ImportCheck>("/imports/check", files, choices, agreed),
+    runImport: (files, choices, agreed, fingerprint) =>
+      upload<ImportResult>("/imports", files, choices, agreed, fingerprint),
     hires: () => request<Hire[]>("/hires"),
     hireManagers: () => request<HireManager[]>("/hires/managers"),
     createHire: (hire) => post<Hire>("/hires", hire),

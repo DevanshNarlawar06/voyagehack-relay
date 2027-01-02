@@ -628,3 +628,16 @@ test.describe("on a phone", () => {
     }
   });
 });
+
+test("an HR Admin checks another system's files before importing them", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await go(page, "Employees");
+  await page.getByRole("link", { name: "Import people" }).click();
+  await page.getByLabel("Files to import").setInputFiles({ name: "staff.csv", mimeType: "text/csv", buffer: Buffer.from("Emp ID\n") });
+  await expect(page.getByRole("heading", { name: "Ready to import" })).toBeVisible();
+  await expect(page.getByText("Joining date is empty.")).toBeVisible();
+  await page.getByText("4 of 5 columns matched").click();
+  await page.getByLabel("What Blood Group holds").selectOption("department");
+  await page.getByRole("button", { name: "Import now" }).click();
+  await expect(page.getByText("Imported", { exact: true })).toBeVisible();
+});
