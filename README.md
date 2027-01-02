@@ -281,6 +281,9 @@ Each employee's lifecycle from hire to exit, with workflows, documents, consents
 
 ![Employees](docs/images/10-employees.png)
 
+An HR Admin can bring people in from another HR system: drop in a ZIP, Excel or CSV export, see what
+every row would do, then import. See [docs/data-import.md](docs/data-import.md).
+
 ### Data requests (DPDP)
 
 Access, correction and erasure requests. Erasure is weighed against retention law and reserved for HR Admin.
@@ -568,6 +571,7 @@ scripts/       sync.sh, post.sh, status.sh (session coordination)
 | [docs/architecture.md](docs/architecture.md) | How Relay is built and why: engine, policy, connectors, models, audit, cost |
 | [docs/cost-projection.md](docs/cost-projection.md) | Measured cost per onboarding and the monthly projection formula |
 | [docs/developer-guide.md](docs/developer-guide.md) | How to add a workflow, skill, connector or policy |
+| [docs/data-import.md](docs/data-import.md) | Moving people in from another HR system |
 | [docs/slack.md](docs/slack.md) | The Slack app and how to set it up |
 | [docs/chat-apps.md](docs/chat-apps.md) | Discord and WhatsApp, and connecting an account |
 | [docs/teams.md](docs/teams.md) | Design for a Microsoft Teams adapter beside Slack, with no core change |
