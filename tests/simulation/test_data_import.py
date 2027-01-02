@@ -25,6 +25,8 @@ from relay.seeding.load import load
 from tests.simulation.harness import FakeClock, clean
 from tests.simulation.test_talent import ADMIN, BOSS, HR, RESUME, World
 
+OWNER = "owner@relay.test"
+
 pytestmark = pytest.mark.db
 
 STAFF = """Employee Number,Employee Name,Work Email,Date of Joining,Designation,Department,Reporting Manager,Employment Status,Last Working Day,PAN Number,Aadhaar Number,Account Number
@@ -82,12 +84,12 @@ def _archive(world: World) -> Files:
     return [("files", ("export.zip", out.getvalue()))]
 
 
-def _check(world: World, files: Files, email: str = ADMIN, **data: Any) -> httpx.Response:
+def _check(world: World, files: Files, email: str = OWNER, **data: Any) -> httpx.Response:
     return world.login(email).post("/api/v1/imports/check", files=files, data=data)
 
 
 def _run(world: World, files: Files, mark: str, **data: Any) -> httpx.Response:
-    return world.login(ADMIN).post(
+    return world.login(OWNER).post(
         "/api/v1/imports", files=files, data={"fingerprint": mark} | data
     )
 
@@ -97,8 +99,8 @@ def _count(world: World, model: type[m.Base]) -> int:
         return s.scalar(select(func.count()).select_from(model)) or 0
 
 
-def test_only_an_hr_admin_may_import(world: World) -> None:
-    for email in (HR, BOSS):
+def test_only_the_owner_may_import(world: World) -> None:
+    for email in (ADMIN, HR, BOSS):
         assert _check(world, _archive(world), email).status_code == 403
 
 

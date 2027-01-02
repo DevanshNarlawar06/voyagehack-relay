@@ -54,7 +54,7 @@ def demo_users(session: Db, services: Services) -> list[s.UserOut]:
     if not services.config.app.demo_mode:
         raise _not_found("This page")
     users = session.scalars(select(m.User).order_by(m.User.display_name))
-    return [s.UserOut.model_validate(user) for user in users]
+    return [s.UserOut.model_validate(user) for user in users if user.roles]
 
 
 @router.post("/auth/demo-login", tags=["auth"])
@@ -73,7 +73,7 @@ def demo_login(body: s.LoginIn, request: Request, session: Db, services: Service
             status.HTTP_401_UNAUTHORIZED, "Enter the access code you were given for this demo."
         )
     user = session.scalar(select(m.User).where(m.User.email == body.email))
-    if user is None:
+    if user is None or not user.roles:  # no roles: their access was taken away
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown demo user.")
     return s.SessionOut(
         token=issue_token(user.email, services.config), user=s.UserOut.model_validate(user)

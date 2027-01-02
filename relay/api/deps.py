@@ -96,7 +96,8 @@ Services = Annotated[ApiServices, Depends(get_services)]
 Db = Annotated[Session, Depends(get_session)]
 
 
-def _secret(config: RelayConfig) -> str:
+def signing_secret(config: RelayConfig) -> str:
+    """The key that signs sessions and invitations."""
     secret = get_settings().relay_jwt_secret
     if secret in _PUBLIC_JWT_SECRETS and not config.app.demo_mode:
         raise RuntimeError("RELAY_JWT_SECRET must be set outside demo mode")
@@ -108,7 +109,7 @@ def issue_token(email: str, config: RelayConfig) -> str:
     """Sign a demo session token. Roles are read from the database on each request, not from here."""
     now = datetime.now(UTC)
     claims = {"sub": email, "iat": now, "exp": now + _TOKEN_LIFETIME}
-    return jwt.encode(claims, _secret(config), algorithm=_JWT_ALGORITHM)
+    return jwt.encode(claims, signing_secret(config), algorithm=_JWT_ALGORITHM)
 
 
 def get_current_user(
@@ -127,7 +128,7 @@ def get_current_user(
     try:
         claims = jwt.decode(
             authorization.removeprefix("Bearer "),
-            _secret(services.config),
+            signing_secret(services.config),
             algorithms=[_JWT_ALGORITHM],
         )
     except jwt.PyJWTError:

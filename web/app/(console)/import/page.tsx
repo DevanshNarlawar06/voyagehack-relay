@@ -431,7 +431,7 @@ export default function ImportPage() {
         title="Import people"
         description="A one-time move from your old HR system."
       />
-      {hasRole("hr_admin") ? <Import /> : <EmptyState title="Only an HR Admin can import people" />}
+      {hasRole("owner") ? <Import /> : <EmptyState title="Only the Owner can import people" />}
     </>
   );
 }

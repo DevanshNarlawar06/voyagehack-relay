@@ -12,7 +12,7 @@ async function signIn(page: Page, name: string) {
 }
 
 // Fixture state lives in the page, so the journey moves with in-app links rather than reloads.
-const FOLDED = ["Import people", "Company", "Chat apps", "Data requests", "Runs", "Insights", "Policies", "Controls", "Audit", "Registry"];
+const FOLDED = ["Company", "Chat apps", "Data requests", "Runs", "Insights", "Policies", "Controls", "Audit", "Registry"];
 
 async function go(page: Page, label: string) {
   const nav = page.getByRole("navigation", { name: "Main" });
@@ -686,8 +686,8 @@ test.describe("on a phone", () => {
   });
 });
 
-test("an HR Admin checks another system's files before importing them", async ({ page }) => {
-  await signIn(page, "Meera Nair");
+test("the Owner checks another system's files before importing them", async ({ page }) => {
+  await signIn(page, "Nisha Bedi");
   await go(page, "Import people");
   await page.getByLabel("Files to import").setInputFiles({ name: "staff.csv", mimeType: "text/csv", buffer: Buffer.from("Emp ID\n") });
   await expect(page.getByRole("heading", { name: "Ready to import" })).toBeVisible();
@@ -699,4 +699,28 @@ test("an HR Admin checks another system's files before importing them", async ({
   await page.getByLabel("What Blood Group holds").selectOption("department");
   await page.getByRole("button", { name: "Import now" }).click();
   await expect(page.getByText("Imported", { exact: true })).toBeVisible();
+});
+
+test("the Owner invites someone and takes their access away", async ({ page }) => {
+  await signIn(page, "Nisha Bedi");
+  await expect(page.getByRole("heading", { name: "Set up your company" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Inbox" })).toHaveCount(0);
+  await go(page, "People with access");
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  await page.getByLabel("Name").fill("Zoya Ali");
+  await page.getByLabel("Work email").fill("zoya@tbo-demo.test");
+  await page.getByRole("button", { name: "Create link" }).click();
+  await expect(page.getByLabel("Sign-in link for Zoya Ali")).toHaveValue(/\/join\?token=/);
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Remove Zoya Ali" }).click();
+  await page.getByRole("button", { name: "Yes, remove" }).click();
+  await expect(page.getByText("Zoya Ali")).toBeHidden();
+});
+
+test("a new joiner opens their link and sees only their own onboarding", async ({ page }) => {
+  await page.goto("/join?token=demo");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Ira" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send documents" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(2);
 });

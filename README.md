@@ -281,7 +281,7 @@ Each employee's lifecycle from hire to exit, with workflows, documents, consents
 
 ![Employees](docs/images/10-employees.png)
 
-An HR Admin can bring people in from another HR system: drop in a ZIP, Excel or CSV export, see what
+The Owner can bring people in from another HR system: drop in a ZIP, Excel or CSV export, see what
 every row would do, then import. See [docs/data-import.md](docs/data-import.md).
 
 ### Data requests (DPDP)

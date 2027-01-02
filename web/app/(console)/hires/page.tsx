@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, type Tone } from "@/components/ui";
+import { LinkToSend } from "@/components/link-to-send";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { inr } from "@/lib/format";
@@ -128,6 +129,7 @@ function NewHireForm({ chosen, onDone }: { chosen?: ApplicantPage; onDone: () =>
 }
 
 function HireRow({ hire, canStart }: { hire: Hire; canStart: boolean }) {
+  const link = useMutation({ mutationFn: () => api.joinerLink(hire.candidate_ref) });
   const client = useQueryClient();
   const start = useMutation({
     mutationFn: () => api.startOnboarding(hire.candidate_ref),
@@ -148,9 +150,14 @@ function HireRow({ hire, canStart }: { hire: Hire; canStart: boolean }) {
       </span>
       <span className="ml-auto">
         {hire.run_id && canStart && (
-          <Link href={`/runs/${hire.run_id}`} className="hover:underline">
-            Follow onboarding
-          </Link>
+          <span className="flex items-center gap-3">
+            <Button size="sm" variant="ghost" disabled={link.isPending} onClick={() => link.mutate()} aria-label={`Sign-in link for ${hire.full_name}`}>
+              Sign-in link
+            </Button>
+            <Link href={`/runs/${hire.run_id}`} className="hover:underline">
+              Follow onboarding
+            </Link>
+          </span>
         )}
         {!hire.run_id && canStart && hire.offer_status === "approved" && (
           <Button size="sm" variant="primary" disabled={start.isPending} onClick={() => start.mutate()} aria-label={`Start onboarding for ${hire.full_name}`}>
@@ -158,6 +165,12 @@ function HireRow({ hire, canStart }: { hire: Hire; canStart: boolean }) {
           </Button>
         )}
       </span>
+      {link.data && <LinkToSend name={hire.full_name} token={link.data.token} />}
+      {link.isError && (
+        <p role="alert" className="w-full text-danger">
+          {errorMessage(link.error)}
+        </p>
+      )}
       {start.isError && (
         <p role="alert" className="w-full text-danger">
           {errorMessage(start.error)}

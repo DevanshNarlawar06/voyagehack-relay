@@ -1,6 +1,7 @@
 # Seeded console users (PRD 16.1, demo auth). All synthetic; sign-in has no password, by design,
 # and only exists while config/app.yaml has demo_mode: true.
 users:
+  - { email: owner@tbo-demo.test, display_name: Nisha Bedi, roles: [owner] }
   - { email: hr.admin@tbo-demo.test, display_name: Meera Nair, roles: [hr_admin, hr_ops] }
   - { email: hr.ops@tbo-demo.test, display_name: Rohan Das, roles: [hr_ops] }
   - { email: manager@tbo-demo.test, display_name: Anita Pillai, roles: [manager] }

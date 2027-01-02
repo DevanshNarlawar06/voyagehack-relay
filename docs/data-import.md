@@ -1,6 +1,6 @@
 # Importing people from another HR system
 
-An HR Admin can move a company into Relay from **More pages > Import people**. Drop in a ZIP, or any
+The Owner can move a company into Relay from **More pages > Import people**. Drop in a ZIP, or any
 number of Excel and CSV files. Relay recognises what each file holds, checks every row, and shows
 what would happen. Nothing is saved until **Import now** is pressed.
 
@@ -18,7 +18,7 @@ has a few mistakes on purpose, so you can see how they are reported. Its applica
 | Applicants | name, email, an open job, a resume (a file in the upload, or text) | whether they agreed |
 
 Files can come in any order and under any name. Title lines above the header are skipped. If a
-column or a file is not recognised, HR chooses what it is on the screen.
+column or a file is not recognised, you choose what it is on the screen.
 
 ## What the import will not do
 

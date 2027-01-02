@@ -27,7 +27,11 @@ import type {
   User,
 } from "@/lib/types";
 
+const JOINER: User = { email: "ira.menon@applicant.test", display_name: "Ira Menon", roles: ["new_joiner"] };
+const TEAM_ROLES = ["owner", "hr_admin", "hr_ops", "approver_offer", "approver_finance", "approver_it_spend", "it_ops", "auditor", "developer"];
+
 const USERS: User[] = [
+  { email: "owner@tbo-demo.test", display_name: "Nisha Bedi", roles: ["owner"] },
   { email: "hr.admin@tbo-demo.test", display_name: "Meera Nair", roles: ["hr_admin", "hr_ops"] },
   { email: "hr.ops@tbo-demo.test", display_name: "Rohan Das", roles: ["hr_ops"] },
   { email: "it.approver@tbo-demo.test", display_name: "Kabir Shah", roles: ["approver_it_spend"] },
@@ -528,6 +532,7 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
     },
   ];
 
+  const team = USERS.filter((user) => !user.roles.includes("manager"));
   const hires: Hire[] = [
     {
       candidate_ref: "HIRE-1",
@@ -750,6 +755,38 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
       const employee = employees.find((e) => e.id === id);
       return employee ? wait(employee) : Promise.reject(new Error("Employee not found."));
     },
+    team: () =>
+      wait({
+        members: team.map((user) => ({ ...user, joined: true, you: user.roles.includes("owner") })),
+        roles: TEAM_ROLES,
+      }),
+    inviteMember: ({ name, email, role }) => {
+      if (team.some((user) => user.email === email)) return Promise.reject(new Error("Someone already signs in with this email."));
+      team.push({ email, display_name: name, roles: [role] });
+      return wait({ email, token: "demo" });
+    },
+    memberLink: (email) => wait({ email, token: "demo" }),
+    removeMember: (email) => {
+      team.splice(team.findIndex((user) => user.email === email), 1);
+      return wait(undefined);
+    },
+    join: () => wait({ token: "fixture-token", user: JOINER }),
+    joinerLink: () => wait({ email: JOINER.email, token: "demo" }),
+    myOnboarding: () =>
+      wait({
+        role_title: "Analyst",
+        department: "Operations",
+        joining_date: "2027-01-18",
+        todo: "documents" as const,
+        stages: [
+          { label: "Send your documents", status: "now" as const },
+          { label: "We check your documents", status: "later" as const },
+          { label: "We set up your laptop, accounts and pay", status: "later" as const },
+          { label: "Read the company policies", status: "later" as const },
+          { label: "Ready for day one", status: "later" as const },
+        ],
+      }),
+    myOnboardingLink: () => wait({ todo: "documents" as const, token: "demo" }),
     checkImport: (files) => wait(demoImport(files)),
     runImport: (files) => wait({ totals: demoImport(files).totals, not_started: [] }),
     hires: () => wait(hires.map((hire) => ({ ...hire }))),

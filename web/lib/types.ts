@@ -640,6 +640,28 @@ export interface ChatLinkCode {
   open_url: string | null;
 }
 
+export interface TeamMember {
+  email: string;
+  display_name: string;
+  roles: string[];
+  joined: boolean;
+  you: boolean;
+}
+
+/** A one-time token for /join. Shown once, never stored. */
+export interface JoinLink {
+  email: string;
+  token: string;
+}
+
+export interface MyOnboarding {
+  role_title: string | null;
+  department: string | null;
+  joining_date: string | null;
+  stages: { label: string; status: "done" | "now" | "later" }[];
+  todo: "documents" | "policies" | null;
+}
+
 export type ImportKind = "employees" | "leave" | "new_hires" | "applicants";
 
 /** What HR changed by hand, per file: header -> field, or "" to leave the column out. */
@@ -729,6 +751,15 @@ export interface RelayApi {
   definitions(): Promise<Definition[]>;
   employees(): Promise<EmployeeSummary[]>;
   employee(id: string): Promise<EmployeeRecord>;
+  team(): Promise<{ members: TeamMember[]; roles: string[] }>;
+  inviteMember(person: { name: string; email: string; role: string }): Promise<JoinLink>;
+  memberLink(email: string): Promise<JoinLink>;
+  removeMember(email: string): Promise<void>;
+  /** Sign in with a one-time link. */
+  join(token: string): Promise<Session>;
+  joinerLink(candidateRef: string): Promise<JoinLink>;
+  myOnboarding(): Promise<MyOnboarding>;
+  myOnboardingLink(): Promise<{ todo: "documents" | "policies"; token: string }>;
   /** Say what an import would do. Saves nothing. */
   checkImport(files: File[], choices: ImportChoices, agreed: boolean): Promise<ImportCheck>;
   runImport(files: File[], choices: ImportChoices, agreed: boolean, fingerprint: string): Promise<ImportResult>;
