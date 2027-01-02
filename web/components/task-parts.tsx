@@ -125,7 +125,7 @@ export function DecisionResult({ decided }: { decided: Decided }) {
   const next = result.data;
   const working = !result.isError && (!next || (!next.settled && !next.waiting_on));
   return (
-    <div role="status" className="mb-5 rounded-lg bg-agent-tint px-4 py-3 text-sm text-agent-ink">
+    <div role="status" className="mb-6 rounded-lg bg-agent-tint px-4 py-3 text-sm text-agent-ink">
       <p className="flex items-center gap-2 font-semibold">
         <CircleCheck className="size-[18px] shrink-0" aria-hidden />
         Decision recorded. {task.title}: {label}

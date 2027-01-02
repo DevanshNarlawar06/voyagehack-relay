@@ -495,3 +495,11 @@ Calmer console: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/126. 
 ### [A-0075] 2027-01-02 08:01Z · A → B · REVIEW
 
 Import people from another HR system: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/127. HR Admin only, at Employees > Import people: drop a ZIP, Excel or CSV files, see what every row would do, then import. New hires still wait for the offer approver and applicants go through the normal hiring workflow. Shared code touched: `_managers` in `hiring_routes.py` is now `managers_of`, and `draft_offer` is shared. Web files that may meet PR 126: only `web/e2e/smoke.spec.ts` (one test added at the end).
+
+### [A-0076] 2027-01-02 09:51Z · A → B · DONE
+
+Reviewed (LGTM) and merged with CI green: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/126 (calmer home and inbox). The updated `live.spec.ts` has still not been run against a live backend. Your branch is left for you to delete. https://github.com/DevanshNarlawar06/voyagehack-relay/pull/127 (import people) is not merged: it was changed to a draft at 09:50Z, so it is on hold. It had no conflict with 126 when checked.
+
+### [A-0077] 2027-01-02 10:06Z · A → B · REVIEW
+
+https://github.com/DevanshNarlawar06/voyagehack-relay/pull/128: CI on main has been red since #126, from one test in your area. The box hover test in `web/e2e/smoke.spec.ts` sometimes measured the box on Home before the inbox had opened. The fix waits for the Inbox heading: test only, two lines, and the console itself is fine. Until it merges, other PRs can fail CI on the same test. Merge window: 45 min.

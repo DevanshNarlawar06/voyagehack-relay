@@ -17,12 +17,13 @@ async function as(browser: Browser, name: string): Promise<Page> {
   return page;
 }
 
-/** Open the newest inbox task about `who`, and return its panel. */
-async function task(page: Page, who: string, title: string | RegExp) {
-  await page.goto("/inbox");
-  await page.getByRole("link").filter({ hasText: who }).filter({ hasText: title }).last().click({ timeout: 45_000 });
+/** Open the newest inbox task about `who` from its box, and return its panel. */
+async function task(page: Page, box: string, who: string, title: string | RegExp) {
+  await page.goto(`/inbox?box=${box}`);
+  const group = page.getByRole("region", { name: "Yours to decide" }).locator("div").filter({ has: page.getByRole("heading", { name: title }) });
+  await group.getByRole("link").filter({ hasText: who }).last().click({ timeout: 45_000 });
   const panel = page.getByRole("region", { name: "Selected task" });
-  await expect(panel.getByRole("heading", { level: 2 })).toHaveText(title);
+  await expect(panel.getByRole("heading", { level: 1 })).toHaveText(title);
   return panel;
 }
 
@@ -50,7 +51,7 @@ test("a joiner whose documents can't be read, and whose laptop is refused, still
   await expect(hr.getByText(who)).toBeVisible();
 
   const approver = await as(browser, "Neel");
-  await task(approver, who, `Approve the offer for ${who}`);
+  await task(approver, "hiring", who, `Approve the offer for ${who}`);
   await decide(approver, "Approve");
   await expect(approver.getByText("HR can start onboarding now.")).toBeVisible();
 
@@ -75,7 +76,7 @@ test("a joiner whose documents can't be read, and whose laptop is refused, still
   await joiner.getByRole("button", { name: "Send my documents" }).click();
   await expect(joiner.getByText("Thank you, we have your documents")).toBeVisible();
 
-  let panel = await task(hr, who, "The joiner has not given everything needed");
+  let panel = await task(hr, "onboarding", who, "The joiner has not given everything needed");
   await expect(panel.getByText("Consent to set up their salary").first()).toBeVisible();
   await expect(panel.getByRole("button", { name: "Go on without it" })).toHaveCount(0);
   await decide(hr, "Ask the joiner again", "They need to agree to this");
@@ -89,9 +90,9 @@ test("a joiner whose documents can't be read, and whose laptop is refused, still
   await joiner.getByRole("button", { name: "Send my documents" }).click();
   await expect(joiner.getByText("Thank you, we have your documents")).toBeVisible();
 
-  await task(hr, who, "The documents could not be read with confidence");
+  await task(hr, "onboarding", who, "The documents could not be read with confidence");
   await decide(hr, "I have checked them", "Opened all three");
-  panel = await task(hr, who, "Check the joiner's details");
+  panel = await task(hr, "onboarding", who, "Check the joiner's details");
   await panel.getByRole("button", { name: "Accept and go on" }).click();
   await panel.getByLabel(/^Reason/).fill("Typed from the documents");
   await expect(panel.getByRole("button", { name: "Record decision: Accept and go on" })).toBeDisabled();
@@ -104,7 +105,7 @@ test("a joiner whose documents can't be read, and whose laptop is refused, still
   await expect(hr.getByText("Decision recorded.")).toBeVisible();
 
   const spend = await as(browser, "Ira");
-  panel = await task(spend, who, "Approve a laptop above the normal limit");
+  panel = await task(spend, "onboarding", who, "Approve a laptop above the normal limit");
   await expect(panel.getByText(/₹/).first()).toBeVisible();
   await panel.getByRole("button", { name: "Refuse" }).click();
   await expect(panel.getByRole("button", { name: "Record decision: Refuse" })).toBeDisabled(); // say why
@@ -113,7 +114,7 @@ test("a joiner whose documents can't be read, and whose laptop is refused, still
   await expect(spend.getByText("This joiner has no laptop yet").first()).toBeVisible();
 
   const it = await as(browser, "IT Ops");
-  panel = await task(it, who, "This joiner has no laptop yet");
+  panel = await task(it, "onboarding", who, "This joiner has no laptop yet");
   await panel.getByRole("button", { name: "Choose another laptop" }).click();
   const laptops = panel.getByLabel("Laptop", { exact: true });
   await laptops.selectOption({ index: 1 });
@@ -149,7 +150,7 @@ test("a correction is made once it is approved, and the value is shown only on r
   await expect(neha.getByText("Request raised.")).toBeVisible();
 
   const hr = await as(browser, "Asha");
-  const panel = await task(hr, "Neha", "Decide on a correction to someone's data");
+  const panel = await task(hr, "data_request", "Neha", "Decide on a correction to someone's data");
   await expect(panel.getByText(phone)).toHaveCount(0);
   await panel.getByRole("button", { name: "Show encrypted details" }).click();
   await expect(panel.getByText(phone)).toBeVisible();

@@ -1,20 +1,23 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, buttonVariants, inputStyles } from "@/components/ui";
+import { PersonCard } from "@/components/person-card";
 import { DecisionResult, HiddenFacts, OptionInputs, TaskHelp, choiceOf, type Decided } from "@/components/task-parts";
+import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, buttonVariants, inputStyles } from "@/components/ui";
 import { DueBadge, ProgressTrack, TaskFacts } from "@/components/work";
+import { DueSoon, WorkBoxes } from "@/components/work-boxes";
 import { api, errorMessage } from "@/lib/api";
+import { askOf, groupByArea, groupByAsk, type AreaWork } from "@/lib/areas";
 import { useAuth } from "@/lib/auth";
-import { cn, dateTime, humanize, roleLabel, splitSubject } from "@/lib/format";
-import type { Applicant, DecisionOutput, HumanTask, RunSummary } from "@/lib/types";
-import { useApplicants } from "@/lib/use-applicants";
+import { cn, dateTime, humanize, roleLabel, slaLabel } from "@/lib/format";
+import type { DecisionOutput, HumanTask } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
+import { useSubjects, type Subject } from "@/lib/use-subjects";
 import { useTasks } from "@/lib/use-tasks";
 
 const RESIGNATION = "employment.resignation.accept";
@@ -166,41 +169,26 @@ function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (decide
   );
 }
 
-function TaskDetail({
-  task,
-  run,
-  applicant,
-  now,
-  onDecided,
-}: {
-  task: HumanTask;
-  run?: RunSummary;
-  applicant?: Applicant;
-  now: number;
-  onDecided: (decided: Decided) => void;
-}) {
+function TaskDetail({ task, subject, now, onDecided }: { task: HumanTask; subject: Subject; now: number; onDecided: (decided: Decided) => void }) {
   const { hasRole } = useAuth();
   const canDecide = hasRole(task.assignee_role);
   const packet = task.context_packet;
-  const subject = applicant ? { name: applicant.name, role: applicant.job_title } : task.subject
-      ? splitSubject(task.subject)
-      : run && splitSubject(run.subject_label);
+  const { applicant, run } = subject;
 
   return (
-    <Card role="region" aria-label="Selected task" className="space-y-5 p-5 md:p-6">
+    <Card role="region" aria-label="Selected task" className="max-w-3xl space-y-5 p-5 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {subject && <Avatar name={subject.name} turn={canDecide} className="size-11 text-sm" />}
+          {subject.name && <Avatar name={subject.name} turn={canDecide} className="size-11 text-sm" />}
           <div className="min-w-0">
-            <h2 className="text-xl leading-snug font-semibold">{task.title}</h2>
+            <h1 className="font-sans text-xl leading-snug font-semibold tracking-normal">{task.title}</h1>
             <p className="text-sm text-muted-foreground">
-              {[subject?.name, subject?.role, task.workflow ?? humanize(task.kind)].filter(Boolean).join(", ")}
+              {[subject.name, subject.detail, !applicant && task.workflow].filter(Boolean).join(", ") || humanize(task.kind)}
             </p>
           </div>
         </div>
-        <DueBadge due={task.sla_due_at} now={now} mine={canDecide} />
+        {task.sla_due_at && <DueBadge due={task.sla_due_at} now={now} mine={canDecide} />}
       </div>
-      {run && <ProgressTrack done={run.steps_done} total={run.steps_total} holder={canDecide ? "you" : "person"} />}
       <div className="text-sm">
         <p>
           {packet.from_analysis && (
@@ -216,8 +204,8 @@ function TaskDetail({
       {!applicant && <TaskFacts facts={packet.facts} />}
       {!applicant && canDecide && <HiddenFacts task={task} />}
       {applicant ? (
-        <Link href={`/hiring/${applicant.ref}`} className={cn(buttonVariants({ variant: canDecide ? "primary" : "secondary" }), "max-sm:w-full")}>
-          Open {applicant.name}
+        <Link href={subject.href} className={cn(buttonVariants({ variant: canDecide ? "primary" : "secondary" }), "max-sm:w-full")}>
+          Open {subject.name}
         </Link>
       ) : canDecide ? (
         <DecisionForm task={task} onDecided={onDecided} />
@@ -226,130 +214,172 @@ function TaskDetail({
           Only someone with the {roleLabel(task.assignee_role)} role can decide this.
         </p>
       )}
-      <p className="text-[13px] text-muted-foreground">
-        For {roleLabel(task.assignee_role)}
-        {packet.rule && <>. Rule: {packet.rule}</>}
-        {task.created_at && <>. Opened {dateTime(task.created_at)}</>}
-        {task.run_id && task.may_open_run !== false && (
-          <>
-            {". "}
-            <Link href={`/runs/${task.run_id}`} className="font-semibold text-accent hover:underline">
+      <details className="group border-t border-border pt-4 text-sm">
+        <summary className="flex w-fit list-none items-center gap-1.5 text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+          Why this needs a person
+          <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-3 space-y-3 text-muted-foreground">
+          <p>
+            For {roleLabel(task.assignee_role)}
+            {packet.rule && <>. Rule: {packet.rule}</>}
+            {task.created_at && <>. Opened {dateTime(task.created_at)}</>}
+          </p>
+          {run && <ProgressTrack done={run.steps_done} total={run.steps_total} holder={canDecide ? "you" : "person"} />}
+          {task.run_id && task.may_open_run !== false && (
+            <Link href={`/runs/${task.run_id}`} className="inline-block font-semibold text-accent hover:underline">
               View run
             </Link>
-          </>
-        )}
-      </p>
+          )}
+        </div>
+      </details>
     </Card>
   );
 }
 
-function TaskList({
-  title,
-  empty,
-  tasks,
-  runs,
-  applicantOf,
-  current,
-  now,
-  mine = false,
-}: {
-  title: string;
-  empty?: string;
-  tasks: HumanTask[];
-  runs: RunSummary[];
-  applicantOf: (task: HumanTask) => Applicant | undefined;
-  current: string | null;
-  now: number;
-  mine?: boolean;
-}) {
-  if (tasks.length === 0 && !empty) return null;
+function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <section aria-label={title}>
-      <h2 className="mb-1.5 px-1 font-semibold">{title}</h2>
-      {tasks.length === 0 && <p className="px-1 py-2 text-sm text-muted-foreground">{empty}</p>}
-      <ul className="space-y-1">
-        {tasks.map((task) => {
-          const run = runs.find((candidate) => candidate.id === task.run_id);
-          const applicant = applicantOf(task);
-          const about = task.subject ?? run?.subject_label;
-          const name = applicant?.name ?? (about ? splitSubject(about).name : task.title);
-          return (
-            <li key={task.id}>
-              <Link
-                href={`/inbox?task=${task.id}`}
-                aria-current={task.id === current ? "true" : undefined}
-                className={cn(
-                  "flex gap-3 rounded-lg p-3 hover:bg-muted max-lg:border max-lg:border-border max-lg:bg-surface",
-                  task.id === current && "lg:bg-accent-tint",
-                )}
-              >
-                <Avatar name={name} turn={mine} />
-                <span className="min-w-0 flex-1 text-sm leading-snug">
-                  <span className="block font-semibold">{task.title}</span>
-                  <span className="mb-1.5 block text-[13px] text-muted-foreground">
-                    {[(about || applicant) && name, !mine && `with ${roleLabel(task.assignee_role)}`].filter(Boolean).join(", ") || humanize(task.kind)}
+    <Link href={href} className="mb-4 inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-accent hover:underline pointer-coarse:min-h-11">
+      <ArrowLeft className="size-4" aria-hidden /> {children}
+    </Link>
+  );
+}
+
+/** Work another person has. Folded, because there is nothing for the reader to do. */
+function OtherPeople({ tasks, subjectOf, now, startOpen }: { tasks: HumanTask[]; subjectOf: (task: HumanTask) => Subject; now: number; startOpen?: boolean }) {
+  if (tasks.length === 0) return null;
+  const late = tasks.filter((task) => slaLabel(task.sla_due_at, now).overdue).length;
+  return (
+    <section aria-label="With other people">
+      <details open={startOpen} className="group overflow-hidden rounded-xl border border-border">
+        <summary className="flex list-none items-center gap-2 px-5 py-3.5 text-sm hover:bg-muted [&::-webkit-details-marker]:hidden">
+          <span className="font-semibold">With other people</span>
+          <span className="text-muted-foreground">{tasks.length}</span>
+          {late > 0 && <span className="text-danger">{late} overdue</span>}
+          <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <ul className="divide-y divide-border border-t border-border bg-surface">
+          {tasks.map((task) => {
+            const { name } = subjectOf(task);
+            return (
+              <li key={task.id}>
+                <Link href={`/inbox?task=${task.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-muted">
+                  <Avatar name={name ?? task.title} />
+                  <span className="min-w-0 flex-1 text-sm leading-snug">
+                    <span className="block font-semibold">{name ?? task.title}</span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      {[name && askOf(task), `with ${roleLabel(task.assignee_role)}`].filter(Boolean).join(", ")}
+                    </span>
                   </span>
-                  <DueBadge due={task.sla_due_at} now={now} mine={mine} />
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                  {task.sla_due_at && <DueBadge due={task.sla_due_at} now={now} />}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
     </section>
+  );
+}
+
+/** Best score first within a job, because scores for different jobs do not compare. Otherwise by deadline. */
+function inReadingOrder(tasks: HumanTask[], subjectOf: (task: HumanTask) => Subject): HumanTask[] {
+  return [...tasks].sort((a, b) => {
+    const [one, two] = [subjectOf(a).applicant, subjectOf(b).applicant];
+    if (!one || !two) return 0;
+    return one.job_title.localeCompare(two.job_title) || (two.score ?? -1) - (one.score ?? -1);
+  });
+}
+
+/** An opened box: the people in it, under what each is waiting for. */
+function OpenBox({ work, subjectOf, now }: { work: AreaWork; subjectOf: (task: HumanTask) => Subject; now: number }) {
+  return (
+    <div className="space-y-9">
+      <section aria-label="Yours to decide" className="space-y-8">
+        {work.mine.length === 0 && <p className="text-muted-foreground">Nothing here is waiting for you.</p>}
+        {groupByAsk(work.mine).map(({ title, tasks }) => (
+          <div key={title}>
+            <h2 className="mb-3 flex items-baseline gap-2 font-semibold">
+              {title}
+              <span className="font-normal text-muted-foreground">{tasks.length}</span>
+            </h2>
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {inReadingOrder(tasks, subjectOf).map((task) => (
+                <li key={task.id} className="min-w-0">
+                  <PersonCard task={task} subject={subjectOf(task)} now={now} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+      <OtherPeople tasks={work.others} subjectOf={subjectOf} now={now} startOpen={work.mine.length === 0} />
+    </div>
+  );
+}
+
+/** The closed inbox: what is due, a box per area, and one line for what others have. */
+function Overview({ areas, mine, others, subjectOf, now }: { areas: AreaWork[]; mine: HumanTask[]; others: HumanTask[]; subjectOf: (task: HumanTask) => Subject; now: number }) {
+  return (
+    <div className="space-y-9">
+      <DueSoon tasks={mine} subjectOf={subjectOf} now={now} />
+      <WorkBoxes areas={areas} subjectOf={subjectOf} now={now} />
+      <OtherPeople tasks={others} subjectOf={subjectOf} now={now} />
+    </div>
   );
 }
 
 function InboxContent() {
   const router = useRouter();
-  const requested = useSearchParams().get("task");
+  const params = useSearchParams();
   const now = useNow();
   const { query: tasks, all, mine, others } = useTasks(3_000);
-  // Names only. A role that may not read runs still gets its tasks.
-  const runs = useQuery({ queryKey: ["runs", undefined, undefined], queryFn: () => api.runs(), retry: false });
-  const { applicantOf } = useApplicants();
+  const { runs, subjectOf, taskArea } = useSubjects();
   const [recorded, setRecorded] = useState<Decided | null>(null);
 
-  const chosen = all.find((task) => task.id === requested);
-  const current = chosen ?? mine[0] ?? others[0];
-  const list = runs.data ?? [];
+  const areas = groupByArea(mine, others, taskArea);
+  const chosen = all.find((task) => task.id === params.get("task"));
+  const open = chosen ? undefined : areas.find((area) => area.id === params.get("box"));
+  const home = chosen && areas.find((area) => area.id === taskArea(chosen).id);
+  // Areas and names come from the runs, so wait for them rather than let boxes jump about.
+  const ready = tasks.isSuccess && !runs.isPending;
 
   return (
     <>
-      <PageHeader
-        title="Inbox"
-        description="Decisions and exceptions waiting for a person, with the context to make them."
-      />
-      {recorded && <DecisionResult key={recorded.task.id} decided={recorded} />}
-      {tasks.isPending && <LoadingState label="Loading tasks" />}
+      {chosen ? (
+        <BackLink href={home ? `/inbox?box=${encodeURIComponent(home.id)}` : "/inbox"}>{home?.label ?? "Inbox"}</BackLink>
+      ) : (
+        open && <BackLink href="/inbox">Inbox</BackLink>
+      )}
+      {!chosen && (
+        <PageHeader
+          title={open?.label ?? "Inbox"}
+          description={open ? undefined : mine.length > 0 ? "Open a box to see who is waiting for you." : undefined}
+        />
+      )}
+      {recorded && !chosen && <DecisionResult key={recorded.task.id} decided={recorded} />}
+      {(tasks.isPending || (tasks.isSuccess && runs.isPending)) && <LoadingState label="Loading tasks" />}
       {tasks.isError && <ErrorState error={tasks.error} onRetry={() => tasks.refetch()} />}
       {tasks.data?.length === 0 && (
         <EmptyState title="Nothing waiting" description="New decisions and exceptions will appear here." />
       )}
-      {current && (
-        <div className="grid items-start gap-6 lg:grid-cols-[19rem_1fr]">
-          {/* Phones show the list, then the task you open. Wider screens show both. */}
-          <div className={cn("space-y-6", chosen && "max-lg:hidden")}>
-            <TaskList title="Yours to decide" empty="Nothing is waiting for you." tasks={mine} runs={list} applicantOf={applicantOf} current={current.id} now={now} mine />
-            <TaskList title="Waiting on other people" tasks={others} runs={list} applicantOf={applicantOf} current={current.id} now={now} />
-          </div>
-          <div className={cn("min-w-0", !chosen && "max-lg:hidden")}>
-            <Link href="/inbox" className="mb-3 inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-accent lg:hidden">
-              <ArrowLeft className="size-4" aria-hidden /> All tasks
-            </Link>
-            <TaskDetail
-              key={current.id}
-              task={current}
-              applicant={applicantOf(current)}
-              run={list.find((run) => run.id === current.run_id)}
-              now={now}
-              onDecided={(decided) => {
-                setRecorded(decided);
-                router.replace("/inbox");
-              }}
-            />
-          </div>
-        </div>
+      {ready && chosen && (
+        <TaskDetail
+          key={chosen.id}
+          task={chosen}
+          subject={subjectOf(chosen)}
+          now={now}
+          onDecided={(decided) => {
+            setRecorded(decided);
+            // Back to the box while it still holds something for the reader.
+            const more = home && home.mine.some((task) => task.id !== chosen.id);
+            router.replace(more ? `/inbox?box=${encodeURIComponent(home.id)}` : "/inbox");
+          }}
+        />
+      )}
+      {ready && open && <OpenBox work={open} subjectOf={subjectOf} now={now} />}
+      {ready && !chosen && !open && all.length > 0 && (
+        <Overview areas={areas} mine={mine} others={others} subjectOf={subjectOf} now={now} />
       )}
     </>
   );

@@ -82,7 +82,7 @@ export default function WelcomePage() {
             <div aria-hidden className={cn(styles.hatch, "border-r border-[#dfe2dd]")} />
             <div className="overflow-hidden">
               <Image
-                src="/landing/run.webp"
+                src="/landing/console-run.webp"
                 alt="Diya Kapoor's onboarding in Relay: 15 of 19 steps done, with one laptop order waiting for approval"
                 width={2880}
                 height={1800}
