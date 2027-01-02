@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from relay.core.engine.ports import SkillPort
 from relay.db import models as m
 from relay.models.pii_gateway import PiiGateway, PiiVault
+from relay.rules.exit import resignation_problem
 from relay.skills.intake import match_keyword
 
 if TYPE_CHECKING:
@@ -203,6 +204,8 @@ def _start_resignation(
         "subject_label": person.full_name if person else employee.employee_code,
     }
     session.commit()  # the engine starts the run in its own transaction
+    if resignation_problem(session, str(employee.employee_code)):
+        return False  # a person in HR picks it up
     runs = engine.handle_event(
         RESIGNATION_EVENT, payload, actor=f"human:{user.email}", subject_id=employee.employee_code
     )
