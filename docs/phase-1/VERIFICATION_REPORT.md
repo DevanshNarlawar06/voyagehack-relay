@@ -6,15 +6,17 @@
 
 | Check | Result |
 |---|---|
-| Backend tests, on the final code | **1,539 passed**, 0 failed (1,458 before this phase) |
+| Backend tests, on the final code | **1,540 passed**, 0 failed (1,458 before this phase) |
 | Crash test: 100 onboardings, workers killed 59 times | 100 completed, exactly 100 each of laptops, cards and payroll records |
 | Type check, lint on `relay` and `tests`, import rules, `relay validate` | Pass |
 | Web type check, lint, production build | Pass |
 | Browser tests on demo data | 59 of 59 |
-| Browser tests against a live backend | 8 passed, **2 skipped** |
+| Browser tests against a live backend | 10 of 10. Two of them need a run with conflicting documents, prepared with a temporary script that is not in the repository. Without it they are skipped |
 | Migration on a copy of the demo database | Every row kept, audit chain verifies |
 
-The browser tests ran before the last small backend change (a reason is now needed to refuse an erasure). No web code changed after them, and the full backend suite ran after it.
+One joiner journey and one correction journey timed out once, while several other suites were running on the same computer. Both passed when run again with nothing else running.
+
+**A bug found after the first report:** "New link for the joiner" and a background worker could wait for each other until the database stopped one of them, and HR saw an error. Fixed in `41e1f82`. Its test fails without the fix.
 
 `ruff` reports 2 findings and 3 formatting differences in files this phase didn't touch.
 
@@ -77,7 +79,6 @@ Scenario numbers here are the manual guide's. Through the live API: 2 to 7, 10, 
 
 ## Not run
 
-- **Two browser tests**, which need a run with conflicting documents prepared beforehand. The repository has no script for that. The same case is covered by backend tests.
 - **Real documents, real email, real outside systems and paid AI models.** None are available or allowed in this phase.
 - **The hosted demo and the demo database.** Neither was touched, apart from the repair described in [MIGRATION_AND_RECOVERY.md](MIGRATION_AND_RECOVERY.md).
 - **PR 127** together with this branch.

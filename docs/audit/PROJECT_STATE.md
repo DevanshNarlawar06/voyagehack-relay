@@ -7,7 +7,7 @@ Read this first. Updated 2 January 2027.
 | Phase | State |
 |---|---|
 | 0. Audit | **Complete** |
-| 1. Reliability and true outcomes | **Built and tested** on the local branch `n/phase-1-reliability`. Not merged, pushed or deployed. Waiting for the user's own test. Start at [the implementation report](../phase-1/IMPLEMENTATION_REPORT.md) |
+| 1. Reliability and true outcomes | **Built and tested** on the branch `n/phase-1-reliability`. Pull request raised, not merged or deployed. Start at [the implementation report](../phase-1/IMPLEMENTATION_REPORT.md) |
 | 2 to 11 | Proposed order only |
 
 ## Audit passes
@@ -27,7 +27,7 @@ Read this first. Updated 2 January 2027.
 
 - PR 126 is merged to `main` and included in the branch. PR 127 is open and conflicts with it in 8 files.
 - The local demo database is still on the old schema (0012). Upgrade steps: [MIGRATION_AND_RECOVERY.md](../phase-1/MIGRATION_AND_RECOVERY.md).
-- Teammates have not been told about the changes to `relay/core/`.
+- Changes to `relay/core/` are described in the pull request.
 - What is left: [REMAINING_GAPS.md](../phase-1/REMAINING_GAPS.md).
 
 ## Facts from the Phase 0 audit (kept as written)
