@@ -60,6 +60,8 @@ services:
     build: ./mocks
     image: relay-mocks:prod
     restart: unless-stopped
+    environment: { MOCK_STATE_FILE: /data/mocks.db }  # test controls stay off here
+    volumes: ["mockdata:/data"]
     logging: *logging
 
   api:
@@ -104,4 +106,5 @@ volumes:
   caddy_config:
   caddy_data:
   documents:
+  mockdata:
   pgdata:

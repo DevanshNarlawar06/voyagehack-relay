@@ -15,6 +15,12 @@ services:
   mocks:
     build: ./mocks
     ports: ["9000:9000"]
+    environment:
+      # The simulated systems keep their records when they restart. Test controls let a developer
+      # reset or edit them (docs/phase-1/MIGRATION_AND_RECOVERY.md); leave them off anywhere shared.
+      MOCK_STATE_FILE: /data/mocks.db
+      MOCK_TEST_CONTROLS: "${MOCK_TEST_CONTROLS:-1}"
+    volumes: ["mockdata:/data"]
   api:
     build: .
     depends_on:
@@ -49,4 +55,5 @@ services:
     deploy: { replicas: 2 }
 volumes:
   documents:
+  mockdata:
   pgdata:
