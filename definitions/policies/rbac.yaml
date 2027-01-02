@@ -98,6 +98,7 @@ roles:
 
 # Action catalogue (registry validation checks every workflow `action` is declared here).
 actions:
+  data.import: { description: "Bring people in from another HR system's files (HR Admin)" }
   employee.create: { description: "Create pre-hire record" }
   hr.terms.compute: { description: "Compute joining terms from labour rules" }
   documents.request: { description: "Send upload link and consent notice" }

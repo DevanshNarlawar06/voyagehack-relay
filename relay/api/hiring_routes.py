@@ -75,7 +75,7 @@ class StartedOut(BaseModel):
     run_id: UUID
 
 
-def _managers(session: Session) -> list[ManagerOut]:
+def managers_of(session: Session) -> list[ManagerOut]:
     rows = session.execute(
         select(m.Employee, m.Person.full_name, m.User.roles)
         .join(m.Person, m.Person.id == m.Employee.person_id)
@@ -123,6 +123,56 @@ def _offer_status(task: m.HumanTask | None) -> OfferStatus:
     return "approved" if (task.decision or {}).get("option") == "approve" else "rejected"
 
 
+def draft_offer(
+    session: Session,
+    person: m.Person,
+    *,
+    role_title: str,
+    grade: str,
+    manager: ManagerOut,
+    joining_date: date,
+    annual_ctc_inr: int,
+) -> tuple[m.Candidate, m.Offer]:
+    """Store an offer and open its decision for the approver. It approves nothing."""
+    ref = f"HIRE-{secrets.token_hex(4).upper()}"
+    candidate = m.Candidate(person_id=person.id, status=_ACCEPTED, external_ref=ref)
+    session.add(candidate)
+    session.flush()
+    offer = m.Offer(
+        candidate_id=candidate.id,
+        ctc={"annual_inr": annual_ctc_inr},
+        grade=grade,
+        role_title=role_title,
+        department=manager.department,
+        location=manager.location,
+        joining_date=joining_date,
+    )
+    session.add(offer)
+    session.flush()
+    candidate.offer_id = offer.id
+    session.add(
+        m.HumanTask(
+            kind=m.HumanTaskKind.RESERVED_DECISION,
+            action=APPROVE_OFFER,
+            assignee_role="approver_offer",
+            options=["approve", "reject"],
+            context_packet={
+                "candidate_ref": ref,
+                "manager_code": manager.employee_code,
+                "title": f"Approve the offer for {person.full_name}",
+                "summary": f"{role_title}, reporting to {manager.full_name}. "
+                "The pay is encrypted, so it is shown on the New hires page and not here.",
+                "facts": {
+                    "Grade": grade,
+                    "Department": manager.department or "Not set",
+                    "Joining date": joining_date.isoformat(),
+                },
+            },
+        )
+    )
+    return candidate, offer
+
+
 @router.get("/hires")
 def list_hires(auth: Auth, session: Db) -> list[HireOut]:
     """New hires, newest first. Pay is shown only to people who may approve offers."""
@@ -156,7 +206,7 @@ def list_hires(auth: Auth, session: Db) -> list[HireOut]:
 def list_managers(auth: Auth, session: Db) -> list[ManagerOut]:
     """People a new hire can report to."""
     auth.require("employee.create")
-    return _managers(session)
+    return managers_of(session)
 
 
 @router.post("/hires", status_code=status.HTTP_201_CREATED)
@@ -167,7 +217,7 @@ def create_hire(body: HireIn, auth: Auth, session: Db, services: Services) -> Hi
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "The joining date has already passed."
         )
-    manager = next((x for x in _managers(session) if x.employee_code == body.manager_code), None)
+    manager = next((x for x in managers_of(session) if x.employee_code == body.manager_code), None)
     if manager is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Please choose a manager.")
 
@@ -179,44 +229,18 @@ def create_hire(body: HireIn, auth: Auth, session: Db, services: Services) -> Hi
         person = m.Person(full_name=body.full_name, email=body.personal_email)
         session.add(person)
         session.flush()
-    ref = f"HIRE-{secrets.token_hex(4).upper()}"
-    candidate = m.Candidate(person_id=person.id, status=_ACCEPTED, external_ref=ref)
-    session.add(candidate)
-    session.flush()
+    candidate, offer = draft_offer(
+        session,
+        person,
+        role_title=body.role_title,
+        grade=body.grade,
+        manager=manager,
+        joining_date=body.joining_date,
+        annual_ctc_inr=body.annual_ctc_inr,
+    )
+    ref = str(candidate.external_ref)
     if application is not None:
         application.hire_ref = ref
-    offer = m.Offer(
-        candidate_id=candidate.id,
-        ctc={"annual_inr": body.annual_ctc_inr},
-        grade=body.grade,
-        role_title=body.role_title,
-        department=manager.department,
-        location=manager.location,
-        joining_date=body.joining_date,
-    )
-    session.add(offer)
-    session.flush()
-    candidate.offer_id = offer.id
-    session.add(
-        m.HumanTask(
-            kind=m.HumanTaskKind.RESERVED_DECISION,
-            action=APPROVE_OFFER,
-            assignee_role="approver_offer",
-            options=["approve", "reject"],
-            context_packet={
-                "candidate_ref": ref,
-                "manager_code": body.manager_code,
-                "title": f"Approve the offer for {person.full_name}",
-                "summary": f"{body.role_title}, reporting to {manager.full_name}. "
-                "The pay is encrypted, so it is shown on the New hires page and not here.",
-                "facts": {
-                    "Grade": body.grade,
-                    "Department": manager.department or "Not set",
-                    "Joining date": body.joining_date.isoformat(),
-                },
-            },
-        )
-    )
     append_event(
         session,
         AuditEntry(
