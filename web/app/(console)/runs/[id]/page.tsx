@@ -247,12 +247,12 @@ export default function RunDetailPage() {
       <div className="space-y-4">
         <ProgressTrack done={data.steps_done} total={data.steps_total} holder={holder.kind} />
         {attention && <Situation step={attention} task={task} mine={holder.kind === "you"} now={now} />}
-        <RunDocuments run={data} />
         <RunEvaluation run={data} />
         <RunStages steps={data.steps} workflow={data.definition_name} selected={current?.step_id ?? null} onSelect={select} />
         <div ref={panel} className="scroll-my-24 md:scroll-my-6">
           {current && <StepPanel step={current} />}
         </div>
+        <RunDocuments run={data} />
         <LinkedRuns parent={data.parent} kids={data.children} />
         <RunRecord events={data.timeline} />
       </div>
