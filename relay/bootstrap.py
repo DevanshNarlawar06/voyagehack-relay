@@ -112,7 +112,13 @@ def build_engine(
 
 def build_evaluator(engine: Engine) -> RunEvaluator:
     """Evaluates finished runs with the engine's own database, policy and clock."""
-    return RunEvaluator(engine.sessions, engine.policy, get_config().evaluation, engine.deps.clock)
+    return RunEvaluator(
+        engine.sessions,
+        engine.policy,
+        get_config().evaluation,
+        engine.deps.clock,
+        engine.deps.connectors,
+    )
 
 
 def run_worker(

@@ -1,4 +1,4 @@
-"""The six checks on a finished run. Fixed rules only: the same run always gets the same result.
+"""The seven checks on a finished run. Fixed rules only: the same run always gets the same result.
 
 Everything here is pure: `RunFacts` in, `Evaluation` out. Reasons are kept after a person's data is
 deleted, so they may name steps, counts and kinds of data, but never a value, a name or free text.
@@ -28,10 +28,22 @@ from relay.db.models import (
 )
 
 # Raise this whenever a check changes. Stored results keep the version that produced them.
-EVALUATOR_VERSION = 1
+# 2: the business result is checked against the real systems, and an outside action needs a record.
+EVALUATOR_VERSION = 2
 
-CheckName = Literal["outcome", "rules", "ai_quality", "no_duplicates", "privacy", "time_and_cost"]
-CheckResult = Literal["pass", "fail", "not_applicable"]
+CheckName = Literal[
+    "outcome", "business_result", "rules", "ai_quality", "no_duplicates", "privacy", "time_and_cost"
+]
+CheckResult = Literal["pass", "fail", "incomplete", "unable_to_verify", "not_applicable"]
+# What came of the run for the business. Finishing every step is not enough to be `verified`.
+BusinessResult = Literal[
+    "verified",
+    "verified_with_exceptions",  # a person recorded why something was left out, or handed it on
+    "not_achieved",
+    "incomplete",
+    "unable_to_verify",
+    "not_applicable",
+]
 
 # What a person chose when they did not take the AI's answer.
 _REJECTED = frozenset({"override", "retry", "fail"})
@@ -50,6 +62,7 @@ class StepFacts:
     started_at: datetime | None = None
     finished_at: datetime | None = None
     ledger: LedgerStatus | None = None  # outside actions only
+    changes_outside: bool = False  # it did something in another system, so there must be a record
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +77,17 @@ class TaskFacts:
 
 
 @dataclass(frozen=True, slots=True)
+class ResultFacts:
+    """One result the workflow promises: what the run's record claims, and what was found when
+    looking independently of it."""
+
+    title: str
+    claim: Literal["met", "missing", "not_expected", "exception", "deferred", "unknown"]
+    found: Literal["holds", "differs", "unknown", "not_checked"] = "not_checked"
+    why: str = ""  # a plain sentence, without any value about a person
+
+
+@dataclass(frozen=True, slots=True)
 class RunFacts:
     """Everything the checks read about one finished run."""
 
@@ -73,6 +97,7 @@ class RunFacts:
     steps: tuple[StepFacts, ...]
     tasks: tuple[TaskFacts, ...] = ()
     reserved_actions: frozenset[str] = frozenset()  # what the policy reserved during the run
+    results: tuple[ResultFacts, ...] = ()
     duplicated_steps: tuple[str, ...] = ()
     late_steps: tuple[str, ...] = ()  # went past their own time limit
     ai_messages: int = 0
@@ -98,6 +123,7 @@ class Evaluation(BaseModel):
 
     verdict: EvaluationVerdict
     checks: list[Check]
+    outcome: BusinessResult
     sampled: bool
 
 
@@ -135,6 +161,46 @@ def _outcome(run: RunFacts) -> Check:
     if run.status is not RunStatus.COMPLETED:
         note = f"{done} of {_count(len(run.steps), 'step')} finished."
     return _check("outcome", note, reasons)
+
+
+def _business_result(run: RunFacts) -> tuple[Check, BusinessResult]:
+    """Whether the run achieved what it is for.
+
+    What was found wins over what the run claims. A claim nobody could check is never a pass.
+    """
+    if not run.results:
+        note = "This workflow does not say which results to check."
+        return Check(check="business_result", result="not_applicable", note=note), "not_applicable"
+    wrong: list[str] = []
+    unfinished: list[str] = []
+    unsure: list[str] = []
+    excepted = 0
+    expected = [r for r in run.results if not (r.claim == "not_expected" and r.found != "differs")]
+    completed = run.status is RunStatus.COMPLETED
+    for r in expected:
+        detail = f" {r.why}" if r.why else ""
+        if r.claim in ("exception", "deferred"):
+            excepted += 1
+        elif r.found == "differs" and (completed or r.claim == "met"):
+            wrong.append(f"{r.title}: this is not the case.{detail}")
+        elif r.claim == "missing" or r.found == "differs":
+            (wrong if completed else unfinished).append(f"{r.title}: not done.{detail}")
+        elif r.found == "unknown" or (r.claim == "unknown" and r.found == "not_checked"):
+            unsure.append(f"{r.title}: could not be checked.{detail}")
+    bad = len(wrong) + len(unfinished) + len(unsure)
+    note = f"{len(expected) - bad - excepted} of {_count(len(expected), 'result')} confirmed."
+    if excepted:
+        note += f" {_count(excepted, 'exception')} recorded by a person."
+    result: CheckResult = "pass"
+    outcome: BusinessResult = "verified_with_exceptions" if excepted else "verified"
+    if wrong:
+        result, outcome = "fail", "not_achieved"
+    elif unfinished or not completed:
+        result, outcome = "incomplete", "incomplete"
+    elif unsure:
+        result, outcome = "unable_to_verify", "unable_to_verify"
+    reasons = [*wrong, *unfinished, *unsure]
+    return Check(check="business_result", result=result, note=note, reasons=reasons), outcome
 
 
 def _rules(run: RunFacts) -> Check:
@@ -181,6 +247,11 @@ def _no_duplicates(run: RunFacts) -> Check:
         f"It is not known whether {_name(s.step_id).lower()} happened outside Relay."
         for s in recorded
         if s.ledger is LedgerStatus.PENDING
+    ]
+    reasons += [
+        f"There is no record that {_name(s.step_id).lower()} was done outside Relay."
+        for s in run.steps
+        if s.changes_outside and s.status is StepStatus.SUCCEEDED and s.ledger is None
     ]
     if not recorded and not reasons:
         return Check(
@@ -246,17 +317,20 @@ def _in_sample(run_id: uuid.UUID, percent: float) -> bool:
 
 
 def evaluate_run(run: RunFacts, settings: EvaluationConfig) -> Evaluation:
-    """Run the six checks. One failed check makes the verdict `needs_review`."""
+    """Run the seven checks. Anything that failed, is unfinished or could not be verified makes the
+    verdict `needs_review`."""
     ai = _ai_quality(run)
+    business, outcome = _business_result(run)
     checks = [
         _outcome(run),
+        business,
         _rules(run),
         ai,
         _no_duplicates(run),
         _privacy(run),
         _time_and_cost(run, settings),
     ]
-    failed = any(c.result == "fail" for c in checks)
+    failed = any(c.result not in ("pass", "not_applicable") for c in checks)
     # A person who settled a mismatch may have been correcting something the AI misread. The record
     # cannot tell, so a person looks at it.
     unclear = any(t.kind is HumanTaskKind.CONFLICT and t.option == "override" for t in run.tasks)
@@ -268,5 +342,6 @@ def evaluate_run(run: RunFacts, settings: EvaluationConfig) -> Evaluation:
     return Evaluation(
         verdict=EvaluationVerdict.NEEDS_REVIEW if failed else EvaluationVerdict.PASS,
         checks=checks,
+        outcome=outcome,
         sampled=sampled,
     )

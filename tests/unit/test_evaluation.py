@@ -1,4 +1,4 @@
-"""The six checks on a finished run, each against hand-made facts. No database."""
+"""The seven checks on a finished run, each against hand-made facts. No database."""
 
 from __future__ import annotations
 
@@ -73,6 +73,7 @@ def test_a_clean_run_passes_and_says_what_did_not_apply() -> None:
     assert result.verdict is EvaluationVerdict.PASS
     assert {c.check: c.result for c in result.checks} == {
         "outcome": "pass",
+        "business_result": "not_applicable",  # this workflow promises nothing to check
         "rules": "pass",
         "ai_quality": "not_applicable",
         "no_duplicates": "not_applicable",
