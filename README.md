@@ -75,7 +75,7 @@ Exit and DPDP were each added **without changing `relay/core/`**.
 | 3 | Humans on the decisions that matter | The reserved-decision floor is in code. HR config can only add to it. Agents and system actors can never get `ALLOW` on a reserved action. | Inbox, Policies |
 | 4 | Comply by design | Labour rules, approvals, retention and DPDP are versioned, tested policy packs. Every decision is stamped with the policy version. | Policies (edit, test, activate, roll back) |
 | 5 | Clean system of record | Postgres data model from hire to exit, role-based access, and a hash-chained audit trail of every change and who or what made it. | Employees, Audit |
-| 6 | Fail safely | Low confidence, outages and data conflicts become tasks with a context packet. An idempotency ledger means exactly-once side effects. Kill switches. | Inbox, Controls (fault injection) |
+| 6 | Fail safely | Low confidence, outages and data conflicts become tasks with a context packet. An idempotency ledger sends the same key with every retry, and Relay looks before it creates, so a repeated event or a crash does not order twice. A real system has to honour the key, or let Relay look, for this to hold. Kill switches. | Inbox, Controls (fault injection) |
 | 7 | Serve people where they work | A Slack app handles chat intake, decision cards, reminders and escalations. The console has "Ask Relay" chat backed by the policy handbook. | Slack, Ask Relay |
 | 8 | Prove cost and impact | Measured cost per completed workflow, automation rate, cycle time p50/p90 and escalation rate. | Insights |
 
@@ -302,7 +302,7 @@ These are the non-negotiables from PRD Section 6. Each is enforced by code, test
 | 1 | Step kinds are typed; the orchestrator is never an LLM | JSON schema on workflows; the engine is an interpreter |
 | 2 | No action without a Decision row | The engine calls `authorize()` before every step |
 | 3 | Reserved decisions have an immutable floor | A baseline in code; config can only add; agents and system actors never get `ALLOW` |
-| 4 | External side effects exactly once | Connectors only, through the idempotency ledger. Only `relay.connectors` may import `httpx` |
+| 4 | No repeated external side effects | Connectors only, through the idempotency ledger. Only `relay.connectors` may import `httpx` |
 | 5 | Model calls only through the router and PII gateway | Only `relay.models.router` may import `litellm` (import-linter contract) |
 | 6 | Audit log is append-only and hash-chained | Chain verification and tests |
 | 7 | Agents act on behalf of a principal | Permissions = principal ∩ skill allowlist |
