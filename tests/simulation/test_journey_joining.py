@@ -6,8 +6,9 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 
+from relay.api.uploads import issue_link
 from relay.bootstrap import build_engine
 from relay.connectors.http import load_connectors
 from relay.db import models as m
@@ -483,3 +484,19 @@ def test_a_restart_in_the_middle_loses_nothing(journey: Journey) -> None:
     assert journey.external(code) == before == READY
     journey.accept_policies(run_id)
     assert journey.run(run_id).status is m.RunStatus.COMPLETED
+
+
+def test_a_new_link_and_a_worker_never_wait_for_each_other(journey: Journey) -> None:
+    """HR asks for a link while a worker moves the same run on. This was a deadlock."""
+    run_id = journey.onboard()
+    with journey.sessions() as hr, journey.sessions() as worker:
+        run = hr.get_one(m.WorkflowRun, run_id)
+        person = journey.person(run_id)
+        issue_link(hr, person.id, run.id, journey.clock())
+        hr.flush()  # saved, not committed: HR's request is still open
+        worker.execute(text("SET LOCAL lock_timeout = '2s'"))
+        mine = worker.get_one(m.WorkflowRun, run_id)
+        wf = journey.engine.definitions.get(worker, mine.definition_name, mine.definition_version)
+        journey.engine._advance(worker, mine, wf)
+        worker.rollback()
+        hr.rollback()

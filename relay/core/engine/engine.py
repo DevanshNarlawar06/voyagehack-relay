@@ -1898,7 +1898,13 @@ class Engine:
 
     def _advance(self, s: Session, run: m.WorkflowRun, wf: WorkflowDefinition) -> None:
         """Promote PENDING steps whose needs are met; complete or fail the run."""
-        s.execute(select(m.WorkflowRun.id).where(m.WorkflowRun.id == run.id).with_for_update())
+        # `key_share`: workers still take turns, but someone adding a record about the run (a new
+        # link for the joiner) is not blocked, so the two cannot wait for each other for ever.
+        s.execute(
+            select(m.WorkflowRun.id)
+            .where(m.WorkflowRun.id == run.id)
+            .with_for_update(key_share=True)
+        )
         if run.status in (m.RunStatus.CANCELLED, m.RunStatus.COMPLETED, m.RunStatus.FAILED):
             return
         now = self.deps.clock()
