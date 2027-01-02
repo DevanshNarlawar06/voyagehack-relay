@@ -114,7 +114,8 @@ const onlyFor = (roles: string[]): NavItem[] | undefined => (roles.length === 1 
 const groupsFor = (roles: string[]) => {
   const only = onlyFor(roles);
   if (only) return [{ label: null, items: only, folded: false }];
-  const extra = roles.includes("owner") ? [{ label: "Company setup", items: [IMPORT, TEAM], folded: false }] : [];
+  const setup = roles.includes("owner") ? [IMPORT, TEAM] : roles.includes("developer") ? [TEAM] : [];
+  const extra = setup.length ? [{ label: "Company setup", items: setup, folded: false }] : [];
   return [...NAV_GROUPS, ...extra];
 };
 

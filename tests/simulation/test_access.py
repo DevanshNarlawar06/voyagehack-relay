@@ -42,6 +42,25 @@ def test_only_the_owner_decides_who_has_access(world: World) -> None:
         assert client.post(f"{TEAM}/removals", json={"email": ADMIN}).status_code == 403
 
 
+def test_a_developer_adds_people_but_cannot_gain_or_remove_access(world: World) -> None:
+    dev = world.login("developer@relay.test")
+    team = dev.get(TEAM).json()
+    assert not team["can_manage"] and "owner" not in team["roles"]
+    body = {"name": "Added By Dev", "email": "by.dev@team.test", "role": "hr_ops"}
+    assert dev.post(TEAM, json=body).status_code == 201
+    for role in ("owner", "hr_admin"):
+        raised = body | {"email": f"{role}2@team.test", "role": role}
+        assert dev.post(TEAM, json=raised).status_code == 403
+    who = {"email": "by.dev@team.test"}
+    assert dev.post(f"{TEAM}/links", json=who).status_code == 403
+    assert dev.post(f"{TEAM}/removals", json=who).status_code == 403
+    assert (
+        dev.post("/api/v1/imports/check", files={"files": ("a.csv", b"Emp ID")}).status_code == 403
+    )
+    assert world.login(OWNER).post(f"{TEAM}/removals", json=who).status_code == 204
+    assert dev.post(TEAM, json=body).status_code == 409  # only the Owner gives it back
+
+
 def test_the_owner_sees_no_hr_cases(world: World) -> None:
     owner = world.login(OWNER)
     for page in ("hires", "employees", "runs", "applications", "policies"):

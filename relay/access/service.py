@@ -32,6 +32,8 @@ INVITABLE = (
     "auditor",
     "developer",
 )
+# Only an Owner hands these out (approvals.yaml: owner_adds_admins).
+_OWNER_ONLY = (OWNER, "hr_admin")
 LINK_LIFETIME = timedelta(days=3)
 JOINED = "team.joined"
 _AUDIENCE = "relay-join"
@@ -43,6 +45,11 @@ class AccessRefused(ValueError):
 
 class InvalidJoinLink(AccessRefused):
     """The link is forged, expired or already used."""
+
+
+def roles_to_give(user: m.User) -> list[str]:
+    """The roles this person can choose from when they add someone."""
+    return [r for r in INVITABLE if OWNER in user.roles or r not in _OWNER_ONLY]
 
 
 def team(session: Session) -> list[m.User]:
@@ -75,7 +82,7 @@ def _add(session: Session, user: m.User) -> bool:
     return True
 
 
-def invite(session: Session, *, name: str, email: str, role: str, by: str) -> m.User:
+def invite(session: Session, *, name: str, email: str, role: str, by: m.User) -> m.User:
     """Give someone a sign-in with one role. An existing sign-in is never changed."""
     if role not in INVITABLE:
         raise AccessRefused("This role cannot be given by invitation.")
@@ -87,10 +94,12 @@ def invite(session: Session, *, name: str, email: str, role: str, by: str) -> m.
         user = m.User(email=address, display_name=name.strip(), roles=[role])
         if not _add(session, user):
             raise AccessRefused("Someone already signs in with this email.")
+    elif OWNER not in by.roles:
+        raise AccessRefused("Their access was taken away. Only the Owner can give it back.")
     else:  # their access was taken away earlier, and is now given back
         user.display_name, user.roles = name.strip(), [role]
     session.flush()
-    _record(session, "team.invite", by, user, role=role)
+    _record(session, "team.invite", f"human:{by.email}", user, role=role)
     return user
 
 

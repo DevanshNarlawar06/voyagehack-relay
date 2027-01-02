@@ -94,15 +94,16 @@ roles:
     - "posh.route"
     - "whistleblower.route"
   auditor: ["audit.read", "audit.export", "runs.read", "metrics.read", "policy.read", "kill_switch.read", "connectors.read", "employee.read"]
-  developer: ["definitions.*", "runs.read"]
+  developer: ["definitions.*", "runs.read", "team.read", "team.invite"]
   # hr_admin holds "*", which is how it gets policy.edit, policy.activate, kill_switch.set,
   # controls.fault and runs.cancel.
 
 # Action catalogue (registry validation checks every workflow `action` is declared here).
 actions:
   data.import: { description: "Bring people in from another HR system's files (Owner)" }
-  team.read: { description: "See who can sign in to run HR (Owner)" }
-  team.invite: { description: "Give someone a sign-in with one role (Owner)" }
+  team.read: { description: "See who can sign in to run HR (Owner, Developer)" }
+  team.invite: { description: "Give someone new a sign-in with one role (Owner, Developer)" }
+  team.link: { description: "Make a new sign-in link for someone who has access (Owner)" }
   team.remove: { description: "Take someone's access away (Owner)" }
   employee.create: { description: "Create pre-hire record" }
   hr.terms.compute: { description: "Compute joining terms from labour rules" }

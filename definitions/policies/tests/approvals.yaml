@@ -7,8 +7,17 @@ cases:
     request: { action: data.import, actor: {type: human, id: u-a, roles: [hr_admin]} }
     expect: { effect: DENY, rule_ids: [owner_only] }
   - name: an HR admin may not give access
-    request: { action: team.invite, actor: {type: human, id: u-a, roles: [hr_admin, hr_ops]} }
-    expect: { effect: DENY, rule_ids: [owner_only] }
+    request: { action: team.invite, actor: {type: human, id: u-a, roles: [hr_admin, hr_ops]}, attributes: { role: hr_ops } }
+    expect: { effect: DENY, rule_ids: [owner_or_developer] }
+  - name: a developer may add a person
+    request: { action: team.invite, actor: {type: human, id: u-d, roles: [developer]}, attributes: { role: hr_ops } }
+    expect: { effect: ALLOW }
+  - name: a developer may not add an HR admin
+    request: { action: team.invite, actor: {type: human, id: u-d, roles: [developer]}, attributes: { role: hr_admin } }
+    expect: { effect: DENY, rule_ids: [owner_adds_admins] }
+  - name: a developer may not import people
+    request: { action: data.import, actor: {type: human, id: u-d, roles: [developer]} }
+    expect: { effect: DENY }
   - name: cheap laptop is allowed
     request: { action: assets.laptop.allocate, actor: {type: system, id: engine, roles: [system]}, attributes: { amount_inr: 40000 } }
     expect: { effect: ALLOW }

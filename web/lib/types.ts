@@ -763,7 +763,8 @@ export interface RelayApi {
   definitions(): Promise<Definition[]>;
   employees(): Promise<EmployeeSummary[]>;
   employee(id: string): Promise<EmployeeRecord>;
-  team(): Promise<{ members: TeamMember[]; roles: string[] }>;
+  /** `can_manage`: may also renew links and take access away. */
+  team(): Promise<{ members: TeamMember[]; roles: string[]; can_manage: boolean }>;
   inviteMember(person: { name: string; email: string; role: string }): Promise<JoinLink>;
   memberLink(email: string): Promise<JoinLink>;
   removeMember(email: string): Promise<void>;

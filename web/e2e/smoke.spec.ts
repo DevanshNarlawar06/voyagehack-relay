@@ -708,7 +708,7 @@ test("the Owner invites someone and takes their access away", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Set up your company" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Inbox" })).toHaveCount(0);
   await go(page, "People with access");
-  await page.getByRole("button", { name: "Invite someone" }).click();
+  await page.getByRole("button", { name: "Add someone" }).click();
   await page.getByLabel("Name").fill("Zoya Ali");
   await page.getByLabel("Work email").fill("zoya@tbo-demo.test");
   await page.getByRole("button", { name: "Create link" }).click();
