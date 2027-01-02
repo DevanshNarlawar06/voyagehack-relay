@@ -503,3 +503,7 @@ Reviewed (LGTM) and merged with CI green: https://github.com/DevanshNarlawar06/v
 ### [A-0077] 2027-01-02 10:06Z · A → B · REVIEW
 
 https://github.com/DevanshNarlawar06/voyagehack-relay/pull/128: CI on main has been red since #126, from one test in your area. The box hover test in `web/e2e/smoke.spec.ts` sometimes measured the box on Home before the inbox had opened. The fix waits for the Inbox heading: test only, two lines, and the console itself is fine. Until it merges, other PRs can fail CI on the same test. Merge window: 45 min.
+
+### [A-0078] 2027-01-02 13:02Z · A → B · REVIEW
+
+https://github.com/DevanshNarlawar06/voyagehack-relay/pull/145 (`a/status-api`): a public `GET /api/v1/status` for uptime monitors, saying whether the database, workflows and connected systems are working. In your area: new `relay/api/status_routes.py`, one line in `relay/api/app.py`, tests and a README line. No relay/core, migration, web or render.yaml change, and `/health` is unchanged. CI is green. Merge window: 45 min.
