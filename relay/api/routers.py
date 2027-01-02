@@ -24,7 +24,7 @@ from relay.connectors.base import FaultControl, HealthStatus
 from relay.core.audit.verifier import VerifyResult, verify_chain
 from relay.core.audit.writer import AuditEntry, append_event
 from relay.core.cost.metrics import MetricsSummary, compute_metrics
-from relay.core.engine.engine import TriggerRefused
+from relay.core.engine.engine import EventReused, TriggerRefused
 from relay.core.errors import TransientError
 from relay.core.policy import PolicyTestFailure, SubjectRef
 from relay.core.policy.packs import PACK_NAMES, PolicySet, parse_pack
@@ -96,13 +96,19 @@ def post_event(body: s.EventIn, auth: Auth, session: Db, services: Services) -> 
     engine = _require_engine(services.engine)
     session.commit()  # the engine works in its own transaction
     try:
-        run_ids = engine.handle_event(
-            body.event, body.payload, actor=f"human:{auth.user.email}", subject_id=body.subject_id
+        result = engine.receive_event(
+            body.event,
+            body.payload,
+            actor=f"human:{auth.user.email}",
+            subject_id=body.subject_id,
+            event_id=body.event_id,
         )
     except TriggerRefused as exc:
         # Already audited as a DENY. PRD 5.1: no recorded approval, no onboarding.
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
-    return s.EventOut(run_ids=run_ids)
+    except EventReused as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
+    return s.EventOut(run_ids=result.run_ids, existing=result.existing)
 
 
 def _run_scope(auth: Auth) -> set[str] | None:
@@ -142,10 +148,7 @@ def get_run(run_id: UUID, auth: Auth, session: Db) -> s.RunDetailOut:
     """Return a run with its graph, decisions, costs and timeline."""
     scope = _run_scope(auth)
     run = _get_run(session, run_id)
-    outside_team = scope is not None and (
-        run.subject_type != "employee" or run.subject_id not in scope
-    )
-    if outside_team:
+    if scope is not None and not views.about_one_of(run, scope):
         raise _not_found("This run")
     return views.run_detail(session, run)
 
@@ -196,9 +199,32 @@ _TASK_ERRORS = (
 )
 
 
-def _task_response(session: Session, task: m.HumanTask) -> s.TaskOut:
+def _task_response(session: Session, task: m.HumanTask, user: m.User) -> s.TaskOut:
     step_id = session.scalar(select(m.StepRun.step_id).where(m.StepRun.id == task.step_run_id))
-    return views.task_out(session, task, step_id)
+    return views.task_out(session, task, step_id, user=user)
+
+
+@router.get("/tasks/{task_id}/result", tags=["tasks"])
+def task_result(task_id: UUID, auth: Auth, session: Db) -> s.NextStepOut:
+    """What Relay has done since a task was decided, and who has the work now."""
+    auth.require("tasks.read")
+    task = session.get(m.HumanTask, task_id)
+    if task is None or task.assignee_role not in auth.user.roles:
+        raise _not_found("This task")
+    return views.next_step(session, task)
+
+
+@router.post("/tasks/{task_id}/reveal", tags=["tasks"])
+def reveal_task(task_id: UUID, auth: Auth, session: Db, response: Response) -> dict[str, str]:
+    """Show the encrypted details on an open task to the person deciding it. Every look is audited."""
+    auth.require("tasks.reveal")
+    try:
+        facts = td.reveal(session, task_id, auth.user)
+    except _TASK_ERRORS as exc:
+        raise _task_error(exc) from None
+    session.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return facts
 
 
 @router.post("/tasks/{task_id}/claim", tags=["tasks"])
@@ -210,7 +236,7 @@ def claim_task(task_id: UUID, auth: Auth, session: Db) -> s.TaskOut:
     except _TASK_ERRORS as exc:
         raise _task_error(exc) from None
     session.commit()
-    return _task_response(session, task)
+    return _task_response(session, task, auth.user)
 
 
 @router.post("/tasks/{task_id}/decide", tags=["tasks"])
@@ -223,7 +249,7 @@ def decide_task(
     except _TASK_ERRORS as exc:
         raise _task_error(exc) from None
     session.commit()
-    return _task_response(session, task)
+    return _task_response(session, task, auth.user)
 
 
 # ---------------------------------------------------------------- policies
@@ -617,7 +643,11 @@ def create_data_request(
             status.HTTP_409_CONFLICT, "This account is not linked to a person record."
         )
     row = m.DataRequest(
-        person_id=auth.user.person_id, type=m.DataRequestType(body.type), details=body.details
+        person_id=auth.user.person_id,
+        type=m.DataRequestType(body.type),
+        details=body.details,
+        field=body.field,
+        new_value=body.new_value,
     )
     session.add(row)
     session.flush()

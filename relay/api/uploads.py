@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from relay.config import get_settings
+from relay.core.dsl.model import parse_definition
 from relay.db import models as m
 from relay.db.crypto import encrypt
 
@@ -98,6 +99,37 @@ def claim_link(
     if link is None or used or link.expires_at <= now:
         raise refused
     return link
+
+
+def waiting_for(session: Session, run_id: uuid.UUID) -> tuple[set[str], list[str]]:
+    """What a run is waiting for the joiner to do, and what it asked for again."""
+    run = session.get(m.WorkflowRun, run_id)
+    text = (
+        session.scalar(
+            select(m.WorkflowDefinition.yaml).where(
+                m.WorkflowDefinition.name == run.definition_name,
+                m.WorkflowDefinition.version == run.definition_version,
+            )
+        )
+        if run
+        else None
+    )
+    if run is None or text is None:
+        return set(), []
+    open_steps = set(
+        session.scalars(
+            select(m.StepRun.step_id).where(
+                m.StepRun.run_id == run_id, m.StepRun.status == m.StepStatus.WAITING_TIMER
+            )
+        )
+    )
+    actions = {
+        step.for_subject_action
+        for step in parse_definition(text).flat_steps()
+        if step.id in open_steps and step.for_subject_action
+    }
+    asked = (run.context.get("ctx") or {}).get("asked_again") or {}
+    return actions, [str(x) for x in asked.get("missing") or []]
 
 
 def check_file(incoming: IncomingFile) -> None:

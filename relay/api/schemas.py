@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_valid
 
 from relay.core.audit.writer import VERSION_FIELDS, recorded_version
 from relay.db.models import AuditEvent
+from relay.rules.details import check_detail
 
 
 class UserOut(BaseModel):
@@ -120,6 +121,34 @@ class RunDetailOut(RunOut):
     children: list[RunLinkOut] = Field(default_factory=list)
 
 
+class ChoiceOut(BaseModel):
+    """One option on a task, in plain words."""
+
+    option: str
+    label: str
+    effect: str | None = None  # what happens if you choose it
+    needs_reason: bool = False
+
+
+class InputOption(BaseModel):
+    """A value to choose from."""
+
+    value: str
+    label: str
+
+
+class InputOut(BaseModel):
+    """Something a person fills in with an option."""
+
+    name: str
+    label: str
+    type: Literal["text", "date", "checkbox", "choice"] = "text"
+    for_option: str
+    required: bool = False
+    help: str | None = None
+    choices: list[InputOption] = Field(default_factory=list)
+
+
 class ContextPacketOut(BaseModel):
     """What a person needs to make a decision."""
 
@@ -129,6 +158,20 @@ class ContextPacketOut(BaseModel):
     suggested_option: str | None = None
     facts: dict[str, str] = Field(default_factory=dict)
     rule: str | None = None
+    help: str | None = None
+    missing: list[str] = Field(default_factory=list)
+    hidden_facts: list[str] = Field(default_factory=list)  # shown on request, which is recorded
+    choices: list[ChoiceOut] = Field(default_factory=list)
+    inputs: list[InputOut] = Field(default_factory=list)
+
+
+class NextStepOut(BaseModel):
+    """What happened after a decision, and who has the work now."""
+
+    summary: str
+    waiting_on: str | None = None  # a role, when another person has to act
+    run_status: str | None = None
+    settled: bool = False  # Relay has done everything the decision asked for
 
 
 class TaskOut(BaseModel):
@@ -147,6 +190,11 @@ class TaskOut(BaseModel):
     context_packet: ContextPacketOut
     decision: str | None
     reason: str | None
+    subject: str | None = None  # who it is about; never set for a confidential report
+    workflow: str | None = None
+    created_at: datetime | None = None
+    decided_at: datetime | None = None
+    may_open_run: bool = False
 
 
 class DecideIn(BaseModel):
@@ -314,6 +362,8 @@ class EventIn(BaseModel):
     event: str = Field(min_length=1)
     subject_id: str = Field(min_length=1)
     payload: dict[str, Any] = Field(default_factory=dict)
+    event_id: str | None = Field(default=None, min_length=1, max_length=200)
+    """The sender's id for this delivery. Sending it again returns the first answer."""
 
 
 class CancelIn(BaseModel):
@@ -323,9 +373,10 @@ class CancelIn(BaseModel):
 
 
 class EventOut(BaseModel):
-    """The runs an event started."""
+    """The runs for an event. `existing` are those that were there before it."""
 
     run_ids: list[UUID]
+    existing: list[UUID] = Field(default_factory=list)
 
 
 class EmployeeOut(BaseModel):
@@ -388,11 +439,21 @@ class DataRequestIn(BaseModel):
 
     type: Literal["access", "correction", "erasure"]
     details: str | None = Field(default=None, max_length=1000)
+    field: Literal["full_name", "phone", "email", "dob"] | None = None
+    new_value: str | None = Field(default=None, max_length=200)
 
     @model_validator(mode="after")
     def _correction_says_what(self) -> DataRequestIn:
         """A correction must say what to correct, or HR Ops would decide blind."""
         self.details = (self.details or "").strip() or None
+        self.new_value = (self.new_value or "").strip() or None
+        if self.type != "correction" and (self.field or self.new_value):
+            raise ValueError("only a correction takes a new value")
+        if bool(self.field) != bool(self.new_value):
+            raise ValueError("say which detail is wrong and what it should be")
+        if self.field and self.new_value:
+            check_detail(self.field, self.new_value)
+            self.details = self.details or "See the new value"
         if self.type == "correction" and self.details is None:
             raise ValueError("say what should be corrected")
         return self

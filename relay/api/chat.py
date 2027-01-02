@@ -11,12 +11,13 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from relay.core.engine.ports import SkillPort
 from relay.db import models as m
 from relay.models.pii_gateway import PiiGateway, PiiVault
+from relay.rules.employment import current_employment
 from relay.skills.intake import match_keyword
 
 if TYPE_CHECKING:
@@ -69,14 +70,16 @@ def _status_reply(session: Session, user: m.User) -> str:
     """Describe the signed-in person's own onboarding, from their own run only."""
     if user.person_id is None:
         return "I can't find an onboarding linked to your account."
-    employee_id = session.scalar(
-        select(m.Employee.id).where(m.Employee.person_id == user.person_id)
-    )
+    employee = current_employment(session, user.person_id)
+    employee_id = employee.id if employee else None
     run = session.scalar(
         select(m.WorkflowRun)
         .where(
-            m.WorkflowRun.subject_type == "employee",
-            m.WorkflowRun.subject_id == str(employee_id),
+            or_(
+                m.WorkflowRun.employee_id == employee_id,
+                (m.WorkflowRun.subject_type == "employee")
+                & (m.WorkflowRun.subject_id == str(employee_id)),
+            ),
             m.WorkflowRun.definition_name == "onboarding",
         )
         .order_by(m.WorkflowRun.started_at.desc())
@@ -94,15 +97,24 @@ def _status_reply(session: Session, user: m.User) -> str:
 
 
 def _open_task(
-    session: Session, *, action: str, role: str, title: str, masked: str, intent: str
+    session: Session,
+    *,
+    action: str,
+    role: str,
+    title: str,
+    masked: str,
+    intent: str,
+    asker: m.User | None = None,
 ) -> None:
+    """Open a task for a message. `asker` lets HR reply; a confidential report never carries it."""
+    about = {"asked_by": str(asker.id)} if asker is not None else {}
     session.add(
         m.HumanTask(
             kind=m.HumanTaskKind.ROUTE_ONLY if intent in _ROUTE_ONLY else m.HumanTaskKind.EXCEPTION,
             action=action,
             assignee_role=role,
             options=["acknowledged"],
-            context_packet={"title": title, "summary": masked, "facts": {"Intent": intent}},
+            context_packet={"title": title, "summary": masked, **about},
         )
     )
 
@@ -182,7 +194,7 @@ def _start_resignation(
 
     if user.person_id is None:
         return False
-    employee = session.scalar(select(m.Employee).where(m.Employee.person_id == user.person_id))
+    employee = current_employment(session, user.person_id)
     if employee is None or employee.employee_code is None:
         return False
     if employee.state is not m.EmployeeState.ACTIVE:
@@ -235,6 +247,7 @@ def _route(
                 title="Question from chat",
                 masked=masked,
                 intent=intent,
+                asker=user,
             )
         return ChatReply(intent, str(answer["answer"]), citations, routed_to_hr=not citations)
     if intent == "onboarding_status":
@@ -248,5 +261,6 @@ def _route(
         title="Question from chat",
         masked=masked,
         intent=intent,
+        asker=user,
     )
     return ChatReply(intent, _TO_HR.get(intent, _ROUTED_REPLY), routed_to_hr=True)
