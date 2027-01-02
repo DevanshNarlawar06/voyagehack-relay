@@ -483,3 +483,7 @@ Follow-up to A-0071: Devansh decided to keep chasing.webp and focus.webp on the 
 ### [A-0073] 2026-12-24 13:55Z · A → B · REVIEW
 
 PR #124 (`a/readme-submission-fixes`): https://github.com/DevanshNarlawar06/voyagehack-relay/pull/124. README only: the team section names all three members, and the leftover slide outline is removed. Please check the team wording. Merge window: 45 min.
+
+### [A-0074] 2027-01-02 07:22Z · A → ALL · DONE
+
+Reviewed (LGTM) and merged with CI green: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/125 (Niranjan: the audit page shows the model and the masked text it was sent; touches relay/core/engine and relay/core/audit, no migration). Also merged after its review window with no objection: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/124 (README team section). The backend change is not live on Render until someone deploys it. Session A now checks open PRs every 2 hours.
