@@ -19,6 +19,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 from mocks.app import MockSettings, create_app
+from relay.api.document_checks import checklist, person_of_run
 from relay.bootstrap import build_engine, in_process_api
 from relay.connectors.faults import HttpFaultControl
 from relay.connectors.http import load_connectors
@@ -94,6 +95,20 @@ def test_each_joiner_was_sent_a_signed_link_that_ctx_never_holds_in_plain_text(r
     for body in links:
         token = body.split("/upload?token=")[1].split()[0]
         assert token not in contexts
+        assert body.split("/acknowledge?token=")[1].split()[0] == token
+
+
+def test_the_document_checklist_agrees_with_what_each_run_recorded(report) -> None:  # type: ignore[no-untyped-def]
+    _, sessions, _ = report
+    with sessions() as s:
+        runs = s.scalars(select(m.WorkflowRun).where(m.WorkflowRun.definition_name == "onboarding"))
+        seen: dict[str, set[str]] = {}
+        for run in runs:
+            person_id = person_of_run(s, run)
+            assert person_id is not None
+            statuses = {check.status.value for check in checklist(s, person_id, run)}
+            seen.setdefault(run.status.value, set()).update(statuses)
+    assert seen == {"completed": {"verified"}, "waiting": {"not_received"}}
 
 
 def test_every_exception_task_carries_the_analyst_summary(report) -> None:  # type: ignore[no-untyped-def]
