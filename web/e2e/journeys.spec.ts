@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 // Whole journeys through the screens against a real API with offline AI (see live.spec.ts for setup).
 // They create their own people, so they can run again on the same database.
 test.skip(!process.env.NEXT_PUBLIC_RELAY_API_URL, "needs a running API");
-test.setTimeout(150_000);
+test.setTimeout(180_000);
 test.use({ actionTimeout: 12_000 });
 
 const PDF = { mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% synthetic test document\n%%EOF") };
@@ -35,7 +35,7 @@ async function decide(page: Page, label: string, reason?: string) {
   await expect(page.getByText("Decision recorded.")).toBeVisible();
 }
 
-test("a joiner whose documents can't be read, and whose laptop is refused, still gets set up correctly", async ({ browser }) => {
+test("a person is set up correctly after a bad start, and everything is closed when they leave", async ({ browser }) => {
   const suffix = Date.now().toString(36).replace(/[^a-z]/g, "x");
   const who = `Zoya ${suffix[0].toUpperCase()}${suffix.slice(1)}`;
   const hr = await as(browser, "Asha");
@@ -43,7 +43,9 @@ test("a joiner whose documents can't be read, and whose laptop is refused, still
   await hr.getByLabel("Full name").fill(who);
   await hr.getByLabel("Personal email").fill(`${suffix}@relay.test`);
   await hr.getByLabel("Role", { exact: true }).fill("Director");
-  await hr.getByLabel("Reports to").selectOption({ index: 1 });
+  const reportsTo = hr.getByLabel("Reports to");
+  await reportsTo.selectOption({ index: 1 });
+  const manager = (await reportsTo.locator("option:checked").innerText()).split(",")[0].trim();
   await hr.getByLabel("Grade").selectOption("G5");
   await hr.getByLabel("Joining date").fill(new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10));
   await hr.getByLabel("Annual pay in INR").fill("4200000");
@@ -136,6 +138,47 @@ test("a joiner whose documents can't be read, and whose laptop is refused, still
   await row.getByRole("link", { name: "Follow onboarding" }).click();
   const evaluation = hr.getByRole("region", { name: "Evaluation" });
   await expect(evaluation.getByText("Result confirmed").first()).toBeVisible({ timeout: 45_000 });
+
+  // They resign. Access ends at 6 pm on the last day, so the letter is dated yesterday.
+  const code = await hr.evaluate(async ([api, name]) => {
+    const post = (path: string, body: object, token = "") =>
+      fetch(`${api}/api/v1${path}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+    const { token } = await (await post("/auth/demo-login", { email: "hr.ops@relay.test" })).json();
+    const everyone = await (await fetch(`${api}/api/v1/employees`, { headers: { Authorization: `Bearer ${token}` } })).json();
+    const employee_code = everyone.find((one: { full_name: string }) => one.full_name === name).employee_code;
+    const day = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    await post("/events", {
+      event: "employment.resignation.submitted",
+      subject_id: employee_code,
+      payload: { employee_code, resignation_date: day, requested_last_day: day, reason: "Moving city", buyout_requested: true, subject_label: name },
+    }, token);
+    return employee_code as string;
+  }, [process.env.NEXT_PUBLIC_RELAY_API_URL as string, who]);
+
+  const boss = await as(browser, manager);
+  panel = await task(boss, "leaving", who, "Accept this resignation");
+  await expect(panel.getByText("Moving city")).toBeVisible();
+  await panel.getByRole("button", { name: "Accept the resignation" }).click();
+  await panel.getByLabel("Buyout of the notice period agreed").check();
+  await panel.getByRole("button", { name: "Record decision: Accept the resignation" }).click();
+  await expect(boss.getByText("Decision recorded.")).toBeVisible();
+
+  const finance = await as(browser, "Mohan");
+  panel = await task(finance, "other", who, "Sign off this final settlement");
+  await panel.getByRole("button", { name: "Show encrypted details" }).click();
+  await expect(panel.getByText(/₹|Unused leave amount/).first()).toBeVisible();
+  await decide(finance, "Sign off");
+  await expect(finance.getByText("All done")).toBeVisible({ timeout: 30_000 });
+  await hr.goto("/employees");
+  await expect(hr.locator("div").filter({ hasText: code }).filter({ hasText: who }).last().getByText("Exited")).toBeVisible();
+});
+
+test("a person who asks for their data can open it", async ({ browser }) => {
+  const neha = await as(browser, "Neha");
+  await neha.goto("/data-requests");
+  await neha.getByRole("button", { name: "See my data" }).click();
+  await neha.getByRole("button", { name: /Open the copy/ }).first().click({ timeout: 30_000 });
+  await expect(neha.getByText(/neha\.singh@relay\.test/)).toBeVisible();
 });
 
 test("a correction is made once it is approved, and the value is shown only on request", async ({ browser }) => {

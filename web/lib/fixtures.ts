@@ -610,6 +610,7 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
     revealTask: () => wait({}),
     taskResult: () => wait({ summary: "Relay is carrying on.", waiting_on: null, run_status: null, settled: true }),
     joinerLink: () => wait({ token: "demo" }),
+    openDataCopy: () => wait({ person: { full_name: "Aarav Sharma" }, identifiers_held: ["phone"] }),
     joinerStep: () => wait({ step: "documents" as const, missing: [], policies: [] }),
     acceptPolicies: () => wait(undefined),
     decideTask: async (id, option, reason, output) => {

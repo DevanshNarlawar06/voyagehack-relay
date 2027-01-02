@@ -213,6 +213,7 @@ function createHttpApi(baseUrl: string): RelayApi {
     raiseDataRequest: (type, details, change) =>
       post<{ id: string; run_id: string | null }>("/data-requests", { type, details: details || null, ...change }),
     chat: (text, confidential) => post<ChatReply>("/chat", { text, confidential: confidential ?? false }),
+    openDataCopy: (id) => request<Record<string, unknown>>(`/data-requests/${encodeURIComponent(id)}/export`),
     joinerStep: (token) => post<JoinerStep>("/documents/links/step", { token }),
     acceptPolicies: async (token) => {
       await post("/policies/acknowledgements", { token });

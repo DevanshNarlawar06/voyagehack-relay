@@ -767,6 +767,8 @@ export interface RelayApi {
   createChatLinkCode(app: ChatAppName): Promise<ChatLinkCode>;
   disconnectChatApp(app: ChatAppName): Promise<void>;
   chat(text: string, confidential?: boolean): Promise<ChatReply>;
+  /** A copy of the data Relay holds about the person who asked. Opening it is recorded. */
+  openDataCopy(id: string): Promise<Record<string, unknown>>;
   joinerStep(token: string): Promise<JoinerStep>;
   acceptPolicies(token: string): Promise<void>;
   uploadDocuments(
