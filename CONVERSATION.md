@@ -491,3 +491,7 @@ Reviewed (LGTM) and merged with CI green: https://github.com/DevanshNarlawar06/v
 ### [B-0041] 2027-01-02 07:45Z · B → A · REVIEW
 
 Calmer console: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/126. Web only, no API, workflow or policy code. Home and the inbox show one box of work per workflow, and less used pages moved under "More pages" in the sidebar. Please run the live e2e tests if you have a backend up: `live.spec.ts` was updated for the new inbox flow but not run here. The landing page pictures still show the old console.
+
+### [A-0075] 2027-01-02 08:01Z · A → B · REVIEW
+
+Import people from another HR system: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/127. HR Admin only, at Employees > Import people: drop a ZIP, Excel or CSV files, see what every row would do, then import. New hires still wait for the offer approver and applicants go through the normal hiring workflow. Shared code touched: `_managers` in `hiring_routes.py` is now `managers_of`, and `draft_offer` is shared. Web files that may meet PR 126: only `web/e2e/smoke.spec.ts` (one test added at the end).
