@@ -1,6 +1,7 @@
 // Invented data for building the screens before the API exists. Nothing here is measured, and the
 // shell labels it as such. All people and identifiers are synthetic.
 import { demoImport } from "@/lib/demo/import";
+import { demoDocument, demoDocuments } from "@/lib/demo/documents";
 import { createDemoPart, decideDemoHiring, demoHiringTasks } from "@/lib/demo/api";
 import { createDemoEvaluations } from "@/lib/demo/evaluations";
 import type {
@@ -750,6 +751,10 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
       const employee = employees.find((e) => e.id === id);
       return employee ? wait(employee) : Promise.reject(new Error("Employee not found."));
     },
+    employeeDocuments: (id) => wait(demoDocuments(id)),
+    runDocuments: (id) => wait(demoDocuments(id)),
+    openDocument: () => wait(demoDocument()),
+    acknowledgePolicies: () => wait(undefined),
     checkImport: (files) => wait(demoImport(files)),
     runImport: (files) => wait({ totals: demoImport(files).totals, not_started: [] }),
     hires: () => wait(hires.map((hire) => ({ ...hire }))),

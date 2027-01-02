@@ -212,7 +212,7 @@ test("employees show a record without document contents", async ({ page }) => {
   await signIn(page, "Meera Nair");
   await go(page, "Employees");
   await page.getByRole("button", { name: "Show record for Aarav Mehta" }).click();
-  await expect(page.getByText("Sensitive fields stay encrypted")).toBeVisible();
+  await expect(page.getByText("Each time a file is opened, it is recorded.")).toBeVisible();
   await expect(page.getByText("Pre hire created")).toBeVisible();
 });
 
@@ -699,4 +699,26 @@ test("an HR Admin checks another system's files before importing them", async ({
   await page.getByLabel("What Blood Group holds").selectOption("department");
   await page.getByRole("button", { name: "Import now" }).click();
   await expect(page.getByText("Imported", { exact: true })).toBeVisible();
+});
+
+test("HR sees where each joining document stands, and a joiner accepts the policies", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await go(page, "Employees");
+  await page.getByRole("button", { name: "Show record for Aarav Mehta" }).click();
+  const documents = page.getByRole("list", { name: "Documents" });
+  await expect(documents.getByRole("listitem").filter({ hasText: "PAN card" })).toContainText("Verified");
+  const opened = page.waitForEvent("popup");
+  await documents.getByRole("button", { name: "Open PAN card" }).click();
+  await opened;
+  await page.goto("/runs/run-0029");
+  await expect(page.getByRole("list", { name: "Documents" }).getByText("Needs a look")).toBeVisible();
+
+  await page.goto("/acknowledge?token=one-time");
+  const accept = page.getByRole("button", { name: "Accept the policies" });
+  await expect(accept).toBeDisabled();
+  for (const policy of ["Code of conduct", "Prevention of sexual harassment", "Using company IT"]) {
+    await page.getByLabel(`I have read and accept: ${policy}`).check();
+  }
+  await accept.click();
+  await expect(page.getByRole("heading", { name: "Thank you, that is recorded" })).toBeVisible();
 });
