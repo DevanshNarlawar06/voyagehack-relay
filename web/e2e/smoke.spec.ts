@@ -490,6 +490,8 @@ test("the agents page says what each agent is doing now", async ({ page }) => {
 test("a closed box gives a short look inside on hover and on keyboard focus", async ({ page }) => {
   await signIn(page, "Meera Nair");
   await go(page, "Inbox");
+  // Home has the same box in another place, so wait until the inbox is open before measuring.
+  await expect(page.getByRole("heading", { name: "Inbox", level: 1 })).toBeVisible();
   const hiring = box(page, "Hiring");
   const peek = hiring.locator("[data-peek]");
   await expect(peek).toHaveCSS("opacity", "0");
