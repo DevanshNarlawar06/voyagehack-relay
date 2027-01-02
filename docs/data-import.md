@@ -1,6 +1,6 @@
 # Importing people from another HR system
 
-An HR Admin can move a company into Relay from **Employees > Import people**. Drop in a ZIP, or any
+An HR Admin can move a company into Relay from **More pages > Import people**. Drop in a ZIP, or any
 number of Excel and CSV files. Relay recognises what each file holds, checks every row, and shows
 what would happen. Nothing is saved until **Import now** is pressed.
 

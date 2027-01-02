@@ -8,6 +8,7 @@ import {
   ChartNoAxesColumn,
   ChevronDown,
   FileLock,
+  FileUp,
   House,
   Inbox,
   LogOut,
@@ -87,6 +88,7 @@ const NAV_GROUPS: { label: string | null; items: NavItem[]; folded?: boolean }[]
     label: "More pages",
     folded: true,
     items: [
+      { href: "/import", label: "Import people", icon: FileUp, roles: ["hr_admin"] },
       { href: "/company", label: "Company", icon: Building2 },
       { href: "/chat-apps", label: "Chat apps", icon: Smartphone, roles: CHAT_USERS },
       { href: "/data-requests", label: "Data requests", icon: FileLock },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, FileUp } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, Check, FileQuestion, FileUp, UserPlus, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type DragEvent } from "react";
 
@@ -18,9 +18,6 @@ const COUNTED: { key: keyof ImportTotals; one: string; many: string }[] = [
   { key: "applicants", one: "applicant", many: "applicants" },
   { key: "sign_ins", one: "manager sign-in", many: "manager sign-ins" },
 ];
-const SHOWN = 8;
-
-const rows = (count: number) => `${count} ${count === 1 ? "row" : "rows"}`;
 
 function Totals({ totals }: { totals: ImportTotals }) {
   return (
@@ -52,7 +49,7 @@ function FilePicker({ busy, onFiles }: { busy: boolean; onFiles: (files: File[])
       onDragLeave={() => setOver(false)}
       onDrop={drop}
       className={cn(
-        "flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border bg-surface px-6 py-16 text-center transition-colors focus-within:border-accent hover:border-accent/50",
+        "flex cursor-pointer flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center transition-colors focus-within:border-accent hover:border-accent/50",
         over && "border-accent bg-muted",
         busy && "pointer-events-none opacity-60",
       )}
@@ -79,40 +76,75 @@ function FilePicker({ busy, onFiles }: { busy: boolean; onFiles: (files: File[])
   );
 }
 
-function TableCard({
+const ICONS: Record<ImportKind, LucideIcon> = {
+  employees: Users,
+  leave: CalendarDays,
+  new_hires: UserPlus,
+  applicants: BriefcaseBusiness,
+};
+
+const isStuck = (table: ImportTable) => table.kind === null || table.missing.length > 0;
+
+/** The one thing worth knowing about a closed box. */
+function restingLine(table: ImportTable): { text: string; urgent: boolean } {
+  if (isStuck(table)) return { text: "Needs your help", urgent: true };
+  if (table.skipped > 0) return { text: `${table.skipped} skipped`, urgent: true };
+  if (table.already > 0) return { text: `${table.already} already in Relay`, urgent: false };
+  return { text: "Nothing to fix", urgent: false };
+}
+
+function FileBox({ table, label, open, onOpen }: { table: ImportTable; label: string; open: boolean; onOpen: () => void }) {
+  const Icon = table.kind ? ICONS[table.kind] : FileQuestion;
+  const resting = restingLine(table);
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls="file-details"
+      onClick={onOpen}
+      className={cn(
+        "flex h-full w-full flex-col rounded-xl border border-border bg-surface p-5 text-left transition-colors duration-200 hover:border-accent/60 focus-visible:border-accent/60",
+        open && "border-accent/60",
+      )}
+    >
+      <span className="flex items-center gap-2.5 font-semibold">
+        <Icon className="size-[18px] text-muted-foreground" strokeWidth={1.7} aria-hidden />
+        {label}
+      </span>
+      <span className="mt-3 flex items-baseline gap-2">
+        <span className="font-serif text-[44px] leading-none">{table.new}</span>
+        <span className="text-sm text-muted-foreground">new</span>
+      </span>
+      <span className={cn("mt-4 text-[13px] leading-snug text-muted-foreground", resting.urgent && "font-semibold text-warn")}>{resting.text}</span>
+    </button>
+  );
+}
+
+function FileDetails({
   table,
-  kinds,
+  found,
+  agreed,
   busy,
   onKind,
   onColumn,
+  onAgreed,
 }: {
   table: ImportTable;
-  kinds: ImportCheck["kinds"];
+  found: ImportCheck;
+  agreed: boolean;
   busy: boolean;
   onKind: (kind: ImportKind) => void;
   onColumn: (header: string, field: string) => void;
+  onAgreed: (agreed: boolean) => void;
 }) {
-  const fields = kinds.find((kind) => kind.name === table.kind)?.fields ?? [];
-  const unused = table.columns.filter((column) => !column.field).length;
-  const stuck = table.kind === null || table.missing.length > 0;
+  const fields = found.kinds.find((kind) => kind.name === table.kind)?.fields ?? [];
+  const matched = table.columns.filter((column) => column.field).length;
+  const issues = found.issues.filter((issue) => issue.source === table.source);
   return (
-    <Card className="p-5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="min-w-0 font-semibold break-words">{table.source}</h3>
-        {stuck ? (
-          <Badge tone="warn">Needs your help</Badge>
-        ) : (
-          <span className="text-sm text-muted-foreground">
-            {[
-              `${table.new} new`,
-              table.already > 0 && `${table.already} already in Relay`,
-              table.skipped > 0 && `${table.skipped} skipped`,
-            ]
-              .filter(Boolean)
-              .join(", ")}
-          </span>
-        )}
-        <label className="ml-auto flex items-center gap-2 text-sm">
+    <Card id="file-details" className="overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <h2 className="min-w-0 font-semibold break-words">{table.source}</h2>
+        <label className="flex items-center gap-2 text-sm">
           <span className="text-muted-foreground">Holds</span>
           <select
             value={table.kind ?? ""}
@@ -121,7 +153,7 @@ function TableCard({
             className={cn(inputStyles, "h-9 px-2")}
           >
             {table.kind === null && <option value="">Choose what this is</option>}
-            {kinds.map((kind) => (
+            {found.kinds.map((kind) => (
               <option key={kind.name} value={kind.name}>
                 {kind.label}
               </option>
@@ -129,16 +161,40 @@ function TableCard({
           </select>
         </label>
       </div>
-      {table.missing.length > 0 && (
-        <p className="mt-3 text-sm text-warn">
-          No column found for: {table.missing.join(", ")}. Choose it below, and this file can be imported.
-        </p>
+      {table.kind === "applicants" && (
+        <label className="flex items-start gap-3 border-t border-border px-5 py-3.5 text-sm">
+          <input
+            type="checkbox"
+            checked={agreed}
+            disabled={busy}
+            onChange={(event) => onAgreed(event.target.checked)}
+            className="mt-0.5 size-4 accent-accent"
+          />
+          Every applicant here agreed to us reading their resume.
+        </label>
+      )}
+      {issues.length > 0 && (
+        <ul aria-label="Rows to look at" className="max-h-96 divide-y divide-border overflow-y-auto border-t border-border text-sm">
+          {issues.map((issue, i) => (
+            <li key={i} className="flex items-start gap-3 px-5 py-3.5">
+              <span className="min-w-0 flex-1 leading-snug">
+                <span className="block font-semibold">{issue.who}</span>
+                <span className="block text-muted-foreground">
+                  {issue.row !== null && `Row ${issue.row}. `}
+                  {issue.message}
+                </span>
+              </span>
+              {issue.level === "skipped" && <Badge tone="warn">Skipped</Badge>}
+            </li>
+          ))}
+        </ul>
       )}
       {table.kind !== null && table.columns.length > 0 && (
-        <details className="mt-3" open={table.missing.length > 0}>
-          <summary className="cursor-pointer text-sm font-semibold pointer-coarse:py-2">
-            {table.columns.length - unused} of {table.columns.length} columns matched
+        <details key={String(table.missing.length > 0)} open={table.missing.length > 0} className="border-t border-border px-5 py-3.5">
+          <summary className="cursor-pointer text-sm text-muted-foreground pointer-coarse:py-2">
+            {matched} of {table.columns.length} columns matched
           </summary>
+          {table.missing.length > 0 && <p className="mt-3 text-sm text-warn">Choose the column for: {table.missing.join(", ")}.</p>}
           <ul className="mt-3 grid gap-x-8 gap-y-2 md:grid-cols-2">
             {table.columns.map((column, i) => (
               <li key={`${i}-${column.header}`} className="grid grid-cols-2 items-center gap-3 text-sm">
@@ -165,51 +221,6 @@ function TableCard({
         </details>
       )}
     </Card>
-  );
-}
-
-function Issues({ check }: { check: ImportCheck }) {
-  const [all, setAll] = useState(false);
-  if (check.issues.length === 0 && check.left_out.length === 0) return null;
-  const shown = all ? check.issues : check.issues.slice(0, SHOWN);
-  return (
-    <section aria-labelledby="look-at">
-      <h2 id="look-at" className="text-2xl">
-        Worth a look
-      </h2>
-      <Card className="mt-3">
-        <ul className="divide-y divide-border text-sm">
-          {check.left_out.map((file) => (
-            <li key={file.name} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-3">
-              <Badge tone="warn">Not used</Badge>
-              <span className="font-semibold break-all">{file.name}</span>
-              <span className="text-muted-foreground">{file.why}</span>
-            </li>
-          ))}
-          {shown.map((issue, i) => (
-            <li key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-3">
-              <Badge tone={issue.level === "skipped" ? "warn" : "neutral"}>{issue.level === "skipped" ? "Skipped" : "Note"}</Badge>
-              <span className="font-semibold">{issue.who}</span>
-              <span>{issue.message}</span>
-              <span className="text-muted-foreground sm:ml-auto">
-                {issue.source}
-                {issue.row !== null && `, row ${issue.row}`}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {!all && check.issues.length > SHOWN && (
-          <Button variant="ghost" className="m-2" onClick={() => setAll(true)}>
-            Show all {check.issues.length}
-          </Button>
-        )}
-      </Card>
-      {check.issues_total > check.issues.length && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          These are the first {check.issues.length} of {check.issues_total}.
-        </p>
-      )}
-    </section>
   );
 }
 
@@ -329,79 +340,85 @@ function Result({
   onRun: () => void;
   onAgain: () => void;
 }) {
+  const [opened, setOpened] = useState<string | null>(null);
   if (!found) return <FilePicker busy onFiles={() => undefined} />;
-  const skipped = found.tables.reduce((sum, table) => sum + table.skipped, 0);
+  // A file that cannot be used yet opens by itself. The rest wait until asked.
+  const shown = found.tables.find((table) => table.source === opened) ?? (opened === null ? found.tables.find(isStuck) : undefined);
+  const labelOf = (table: ImportTable) => found.kinds.find((kind) => kind.name === table.kind)?.label ?? "Not recognised";
+  const signIns = found.totals.sign_ins;
   return (
-    <div className="space-y-8" aria-busy={busy}>
-      <Card className="p-6">
-        {found.ready ? (
-          <>
-            <h2 className="text-2xl">Ready to import</h2>
-            <div className="mt-5">
-              <Totals totals={found.totals} />
-            </div>
-            {skipped > 0 && (
-              <p className="mt-5 text-sm text-muted-foreground">
-                {rows(skipped)} will be skipped. Fix them in your file and import it again: people already in Relay are not added twice.
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            <h2 className="text-2xl">Nothing new to import</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Everyone in these files is already in Relay, or needs a correction below.</p>
-          </>
-        )}
-        <div className="mt-6 flex flex-wrap items-center gap-2">
+    <div className="space-y-6" aria-busy={busy}>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl">{found.ready ? "Ready to import" : "Nothing new to import"}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {found.ready
+              ? signIns > 0
+                ? `${signIns} ${signIns === 1 ? "manager" : "managers"} will be able to sign in.`
+                : "Open a box to look inside."
+              : "Everyone here is already in Relay, or needs a correction."}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" disabled={busy} onClick={onAgain}>
+            Choose other files
+          </Button>
           {found.ready && (
             <Button variant="primary" disabled={busy || Boolean(error)} onClick={onRun}>
               {importing ? "Importing…" : busy ? "Checking…" : "Import now"}
             </Button>
           )}
-          <Button variant={found.ready ? "ghost" : "primary"} disabled={busy} onClick={onAgain}>
-            Choose other files
-          </Button>
         </div>
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-danger">
-            {errorMessage(error)}
-          </p>
-        )}
-      </Card>
-
-      <section aria-labelledby="your-files">
-        <h2 id="your-files" className="text-2xl">
-          Your files
-        </h2>
-        <div className="mt-3 space-y-3">
-          {found.tables.map((table) => (
-            <TableCard
-              key={table.source}
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {errorMessage(error)}
+        </p>
+      )}
+      <ul aria-label="Your files" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {found.tables.map((table) => (
+          <li key={table.source} className="min-w-0">
+            <FileBox
               table={table}
-              kinds={found.kinds}
-              busy={busy}
-              onKind={(kind) => onChange(table.source, () => ({ kind }))}
-              onColumn={(header, field) =>
-                onChange(table.source, (choice) => ({ ...choice, columns: { ...choice.columns, [header]: field } }))
-              }
+              label={labelOf(table)}
+              open={shown === table}
+              onOpen={() => setOpened(shown === table ? "" : table.source)}
             />
+          </li>
+        ))}
+      </ul>
+      {shown && (
+        <FileDetails
+          key={shown.source}
+          table={shown}
+          found={found}
+          agreed={work.agreed}
+          busy={busy}
+          onKind={(kind) => {
+            setOpened(shown.source);
+            onChange(shown.source, () => ({ kind }));
+          }}
+          onColumn={(header, field) => {
+            setOpened(shown.source);
+            onChange(shown.source, (choice) => ({ ...choice, columns: { ...choice.columns, [header]: field } }));
+          }}
+          onAgreed={(agreed) => onLook({ ...work, agreed })}
+        />
+      )}
+      {found.issues_total > found.issues.length && (
+        <p className="text-sm text-muted-foreground">
+          Showing the first {found.issues.length} of {found.issues_total} rows to look at.
+        </p>
+      )}
+      {found.left_out.length > 0 && (
+        <ul aria-label="Files not used" className="space-y-1 border-t border-border pt-4 text-sm text-muted-foreground">
+          {found.left_out.map((file) => (
+            <li key={file.name}>
+              <span className="font-semibold break-all text-foreground">{file.name}</span> was not used. {file.why}
+            </li>
           ))}
-          {found.tables.some((table) => table.kind === "applicants") && (
-            <label className="flex items-start gap-3 text-sm pointer-coarse:py-2">
-              <input
-                type="checkbox"
-                checked={work.agreed}
-                disabled={busy}
-                onChange={(event) => onLook({ ...work, agreed: event.target.checked })}
-                className="mt-0.5 size-4 accent-accent"
-              />
-              Every applicant in these files agreed to us reading their resume.
-            </label>
-          )}
-        </div>
-      </section>
-
-      <Issues check={found} />
+        </ul>
+      )}
     </div>
   );
 }
@@ -412,7 +429,7 @@ export default function ImportPage() {
     <>
       <PageHeader
         title="Import people"
-        description="Move employees, leave balances, new hires and applicants here from another HR system."
+        description="A one-time move from your old HR system."
       />
       {hasRole("hr_admin") ? <Import /> : <EmptyState title="Only an HR Admin can import people" />}
     </>

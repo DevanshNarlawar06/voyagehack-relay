@@ -12,7 +12,7 @@ async function signIn(page: Page, name: string) {
 }
 
 // Fixture state lives in the page, so the journey moves with in-app links rather than reloads.
-const FOLDED = ["Company", "Chat apps", "Data requests", "Runs", "Insights", "Policies", "Controls", "Audit", "Registry"];
+const FOLDED = ["Import people", "Company", "Chat apps", "Data requests", "Runs", "Insights", "Policies", "Controls", "Audit", "Registry"];
 
 async function go(page: Page, label: string) {
   const nav = page.getByRole("navigation", { name: "Main" });
@@ -688,10 +688,12 @@ test.describe("on a phone", () => {
 
 test("an HR Admin checks another system's files before importing them", async ({ page }) => {
   await signIn(page, "Meera Nair");
-  await go(page, "Employees");
-  await page.getByRole("link", { name: "Import people" }).click();
+  await go(page, "Import people");
   await page.getByLabel("Files to import").setInputFiles({ name: "staff.csv", mimeType: "text/csv", buffer: Buffer.from("Emp ID\n") });
   await expect(page.getByRole("heading", { name: "Ready to import" })).toBeVisible();
+  // The box stays closed until it is opened.
+  await expect(page.getByText("Joining date is empty.")).toBeHidden();
+  await page.getByRole("button", { name: /^Employees.*1 skipped/ }).click();
   await expect(page.getByText("Joining date is empty.")).toBeVisible();
   await page.getByText("4 of 5 columns matched").click();
   await page.getByLabel("What Blood Group holds").selectOption("department");
