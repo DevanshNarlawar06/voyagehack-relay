@@ -75,7 +75,7 @@ export function DueBadge({ due, now, mine = false }: { due: string | null; now: 
 }
 
 /** A task's facts. Two values that disagree are put side by side with the difference marked. */
-export function TaskFacts({ facts, compareOnly = false }: { facts: Record<string, string>; compareOnly?: boolean }) {
+export function TaskFacts({ facts }: { facts: Record<string, string> }) {
   const comparison = findComparison(facts);
   const rest = comparison ? comparison.rest : Object.entries(facts);
   return (
@@ -97,7 +97,7 @@ export function TaskFacts({ facts, compareOnly = false }: { facts: Record<string
           ))}
         </dl>
       )}
-      {!compareOnly && rest.length > 0 && (
+      {rest.length > 0 && (
         <dl className="divide-y divide-border border-y border-border text-sm">
           {rest.map(([label, value]) => (
             <div key={label} className="grid gap-x-4 py-2.5 sm:grid-cols-[11rem_1fr]">

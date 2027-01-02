@@ -35,8 +35,8 @@ export function Hero({ children }: { children: ReactNode }) {
       <div className={cn(styles.screen, "mx-auto mt-[clamp(36px,6vh,64px)] w-[min(1180px,100%-32px)] lg:mt-[clamp(24px,3.6vh,44px)]")}>
         <div className="overflow-hidden rounded-[10px] shadow-[0_40px_120px_rgb(0_0_0/0.6)] ring-1 ring-white/15">
           <Image
-            src="/landing/home.webp"
-            alt="Relay's home screen: seven decisions need you, with a name mismatch at the top and the five agents beside it"
+            src="/landing/console-home.webp"
+            alt="Relay's home screen: seven decisions need you, with a name mismatch due in four hours and a box of work each for hiring and onboarding"
             width={2880}
             height={1800}
             priority
