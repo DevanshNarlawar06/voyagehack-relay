@@ -18,6 +18,7 @@ from relay.api.import_routes import router as import_router
 from relay.api.intake_routes import router as intake_router
 from relay.api.leave_routes import router as leave_router
 from relay.api.routers import router
+from relay.api.status_routes import router as status_router
 from relay.api.talent_routes import router as talent_router
 from relay.api.workflow_routes import router as workflow_router
 
@@ -46,4 +47,5 @@ def create_app(services: ApiServices) -> FastAPI:
     app.include_router(import_router)
     app.include_router(access_router)
     app.include_router(document_router)
+    app.include_router(status_router)
     return app

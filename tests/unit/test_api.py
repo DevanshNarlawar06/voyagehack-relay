@@ -14,6 +14,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event, func, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from mocks.app import MockSettings
@@ -1212,6 +1213,66 @@ def test_employee_not_found(api: Api) -> None:
 
 def test_health_is_public(api: Api) -> None:
     assert api.anonymous.get("/api/v1/health").json() == {"status": "ok"}
+
+
+def test_status_is_public_and_says_only_which_part_is_in_trouble(api: Api) -> None:
+    answer = api.anonymous.get("/api/v1/status")
+    assert answer.status_code == 200
+    body = answer.json()
+    assert body.pop("checked_at")
+    assert body == {
+        "status": "ok",
+        "database": "ok",
+        "workflows": "ok",
+        "connected_systems": "ok",
+    }
+
+
+def test_status_is_degraded_when_a_connected_system_is_down(api: Api) -> None:
+    fault = {"system": "assets", "fault": "503"}
+    assert api.client("hr_admin").post("/api/v1/controls/faults", json=fault).status_code == 201
+    answer = api.anonymous.get("/api/v1/status")
+    assert answer.status_code == 200
+    assert answer.json()["status"] == "degraded"
+    assert answer.json()["connected_systems"] == "problem"
+    assert "assets" not in answer.text
+
+
+@pytest.mark.parametrize(("minutes", "expected"), [(1, "ok"), (10, "problem")])
+def test_status_notices_steps_nobody_picks_up(api: Api, minutes: int, expected: str) -> None:
+    run = m.WorkflowRun(
+        definition_name="onboarding",
+        definition_version=1,
+        subject_type="employee",
+        subject_id=str(uuid.uuid4()),
+        started_by_actor="human:test",
+    )
+    api.session.add(run)
+    api.session.flush()
+    waiting_since = datetime.now(UTC) - timedelta(minutes=minutes)
+    api.session.add(
+        m.StepRun(
+            run_id=run.id,
+            step_id="one",
+            kind=m.StepKind.RULE,
+            status=m.StepStatus.READY,
+            updated_at=waiting_since,
+        )
+    )
+    api.session.flush()
+    assert api.anonymous.get("/api/v1/status").json()["workflows"] == expected
+
+
+def test_status_is_503_when_the_database_is_down(api: Api) -> None:
+    class Broken:
+        def scalar(self, *_: object) -> None:
+            raise OperationalError("select", {}, Exception("secret-host refused"))
+
+    api.app.dependency_overrides[get_session] = Broken
+    answer = api.anonymous.get("/api/v1/status")
+    assert answer.status_code == 503
+    assert answer.json()["status"] == "down"
+    assert "secret-host" not in answer.text
 
 
 def test_cors_allows_only_the_console(api: Api) -> None:

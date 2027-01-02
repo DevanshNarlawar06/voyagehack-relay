@@ -463,6 +463,7 @@ The API container applies migrations and creates the demo users on start. To che
 
 ```bash
 curl http://localhost:8000/api/v1/health
+curl http://localhost:8000/api/v1/status   # which part is in trouble, if any
 ```
 
 **3. Load the synthetic seed and play the demo scenarios.**
