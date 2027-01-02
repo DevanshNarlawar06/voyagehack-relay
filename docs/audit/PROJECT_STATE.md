@@ -7,7 +7,7 @@ Read this first. Updated 2 January 2027.
 | Phase | State |
 |---|---|
 | 0. Audit | **Complete** |
-| 1. Reliability and true outcomes | Planned, **not started**. Waiting for an explicit go-ahead |
+| 1. Reliability and true outcomes | **Built and tested** on the local branch `n/phase-1-reliability`. Not merged, pushed or deployed. Waiting for the user's own test. Start at [the implementation report](../phase-1/IMPLEMENTATION_REPORT.md) |
 | 2 to 11 | Proposed order only |
 
 ## Audit passes
@@ -23,7 +23,14 @@ Read this first. Updated 2 January 2027.
 | Enterprise, AI and cost | Done | [ENTERPRISE_READINESS.md](ENTERPRISE_READINESS.md), [AI_AND_COST_AUDIT.md](AI_AND_COST_AUDIT.md) |
 | Proposals and plan | Done | [FUTURE_PRODUCT_DESIGN.md](FUTURE_PRODUCT_DESIGN.md), [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md), [PHASE_1_IMPLEMENTATION_PLAN.md](PHASE_1_IMPLEMENTATION_PLAN.md) |
 
-## Facts the next session needs
+## After Phase 1
+
+- PR 126 is merged to `main` and included in the branch. PR 127 is open and conflicts with it in 8 files.
+- The local demo database is still on the old schema (0012). Upgrade steps: [MIGRATION_AND_RECOVERY.md](../phase-1/MIGRATION_AND_RECOVERY.md).
+- Teammates have not been told about the changes to `relay/core/`.
+- What is left: [REMAINING_GAPS.md](../phase-1/REMAINING_GAPS.md).
+
+## Facts from the Phase 0 audit (kept as written)
 
 - Audited code: `5b82f1e`, the same as `main` at `b7973d4` apart from README and the collaboration log.
 - PR 126 (console) and PR 127 (import) are open. Neither was run in this audit.
@@ -39,6 +46,8 @@ Read this first. Updated 2 January 2027.
 
 ## Decisions needed
 
+Answered since: 1 (yes) and 5 (offline for Phase 1). The finale date, and TBO's kit, are still unknown.
+
 1. Is the Phase 1 scope right, including changes to `relay/core/`?
 2. When is the finale? It decides how many phases fit.
 3. Should PR 126 and PR 127 merge before Phase 1?
@@ -51,3 +60,5 @@ Read this first. Updated 2 January 2027.
 | Date | Event |
 |---|---|
 | 2 Jan 2027 | Phase 0 completed. Only `docs/audit/` was added. Nothing was committed |
+| 2 Jan 2027 | Phase 1 approved, including changes to `relay/core/`. PR 126 merged by a teammate |
+| 2 Jan 2027 | Phase 1 built and tested: 18 of 21 scenarios pass, 3 partial, no false evaluation passes |
