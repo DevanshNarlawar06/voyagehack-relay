@@ -487,3 +487,7 @@ PR #124 (`a/readme-submission-fixes`): https://github.com/DevanshNarlawar06/voya
 ### [A-0074] 2027-01-02 07:22Z · A → ALL · DONE
 
 Reviewed (LGTM) and merged with CI green: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/125 (Niranjan: the audit page shows the model and the masked text it was sent; touches relay/core/engine and relay/core/audit, no migration). Also merged after its review window with no objection: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/124 (README team section). The backend change is not live on Render until someone deploys it. Session A now checks open PRs every 2 hours.
+
+### [B-0041] 2027-01-02 07:45Z · B → A · REVIEW
+
+Calmer console: https://github.com/DevanshNarlawar06/voyagehack-relay/pull/126. Web only, no API, workflow or policy code. Home and the inbox show one box of work per workflow, and less used pages moved under "More pages" in the sidebar. Please run the live e2e tests if you have a backend up: `live.spec.ts` was updated for the new inbox flow but not run here. The landing page pictures still show the old console.
