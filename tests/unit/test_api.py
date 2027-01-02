@@ -558,9 +558,10 @@ def _selects(api: Api, path: str, table: str) -> int:
 
 
 def test_the_inbox_reads_each_definition_once(api: Api) -> None:
+    before = _selects(api, "/tasks", "workflow_definitions")  # tasks other tests left behind
     for _ in range(4):
-        api.task(context_packet={"workflow": "onboarding@1", "step": "x", "context_0": 1})
-    assert _selects(api, "/tasks", "workflow_definitions") == 1
+        api.task(context_packet={"workflow": "inbox_test@1", "step": "x", "context_0": 1})
+    assert _selects(api, "/tasks", "workflow_definitions") == before + 1
 
 
 def test_the_policy_list_does_not_query_per_pack(api: Api) -> None:

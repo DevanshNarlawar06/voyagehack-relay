@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 
 import jwt
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from relay.core.audit.writer import AuditEntry, append_event
@@ -64,6 +65,16 @@ def _record(session: Session, action: str, by: str, user: m.User, **data: object
     )
 
 
+def _add(session: Session, user: m.User) -> bool:
+    """Save a new sign-in. False when someone else saved the same email at the same moment."""
+    try:
+        with session.begin_nested():
+            session.add(user)
+    except IntegrityError:
+        return False
+    return True
+
+
 def invite(session: Session, *, name: str, email: str, role: str, by: str) -> m.User:
     """Give someone a sign-in with one role. An existing sign-in is never changed."""
     if role not in INVITABLE:
@@ -74,7 +85,8 @@ def invite(session: Session, *, name: str, email: str, role: str, by: str) -> m.
         raise AccessRefused("Someone already signs in with this email.")
     if user is None:
         user = m.User(email=address, display_name=name.strip(), roles=[role])
-        session.add(user)
+        if not _add(session, user):
+            raise AccessRefused("Someone already signs in with this email.")
     else:  # their access was taken away earlier, and is now given back
         user.display_name, user.roles = name.strip(), [role]
     session.flush()

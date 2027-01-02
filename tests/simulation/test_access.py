@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
@@ -64,6 +65,14 @@ def test_an_invitation_works_once_and_ends_when_access_is_taken_away(world: Worl
     assert client.get("/api/v1/hires").status_code == 403
     emails = [u["email"] for u in world.login(OWNER).get("/api/v1/auth/demo-users").json()]
     assert "new.hr@team.test" not in emails
+
+
+def test_inviting_the_same_person_at_once_makes_one_sign_in(world: World) -> None:
+    owner = world.login(OWNER)
+    body = {"name": "Race", "email": "race@team.test", "role": "hr_ops"}
+    with ThreadPoolExecutor(6) as pool:
+        codes = sorted(pool.map(lambda _: owner.post(TEAM, json=body).status_code, range(6)))
+    assert codes == [201] + [409] * 5
 
 
 def test_bad_links_and_roles_are_refused(world: World) -> None:
