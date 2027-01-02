@@ -24,7 +24,7 @@ async function shot(name, full = false) {
 async function nav(label) {
   const main = page.getByRole("navigation", { name: "Main" });
   const link = main.getByRole("link", { name: label });
-  if (!(await link.isVisible())) await main.getByText("Advanced").click();
+  if (!(await link.isVisible())) await main.getByText("More pages").click();
   await link.click();
 }
 
@@ -76,8 +76,8 @@ await page.getByRole("button", { name: /Order laptop/ }).first().click().catch((
 await shot("05-run-detail", true);
 
 await nav("Inbox");
-await page.getByRole("heading", { name: "PAN name does not match the offer" }).waitFor();
-await page.getByRole("heading", { name: "PAN name does not match the offer" }).scrollIntoViewIfNeeded();
+await page.getByRole("region", { name: "Due soon" }).getByRole("link").first().click();
+await page.getByRole("region", { name: "Selected task" }).waitFor();
 await shot("06-inbox");
 
 await nav("Policies");

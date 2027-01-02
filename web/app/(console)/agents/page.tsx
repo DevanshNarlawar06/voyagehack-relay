@@ -13,6 +13,13 @@ export default function AgentsPage() {
   const flows = useQueries({
     queries: FLOWS.map((name) => ({ queryKey: ["workflow", name], queryFn: () => api.workflow(name), retry: false })),
   });
+  // What each one is doing now. Left out for a role that may not see it.
+  const activity = useQuery({
+    queryKey: ["agent-activity"],
+    queryFn: () => api.agentActivity(),
+    retry: false,
+    refetchInterval: ({ state }) => (state.status === "error" ? false : 10_000),
+  });
   const loaded = flows.flatMap((flow) => (flow.data ? [flow.data] : []));
   return (
     <>
@@ -25,15 +32,24 @@ export default function AgentsPage() {
       {agents.data && (
         <>
           <ul className="mb-10 grid border-y border-foreground md:grid-cols-5">
-            {agents.data.map((agent) => (
-              <li key={agent.id} className="border-border py-5 max-md:not-first:border-t md:px-4 md:py-6 md:not-first:border-l">
-                <AgentMark agent={agent.id} className="mb-5 size-11 text-agent-ink [--mark-gap:var(--background)]" />
-                <h2 className="font-serif text-[30px] leading-tight">{agent.name}</h2>
-                <p className="font-semibold">{agent.skill}</p>
-                <p className="mt-2 text-sm">{agent.does}</p>
-                <p className="mt-2 text-[13px] text-muted-foreground">{agent.how}</p>
-              </li>
-            ))}
+            {agents.data.map((agent) => {
+              const now = activity.data?.find((row) => row.agent === agent.id);
+              return (
+                <li key={agent.id} className="border-border py-5 max-md:not-first:border-t md:px-4 md:py-6 md:not-first:border-l">
+                  <AgentMark agent={agent.id} className="mb-5 size-11 text-agent-ink [--mark-gap:var(--background)]" />
+                  <h2 className="font-serif text-[30px] leading-tight">{agent.name}</h2>
+                  <p className="font-semibold">{agent.skill}</p>
+                  <p className="mt-2 text-sm">{agent.does}</p>
+                  <p className="mt-2 text-[13px] text-muted-foreground">{agent.how}</p>
+                  {now && (
+                    <p className="mt-4 text-[13px]">
+                      <span className="block font-semibold">{now.working > 0 ? `${now.working} in progress` : "Free"}</span>
+                      <span className="block text-muted-foreground">{now.done} done this week</span>
+                    </p>
+                  )}
+                </li>
+              );
+            })}
           </ul>
           <h2 className="mb-3 text-lg font-semibold">Where they work, and what they never see</h2>
           <Card className="divide-y divide-border">

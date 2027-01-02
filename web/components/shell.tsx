@@ -65,15 +65,11 @@ const INBOX: NavItem = { href: "/inbox", label: "Inbox", icon: Inbox };
 const HIRING: NavItem = { href: "/hiring", label: "Hiring", icon: BriefcaseBusiness, roles: [...HR, "manager"] };
 const WORKFLOWS: NavItem = { href: "/workflows", label: "Workflows", icon: Waypoints, roles: HR };
 
+// Everyday pages stay in view. The rest is one click away, so it does not get in HR's way.
 const NAV_GROUPS: { label: string | null; items: NavItem[]; folded?: boolean }[] = [
   {
     label: null,
-    items: [
-      HOME,
-      INBOX,
-      { href: "/chat", label: "Ask Relay", icon: MessageCircle },
-      { href: "/chat-apps", label: "Chat apps", icon: Smartphone, roles: CHAT_USERS },
-    ],
+    items: [HOME, INBOX, { href: "/chat", label: "Ask Relay", icon: MessageCircle }],
   },
   {
     label: "People",
@@ -81,22 +77,19 @@ const NAV_GROUPS: { label: string | null; items: NavItem[]; folded?: boolean }[]
       HIRING,
       { href: "/hires", label: "New hires", icon: UserPlus },
       { href: "/employees", label: "Employees", icon: Users },
-      { href: "/data-requests", label: "Data requests", icon: FileLock },
     ],
   },
   {
     label: "How work gets done",
-    items: [
-      WORKFLOWS,
-      { href: "/agents", label: "Agents", icon: Sparkle, roles: HR },
-      { href: "/company", label: "Company", icon: Building2 },
-    ],
+    items: [WORKFLOWS, { href: "/agents", label: "Agents", icon: Sparkle, roles: HR }],
   },
   {
-    // For whoever looks after the system. Folded so it does not get in HR's way.
-    label: "Advanced",
+    label: "More pages",
     folded: true,
     items: [
+      { href: "/company", label: "Company", icon: Building2 },
+      { href: "/chat-apps", label: "Chat apps", icon: Smartphone, roles: CHAT_USERS },
+      { href: "/data-requests", label: "Data requests", icon: FileLock },
       { href: "/runs", label: "Runs", icon: Activity },
       { href: "/insights", label: "Insights", icon: ChartNoAxesColumn },
       { href: "/policies", label: "Policies", icon: ScrollText },
@@ -145,7 +138,8 @@ function NavLinks({ pathname, roles, inboxCount, onNavigate }: { pathname: strin
         </Link>
       );
     });
-  return NAV_GROUPS.map((group) =>
+  // A role that can open nothing in a group does not see its heading.
+  return NAV_GROUPS.filter((group) => group.items.some((item) => canOpen(item, roles))).map((group) =>
     group.folded ? (
       <details key={group.label} open={group.items.some((item) => isActive(pathname, item.href)) || undefined} className="group">
         <summary className="flex list-none items-center justify-between rounded-md px-3 py-1.5 text-[13px] text-sidebar-muted hover:text-sidebar-foreground pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
