@@ -9,6 +9,7 @@ import {
   ChevronDown,
   FileLock,
   FileUp,
+  FileUser,
   House,
   KeyRound,
   Inbox,
@@ -106,7 +107,8 @@ const NAV_GROUPS: { label: string | null; items: NavItem[]; folded?: boolean }[]
 const IMPORT: NavItem = { href: "/import", label: "Import people", icon: FileUp };
 const TEAM: NavItem = { href: "/team", label: "People with access", icon: KeyRound };
 const ASK: NavItem = { href: "/chat", label: "Ask Relay", icon: MessageCircle };
-const ONLY: Record<string, NavItem[]> = { owner: [HOME, IMPORT, TEAM], new_joiner: [HOME, ASK] };
+const MY_DATA: NavItem = { href: "/data-requests", label: "My data", icon: FileUser };
+const ONLY: Record<string, NavItem[]> = { owner: [HOME, IMPORT, TEAM], new_joiner: [HOME, ASK], employee: [HOME, ASK, MY_DATA] };
 
 /** The short menu for someone with a single role that has one, or undefined for everyone else. */
 const onlyFor = (roles: string[]): NavItem[] | undefined => (roles.length === 1 ? ONLY[roles[0]] : undefined);

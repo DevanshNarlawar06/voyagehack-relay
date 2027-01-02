@@ -672,6 +672,8 @@ export interface MyOnboarding {
   joining_date: string | null;
   stages: { label: string; status: "done" | "now" | "later" }[];
   todo: "documents" | "policies" | null;
+  employee_code: string | null;
+  roles: string[];
 }
 
 export type ImportKind = "employees" | "leave" | "new_hires" | "applicants";

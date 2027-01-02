@@ -82,6 +82,8 @@ class MyOnboardingOut(BaseModel):
     joining_date: date | None
     stages: list[StageOut]
     todo: Task | None
+    employee_code: str | None
+    roles: list[str]  # the browser learns here that a joiner became an employee
 
 
 class TodoLinkOut(BaseModel):
@@ -210,6 +212,8 @@ def my_onboarding(auth: Auth, session: Db) -> MyOnboardingOut:
         joining_date=found.joining_date,
         stages=[StageOut(label=x.label, status=x.status) for x in found.stages],
         todo=found.todo,
+        employee_code=found.employee_code,
+        roles=auth.user.roles,
     )
 
 

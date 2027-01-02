@@ -87,6 +87,7 @@ roles:
   employee:
     - "chat.*"
     - "employee.self.read"
+    - "onboarding.status.read"   # their own, until day one
     - "data_request.create"   # raise a request; never decide one
     - "consent.*"
     - "employment.resignation.submit"

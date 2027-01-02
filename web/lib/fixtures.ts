@@ -779,6 +779,8 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
         role_title: "Analyst",
         department: "Operations",
         joining_date: "2027-01-18",
+        employee_code: null,
+        roles: JOINER.roles,
         todo: "documents" as const,
         stages: [
           { label: "Send your documents", status: "now" as const },

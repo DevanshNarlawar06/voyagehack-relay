@@ -96,6 +96,23 @@ def test_each_joiner_was_sent_a_signed_link_that_ctx_never_holds_in_plain_text(r
         token = body.split("/upload?token=")[1].split()[0]
         assert token not in contexts
         assert body.split("/acknowledge?token=")[1].split()[0] == token
+        sign_in = body.split("/join?token=")[1].split()[0]
+        assert sign_in not in contexts
+
+
+def test_a_joiner_becomes_an_employee_once_their_documents_are_checked(report) -> None:  # type: ignore[no-untyped-def]
+    _, sessions, _ = report
+    with sessions() as s:
+        runs = s.scalars(select(m.WorkflowRun).where(m.WorkflowRun.definition_name == "onboarding"))
+        roles: dict[str, set[str]] = {}
+        for run in runs:
+            user = s.scalar(select(m.User).where(m.User.person_id == person_of_run(s, run)))
+            assert user is not None
+            roles.setdefault(run.status.value, set()).add(",".join(user.roles))
+        event = m.LifecycleEvent.event_type == "sign_in.employee"
+        changed = s.scalars(select(m.LifecycleEvent).where(event))
+        assert len(list(changed)) == 34
+    assert roles == {"completed": {"employee"}, "waiting": {"new_joiner"}}
 
 
 def test_the_document_checklist_agrees_with_what_each_run_recorded(report) -> None:  # type: ignore[no-untyped-def]

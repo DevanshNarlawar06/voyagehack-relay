@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
+import { BackToMine } from "@/components/back-to-mine";
 import { Logo } from "@/components/logo";
 import { Button, Card } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
@@ -59,6 +60,7 @@ function UploadForm() {
         <Link href={`/acknowledge?token=${encodeURIComponent(token)}`} className="mt-2 text-sm font-semibold text-accent hover:underline">
           Next: read our policies
         </Link>
+        <BackToMine />
       </Card>
     );
   }
