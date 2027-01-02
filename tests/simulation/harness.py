@@ -182,7 +182,7 @@ class World:
 
 
 RUNTIME_TABLES = (
-    "slack_posts", "slack_notices", "timers", "human_tasks", "cost_events", "step_runs", "idempotency_ledger", "messages",
+    "event_receipts", "slack_posts", "slack_notices", "timers", "human_tasks", "cost_events", "step_runs", "idempotency_ledger", "messages",
     "conversations", "upload_links", "workflow_runs", "workflow_definitions", "kill_switches", "policy_versions",
     "applications", "jobs",
     "users",
@@ -193,6 +193,7 @@ def clean(engine: SAEngine) -> None:
     with engine.begin() as conn:
         conn.execute(text("UPDATE offers SET approved_decision_id = NULL"))
         conn.execute(text("UPDATE data_requests SET run_id = NULL"))  # seeded rows outlive runs
+        conn.execute(text("UPDATE workflow_runs SET employee_id = NULL"))
         for t in RUNTIME_TABLES:
             conn.execute(text(f"DELETE FROM {t}"))
 

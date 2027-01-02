@@ -1,0 +1,61 @@
+# A laptop that was still out when its holder left. Started by `exit` (`defer`), so the exit can finish
+# while this stays open with IT until the laptop is back or written off.
+name: asset_recovery
+version: 1
+subject: employee
+description: Get back, or write off, a laptop that was still out when someone left
+trigger: { event: asset.recovery_needed }
+unique: { key: "trigger.employee_code" }
+employee_id: "ctx.employee_id"
+context:
+  employee_code: "trigger.employee_code"
+  employee_id: "trigger.employee_id"
+  reason: "trigger.reason"
+  consented_purposes: "[]"
+steps:
+  - id: resolve_laptop
+    kind: human
+    action: assets.laptop.recover
+    task:
+      assignee_role: it_ops
+      title: Get this leaver's laptop back
+      help: The person has left. Keep this open until you have the laptop or it is written off.
+      options: [returned, written_off]
+      facts: { Employee code: "ctx.employee_code", What HR or IT noted: "ctx.reason" }
+      choices:
+        returned: { label: It is back, effect: "Checks the asset system, and records the return there." }
+        written_off: { label: Write it off, effect: "Closes the case without the laptop. Your reason is recorded." }
+    outputs: { resolution: "result" }
+
+  - id: find_laptop
+    kind: connector
+    uses: assets.lookup_by_reference
+    action: assets.laptop.lookup
+    needs: [resolve_laptop]
+    when: "ctx.resolution.decision == 'returned'"
+    inputs: { employee_code: "ctx.employee_code" }
+    outputs: { laptop_id: "result.items[0].id" }
+    expect: { that: "size(result.items) > 0", problem: The asset system has no laptop for this person }
+    problem:
+      assignee_role: it_ops
+      title: The returned laptop is not in the asset system
+      options: [retry, record_exception, fail]
+      choices:
+        retry: { label: Look again, effect: "Use this after the asset record has been added." }
+        record_exception: { label: It was never recorded, effect: "Closes the case. Your reason is recorded." }
+
+  - id: record_return
+    kind: connector
+    uses: assets.recover_laptop
+    action: assets.laptop.recover
+    needs: [find_laptop]
+    when: "ctx.resolution.decision == 'returned' && ctx.laptop_id != null"
+    inputs: { external_id: "ctx.laptop_id" }
+    confirm:
+      uses: assets.lookup_by_reference
+      inputs: { employee_code: "ctx.employee_code" }
+      expect: "result.items.all(i, i.status == 'recovered')"
+      problem: The asset system still shows a laptop with this person
+    problem: { assignee_role: it_ops, title: The return is not recorded yet, options: [retry, fail] }
+outcomes:
+  - { id: laptop_back, title: Laptop returned, step: record_return, when: "ctx.resolution.decision == 'returned' && ctx.laptop_id != null", that: "has(result.confirmed)", probe: no_laptop_out }

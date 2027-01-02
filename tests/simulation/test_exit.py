@@ -145,7 +145,9 @@ def test_access_is_revoked_only_after_the_last_day(played) -> None:  # type: ign
 
 
 def test_a_leaver_without_a_laptop_skips_recovery(played) -> None:  # type: ignore[no-untyped-def]
+    """A missing record is never taken as "no laptop": IT says so, with a reason."""
     outcomes, sessions, _ = played
+    assert outcomes["TBO1025"].task_actions.count("assets.laptop.lookup") == 1
     with sessions() as s:
         status = s.scalar(
             select(m.StepRun.status).where(
@@ -158,8 +160,8 @@ def test_a_leaver_without_a_laptop_skips_recovery(played) -> None:  # type: igno
 
 def test_an_asset_outage_at_recovery_goes_to_a_person_then_completes(played) -> None:  # type: ignore[no-untyped-def]
     outcomes, _, _ = played
-    others = {a for c, o in outcomes.items() if c != "TBO1036" for a in o.task_actions}
-    assert set(outcomes["TBO1036"].task_actions) - others  # the outage task, only for this leaver
+    asked = {c for c, o in outcomes.items() if "assets.laptop.lookup" in o.task_actions}
+    assert asked == {"TBO1036", "TBO1025"}  # the outage, and the leaver who never had a laptop
 
 
 def test_gratuity_is_an_input_sealed_in_ctx_and_never_plain(played) -> None:  # type: ignore[no-untyped-def]

@@ -8,6 +8,18 @@
           "title": "Workflow",
           "type": "string"
         },
+        "when": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When"
+        },
         "payload": {
           "additionalProperties": {
             "type": "string"
@@ -20,6 +32,99 @@
         "workflow"
       ],
       "title": "ChildRun",
+      "type": "object"
+    },
+    "Choice": {
+      "additionalProperties": false,
+      "description": "How one option reads to the person choosing it: a plain label and what it will do.",
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "effect": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effect"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "Choice",
+      "type": "object"
+    },
+    "Closes": {
+      "additionalProperties": false,
+      "description": "Live runs of `workflow` for the same employee that make no sense once this one completes.",
+      "properties": {
+        "workflow": {
+          "title": "Workflow",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workflow",
+        "reason"
+      ],
+      "title": "Closes",
+      "type": "object"
+    },
+    "Confirm": {
+      "additionalProperties": false,
+      "description": "Read the other system back after a side effect: a 200 reply is not the outcome.\n\n`expect` is CEL over {ctx, trigger, result}. `equals` compares fields inside the connector, so\na value such as pay is never returned to Relay.",
+      "properties": {
+        "uses": {
+          "title": "Uses",
+          "type": "string"
+        },
+        "inputs": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "object"
+        },
+        "expect": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expect"
+        },
+        "equals": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Equals",
+          "type": "object"
+        },
+        "problem": {
+          "title": "Problem",
+          "type": "string"
+        }
+      },
+      "required": [
+        "uses",
+        "problem"
+      ],
+      "title": "Confirm",
       "type": "object"
     },
     "Defaults": {
@@ -36,6 +141,26 @@
         }
       },
       "title": "Defaults",
+      "type": "object"
+    },
+    "Expect": {
+      "additionalProperties": false,
+      "description": "What the step's own result must show before the step counts as done.",
+      "properties": {
+        "that": {
+          "title": "That",
+          "type": "string"
+        },
+        "problem": {
+          "title": "Problem",
+          "type": "string"
+        }
+      },
+      "required": [
+        "that",
+        "problem"
+      ],
+      "title": "Expect",
       "type": "object"
     },
     "HumanTaskSpec": {
@@ -71,6 +196,51 @@
           },
           "title": "Context From",
           "type": "array"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "help": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Help"
+        },
+        "facts": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Facts",
+          "type": "object"
+        },
+        "choices": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Choice"
+          },
+          "title": "Choices",
+          "type": "object"
+        },
+        "refusals": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Refusals",
+          "type": "array"
         }
       },
       "required": [
@@ -78,6 +248,67 @@
         "options"
       ],
       "title": "HumanTaskSpec",
+      "type": "object"
+    },
+    "Outcome": {
+      "additionalProperties": false,
+      "description": "A business result this workflow promises. The run can't complete while it is missing.\n\nMet when `step` succeeded and `that` (if given) holds. Not expected when `when` is false. A\nperson may record an exception on the step. `probe` names the evaluation's own check of it.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "step": {
+          "title": "Step",
+          "type": "string"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When"
+        },
+        "that": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "That"
+        },
+        "probe": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Probe"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "step"
+      ],
+      "title": "Outcome",
       "type": "object"
     },
     "ParallelBlock": {
@@ -124,6 +355,147 @@
         "branches"
       ],
       "title": "ParallelBody",
+      "type": "object"
+    },
+    "Pick": {
+      "additionalProperties": false,
+      "description": "A choice a person makes from a list a rule builds, such as another laptop.",
+      "properties": {
+        "uses": {
+          "title": "Uses",
+          "type": "string"
+        },
+        "inputs": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "object"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "uses",
+        "label"
+      ],
+      "title": "Pick",
+      "type": "object"
+    },
+    "ProblemSpec": {
+      "additionalProperties": false,
+      "description": "Who sorts out this step when it stops, and what they can do (never skips a policy denial).\n\nretry             run the step again\noverride          finish it with what the person supplies (`override: finish`), or run it again\n                  with their acceptance in `accepted` (`override: rerun`)\nask_again         go back to `ask_again` and repeat the steps from there, with what is needed\n                  in `ctx.asked_again`\nchoose_another    the same, from `choose_from`, with the person's pick in `ctx.picked`\nrecord_exception  finish the step without the result; a reason is required and recorded\ndefer             finish the step and hand the rest to the `defer` workflow, with its own owner\nfail              stop the run",
+      "properties": {
+        "assignee_role": {
+          "default": "hr_ops",
+          "title": "Assignee Role",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "help": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Help"
+        },
+        "options": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Options",
+          "type": "array"
+        },
+        "override": {
+          "default": "finish",
+          "enum": [
+            "finish",
+            "rerun"
+          ],
+          "title": "Override",
+          "type": "string"
+        },
+        "ask_again": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ask Again"
+        },
+        "choose_from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Choose From"
+        },
+        "pick": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pick"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "defer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChildRun"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "choices": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Choice"
+          },
+          "title": "Choices",
+          "type": "object"
+        },
+        "facts": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Facts",
+          "type": "object"
+        }
+      },
+      "title": "ProblemSpec",
       "type": "object"
     },
     "RetryPolicy": {
@@ -328,6 +700,48 @@
           ],
           "default": null
         },
+        "once": {
+          "default": "run",
+          "enum": [
+            "run",
+            "business"
+          ],
+          "title": "Once",
+          "type": "string"
+        },
+        "expect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Expect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confirm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Confirm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProblemSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "until": {
           "anyOf": [
             {
@@ -385,6 +799,21 @@
         "event"
       ],
       "title": "Trigger",
+      "type": "object"
+    },
+    "Unique": {
+      "additionalProperties": false,
+      "description": "One live run per business event, such as one accepted offer (never one per person).\n\n`key` is CEL over {trigger}. A second start with the same key returns the first run. A run\nthat failed or was cancelled frees its key, so the work can be started again.",
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "title": "Unique",
       "type": "object"
     }
   },
@@ -448,6 +877,43 @@
         "$ref": "#/$defs/ChildRun"
       },
       "title": "On Complete",
+      "type": "array"
+    },
+    "unique": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Unique"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "employee_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Employee Id"
+    },
+    "outcomes": {
+      "items": {
+        "$ref": "#/$defs/Outcome"
+      },
+      "title": "Outcomes",
+      "type": "array"
+    },
+    "closes": {
+      "items": {
+        "$ref": "#/$defs/Closes"
+      },
+      "title": "Closes",
       "type": "array"
     }
   },

@@ -1,7 +1,8 @@
 """Idempotency ledger for exactly-once side effects (PRD 11.5).
 
 Protocol for every connector op with `side_effect: true`:
-1. `key = sha256(f"{run_id}:{step_id}:{operation}")`, deliberately not attempt-scoped.
+1. `key = sha256(f"{run_id}:{step_id}:{operation}")`, deliberately not attempt-scoped (see
+   `step_key` for steps that happen once per business event).
 2. `claim()` inserts the row as `pending` and COMMITS before the external call, so a crash after
    the call is visible to whoever retries. An existing row is returned as is.
 3. The caller passes `key` as `Idempotency-Key` / `client_reference`.
@@ -21,12 +22,29 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from relay.db.models import IdempotencyLedger, LedgerStatus
+from relay.core.dsl.model import Step
+from relay.db.models import IdempotencyLedger, LedgerStatus, WorkflowRun
 
 
 def idempotency_key(run_id: UUID, step_id: str, operation: str) -> str:
     """The ledger key for one side effect of one step of one run."""
     return hashlib.sha256(f"{run_id}:{step_id}:{operation}".encode()).hexdigest()
+
+
+def step_key(run: WorkflowRun, step: Step, step_round: int = 0) -> str:
+    """The ledger key for a connector step.
+
+    Normally one per run. A step marked `once: business` has one per business event, so a run
+    started again for the same offer finds the laptop the first one ordered. A step that only
+    sends something gets a new key each time a person sends the run back to it.
+    """
+    operation = step.uses or ""
+    if step.once == "business" and run.business_key:
+        scope = f"{run.definition_name}:{run.business_key}"
+        return hashlib.sha256(f"{scope}:{step.id}:{operation}".encode()).hexdigest()
+    if step_round:
+        operation = f"{operation}:round-{step_round}"
+    return idempotency_key(run.id, step.id, operation)
 
 
 def request_hash(payload: dict[str, Any]) -> str:
@@ -92,15 +110,19 @@ def fail_permanently(session: Session, key: str, at: datetime) -> None:
         row.completed_at = at
 
 
-def reopen(session: Session, key: str) -> None:
+def reopen(session: Session, key: str, *, unconfirmed: bool = False) -> None:
     """A person fixed the data and chose retry: a permanently failed side effect may run again.
 
     The row goes back to `pending`, so the next attempt reconciles first and then calls out.
+    `unconfirmed` also reopens one that was accepted but whose result could not be confirmed.
     """
     row = session.scalar(
         select(IdempotencyLedger).where(IdempotencyLedger.key == key).with_for_update()
     )
-    if row is not None and row.status is LedgerStatus.FAILED_PERMANENT:
+    reopened = {LedgerStatus.FAILED_PERMANENT} | (
+        {LedgerStatus.SUCCEEDED} if unconfirmed else set()
+    )
+    if row is not None and row.status in reopened:
         row.status = LedgerStatus.PENDING
         row.completed_at = None
 

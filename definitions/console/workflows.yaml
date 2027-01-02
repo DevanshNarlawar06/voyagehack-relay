@@ -23,12 +23,21 @@ workflows:
       laptop: Laptop for the grade
       buddy: Buddy
       brief: Welcome note
+      decision_task_id: The offer approval
+      documents: Documents received
+      submission: Whether everything was sent
+      asked_again: What HR asked for again
+      picked: Another laptop
+      approved_pay: The approved pay
+      policy_invite: Policy link
+      acknowledged: Policies accepted
     steps:
       create_prehire: { title: Open the joiner's record, does: Uses the approved offer to open a record. }
       compute_terms: { title: Work out the joining terms, does: Applies your probation and joining rules. }
       issue_upload_link: { title: Prepare the upload link, does: Makes a private link that works once., agent: tempo }
       request_documents_and_consent: { title: Ask for documents, does: Sends the joiner the link., agent: tempo }
       await_documents: { title: Wait for documents, does: Reminds the joiner and tells HR if nothing arrives. }
+      check_submission: { title: Check nothing is missing, does: Stops here until the documents and consents are in. }
       collect_documents: { title: Collect the documents, does: Brings the uploaded files together., agent: folio }
       extract_documents: { title: Read the documents, does: "Reads the PAN, Aadhaar and bank proof." }
       cross_check: { title: Compare the details, does: Checks that every document agrees with the offer. }
@@ -38,12 +47,15 @@ workflows:
       select_laptop_spec: { title: Choose the laptop, does: Picks the laptop for the grade. }
       order_laptop: { title: Order the laptop, does: Orders it once. A costly one needs approval. }
       issue_access_card: { title: Issue the access card, does: Asks Admin for a building card. }
+      read_approved_pay: { title: Read the approved pay, does: Takes the amount from the approved offer. }
       setup_payroll: { title: Set up payroll, does: Uses exactly the pay that was approved. }
       register_statutory: { title: Register for provident fund, does: Registers the joiner as the law requires. }
       assign_buddy: { title: Choose a buddy, does: Finds someone in the team who is free to help. }
       draft_manager_brief: { title: Write the welcome note, does: Drafts a note to the manager. }
       notify_manager: { title: Send the welcome note, does: Emails the note to the manager. }
       schedule_day_one: { title: Plan day one, does: Books the first-day sessions. }
+      issue_acknowledgement_link: { title: Prepare the policy link, does: Makes a fresh private link., agent: tempo }
+      request_acknowledgements: { title: Ask for the policies to be read, does: Sends the joiner the link., agent: tempo, keep: The joiner has to accept the policies. }
       policy_acknowledgements: { title: Wait for policies to be read, does: Waits until the joiner confirms. }
       readiness_gate: { title: Ready for day one, does: Checks that nothing is missing. }
   hiring:
@@ -92,10 +104,21 @@ workflows:
   onboarding_probation:
     label: Probation
     editable: true
-    labels: { employee_id: Employee, probation_end: Probation end date, manager_user_id: Manager }
+    labels:
+      employee_id: Employee
+      probation_end: Probation end date
+      manager_user_id: Manager
+      subject_label: Employee's name
+      first: The manager's decision
+      second: The manager's final decision
+      applied: What was recorded
     steps:
       wait_for_probation_end: { title: Wait for probation to end, does: Waits until the last day of probation. }
       probation_confirmation: { title: Confirm the employee, does: "The manager confirms, extends or asks HR." }
+      review_with_hr: { title: HR helps the manager, does: Only if the manager asked HR. }
+      decision_after_review: { title: The manager's final decision, does: After HR has helped. }
+      apply_decision: { title: Record the decision, does: "Writes the confirmation, or the new end date.", keep: The decision has to reach the record. }
+      tell_employee: { title: Tell the employee, does: Emails them the result., keep: The employee has to hear the result. }
   exit:
     label: Exit
     editable: true
@@ -116,6 +139,7 @@ workflows:
       payroll_id: Payroll record
       fnf: Settlement figures
       signoff: Finance approval
+      picked: Another manager
       relieving: Relieving letter
     steps:
       route_resignation: { title: Read the resignation, does: Finds the employee and the manager who decides., agent: folio }
@@ -142,14 +166,36 @@ workflows:
     label: Personal data requests
     editable: false
     why_locked: The law sets how these requests are answered.
-    labels: { data_request_id: Request, request: What was asked for, export: Copy of their data }
+    labels:
+      data_request_id: Request
+      request_type: What was asked for
+      requester: Who asked
+      export: Copy of their data
+      asked: What to correct
+      plan: What could be erased
+      corrected: What was corrected
+      erased: What was erased
     steps:
       verify_requester: { title: Check the request, does: Confirms who is asking. }
       build_export: { title: Prepare a copy of their data, does: Gathers what Relay holds., agent: folio }
+      read_correction: { title: Look up what to correct, does: Puts the request next to the record. }
       review_correction: { title: Decide on the correction, does: HR approves or refuses. }
+      apply_correction: { title: Make the correction, does: Changes the record once HR approves. }
+      plan_erasure: { title: Work out what can go, does: Applies the retention rules. }
       decide_erasure: { title: Decide on erasing data, does: "HR admin erases, or keeps what the law requires." }
+      carry_out_erasure: { title: Erase the data, does: Deletes what the rules allow. }
+      finish_by_hand: { title: Finish by hand, does: HR does what Relay cannot. }
       close_request: { title: Close the request, does: Records how it ended. }
       notify_requester: { title: Tell the person, does: Sends the answer. }
+  asset_recovery:
+    label: Laptop recovery
+    editable: false
+    why_locked: This starts from an exit, when a laptop is still out.
+    labels: { employee_code: Employee number, employee_id: Employee, reason: Note, resolution: What happened, laptop_id: Laptop }
+    steps:
+      resolve_laptop: { title: Get the laptop back, does: IT gets it back or writes it off. }
+      find_laptop: { title: Find the laptop record, does: Looks it up in the asset system. }
+      record_return: { title: Record the return, does: Marks it as returned. }
   retention_sweeper:
     label: Deleting old documents
     editable: false

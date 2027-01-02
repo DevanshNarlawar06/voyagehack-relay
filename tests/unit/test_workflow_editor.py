@@ -166,7 +166,7 @@ def test_a_step_hr_added_can_be_taken_out_again() -> None:
     pause = AddedStep(id="hr_pause", block="wait", after="cross_check", days=1)
     built = _apply(ONBOARDING, Changes(added=[pause]))
     undone = _apply(built, Changes(removed=["hr_pause"]))
-    assert undone.step("activate_employee_id").needs == ["cross_check"]
+    assert undone.step("record_verification").needs == ["cross_check"]
 
 
 @pytest.mark.parametrize(

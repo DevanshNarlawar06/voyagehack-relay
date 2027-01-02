@@ -32,6 +32,9 @@ roles:
     - "data_request.correction.decide"   # opens the HR Ops task
     - "data_request.erasure.decide"      # reserved: always goes to HR Admin
     - "data_request.close"
+    - "data_request.correction.apply"
+    - "data_request.erasure.apply"
+    - "data_request.finish"              # opens the HR Ops task
     - "runs.evaluate"            # score a finished run by fixed rules
   hr_ops:
     - "runs.read"
@@ -47,6 +50,8 @@ roles:
     - "connectors.read"
     - "events.ingest"
     - "data_request.correction.decide"
+    - "data_request.finish"
+    - "employment.probation.review"
     - "data_request.create"   # everyone is a data principal: raise a request about yourself
     - "hiring.candidate.shortlist_decision"
     - "hiring.candidate.reject"
@@ -114,6 +119,7 @@ actions:
   statutory.pf.register: { description: "Register PF/UAN", purpose: statutory_registration }
   employee.buddy.assign: { description: "Assign onboarding buddy" }
   comms.manager_brief: { description: "Draft manager/buddy welcome brief" }
+  tasks.reveal: { description: "See the encrypted details on a task you are deciding (audited)" }
   hr.check: { description: "A check HR added to a workflow, done by a person" }
   hr.wait: { description: "A pause HR added to a workflow" }
   hr.policies.request: { description: "Ask the joiner to acknowledge required policies" }
@@ -122,6 +128,8 @@ actions:
   calendar.events.create: { description: "Schedule day-one events" }
   employee.activate: { description: "Readiness gate, move to active" }
   employment.probation.schedule: { description: "Wait until probation ends" }
+  employment.probation.review: { description: "HR helps a manager with a probation they referred" }
+  employment.probation.apply: { description: "Write the manager's probation decision to the record" }
   employment.probation.confirm: { description: "Confirm/extend probation (reserved)" }
   hiring.offer.approve: { description: "Approve offer (baseline reserved)" }
   hiring.candidate.shortlist_decision: { description: "Shortlist or turn down a candidate: HR (baseline reserved)" }
@@ -167,6 +175,9 @@ actions:
   data_request.export.build: { description: "Build the person's own record for an access request (sealed)" }
   data_request.correction.decide: { description: "Approve or reject a correction to the person's record" }
   data_request.erasure.decide: { description: "Erase, or refuse because the law requires keeping the data (reserved)" }
+  data_request.correction.apply: { description: "Make a correction a person approved" }
+  data_request.erasure.apply: { description: "Delete what a person approved erasing, as far as retention allows" }
+  data_request.finish: { description: "Do by hand the part of a data request Relay can't" }
   data_request.close: { description: "Record how a data request ended" }
   documents.retention.check: { description: "Find documents whose DPDP retention has ended" }
   documents.purge: { description: "Delete an expired document's file and extracted fields (audited)" }

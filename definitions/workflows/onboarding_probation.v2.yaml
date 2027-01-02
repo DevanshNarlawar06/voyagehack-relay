@@ -1,0 +1,102 @@
+# Probation review (PRD 5.1 step 19). Started by onboarding when it completes (on_complete), as a
+# linked child run, so onboarding's cycle time ends at readiness_gate (PRD 19 note).
+# v2 = v1 plus: the decision is written to the employee's record and they are told; an extension sets
+# a new date and starts the next review; a referral gets an HR task and then comes back to the manager,
+# because confirming stays the manager's decision.
+# Versions are immutable once stored, so changes go in a new version file.
+name: onboarding_probation
+version: 2
+subject: employee
+description: At probation end, the named manager confirms, extends or refers to HR (reserved)
+trigger: { event: employee.activated }
+unique: { key: "trigger.employee_id + ':' + trigger.probation_end" }  # one review per end date
+employee_id: "ctx.employee_id"
+context:
+  employee_id: "trigger.employee_id"
+  probation_end: "trigger.probation_end"
+  manager_user_id: "trigger.manager_user_id"
+  subject_label: "has(trigger.subject_label) ? trigger.subject_label : 'Probation'"
+  consented_purposes: "[]"
+steps:
+  - id: wait_for_probation_end
+    kind: wait
+    action: employment.probation.schedule
+    until: "ctx.probation_end + 'T09:00:00+05:30'"
+
+  - id: probation_confirmation
+    kind: human
+    action: employment.probation.confirm
+    needs: [wait_for_probation_end]
+    task:
+      assignee_role: manager
+      assignee_user: "ctx.manager_user_id"
+      options: [confirm, extend, refer_to_hr]
+      title: Decide on this probation
+      facts: { Probation ends: "ctx.probation_end" }
+      choices:
+        confirm: { label: Confirm, effect: "Records the confirmation and tells the employee." }
+        extend: { label: Extend, effect: "Sets the new end date, tells the employee and asks you again then." }
+        refer_to_hr: { label: Refer to HR, effect: "HR looks at it with you. Then it comes back to you to decide." }
+    outputs: { first: "result" }
+
+  - id: review_with_hr
+    kind: human
+    action: employment.probation.review
+    needs: [probation_confirmation]
+    when: "ctx.first.decision == 'refer_to_hr'"
+    task:
+      assignee_role: hr_ops
+      options: [return_to_manager]
+      title: A manager needs HR's help with a probation
+      help: Talk to the manager. If the person is to leave, start their exit; that closes this.
+      facts: { Probation ends: "ctx.probation_end" }
+      choices:
+        return_to_manager: { label: Send back to the manager, effect: "The manager is asked to confirm or extend." }
+
+  - id: decision_after_review
+    kind: human
+    action: employment.probation.confirm
+    needs: [review_with_hr]
+    when: "ctx.first.decision == 'refer_to_hr'"
+    task:
+      assignee_role: manager
+      assignee_user: "ctx.manager_user_id"
+      options: [confirm, extend]
+      title: Decide on this probation after HR's review
+      facts: { Probation ends: "ctx.probation_end" }
+      choices:
+        confirm: { label: Confirm, effect: "Records the confirmation and tells the employee." }
+        extend: { label: Extend, effect: "Sets the new end date, tells the employee and asks you again then." }
+    outputs: { second: "result" }
+
+  - id: apply_decision
+    kind: rule
+    uses: rules.hr.apply_probation
+    action: employment.probation.apply
+    needs: [decision_after_review, probation_confirmation]
+    inputs:
+      employee_id: "ctx.employee_id"
+      now: "now"
+      decision: "has(ctx.second) ? ctx.second.decision : ctx.first.decision"
+      extend_until: >-
+        has(ctx.second) ? (has(ctx.second.extend_until) ? ctx.second.extend_until : null)
+        : (has(ctx.first.extend_until) ? ctx.first.extend_until : null)
+    outputs: { applied: "result" }
+
+  - id: tell_employee
+    kind: connector
+    uses: notify.email
+    action: comms.send
+    needs: [apply_decision]
+    when: "ctx.applied.email != null && ctx.applied.applied != 'none'"
+    inputs: { recipient: "ctx.applied.email", body: "ctx.applied.message" }
+outcomes:
+  - { id: decision_applied, title: The decision is on the employee's record, step: apply_decision, that: "result.applied in ['confirmed', 'extended', 'none']", probe: probation_recorded }
+on_complete:
+  - workflow: onboarding_probation
+    when: "ctx.applied.applied == 'extended'"
+    payload:
+      employee_id: "ctx.employee_id"
+      probation_end: "ctx.applied.extended_to"
+      manager_user_id: "ctx.manager_user_id"
+      subject_label: "ctx.subject_label"

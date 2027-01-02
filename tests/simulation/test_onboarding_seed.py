@@ -88,7 +88,8 @@ def test_each_joiner_was_sent_a_signed_link_that_ctx_never_holds_in_plain_text(r
     _, sessions, mocks = report
     sent = mocks.get("/notify/messages").json()["items"]
     links = [m_["body"] for m_ in sent if "/upload?token=" in m_["body"]]
-    assert len(links) == 36  # every approved offer, including the two who never upload
+    assert sum("Please upload" in body for body in links) == 36  # also the two who never upload
+    assert sum("accept TBO's policies" in body for body in links) == 34  # a fresh one for the end
     with sessions() as s:
         contexts = " ".join(str(r.context) for r in s.scalars(select(m.WorkflowRun)))
     for body in links:
@@ -132,9 +133,16 @@ def test_every_finished_joiners_aadhaar_expires_30_days_after_it_was_verified(re
             )
         ).all()
     assert len(docs) >= 34 and settled_by_hr
+    # A document HR went on with is never called verified.
+    assert {d.validation["state"] for d in docs} == {"verified", "accepted"}
     rule = {"aadhaar": {"while": ["pre_hire", "onboarding"], "after_verification_days": 30}}
     retention = RetentionRules(sessions, lambda: rule, Path("unused"))
-    verified = {str(d.id): date.fromisoformat(d.validation["verified_at"][:10]) for d in docs}
+    verified = {
+        str(d.id): date.fromisoformat(
+            (d.validation.get("verified_at") or d.validation["accepted_at"])[:10]
+        )
+        for d in docs
+    }
     last_kept_day = {doc: day + timedelta(days=30) for doc, day in verified.items()}
     first, last = min(last_kept_day.values()), max(last_kept_day.values())
     assert not set(verified) & set(retention.find_expired(first.isoformat())["documents"])

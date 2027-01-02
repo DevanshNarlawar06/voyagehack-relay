@@ -1,0 +1,20 @@
+# What a joiner has to provide before accounts, equipment and payroll are set up.
+# Placeholder until TBO confirms its own list. This is configuration, not legal advice.
+# Read by relay/rules/joiner.py.
+table: onboarding_requirements
+version: 1
+source: "Placeholder: Relay's working assumption, for TBO HR to confirm"
+documents:
+  pan: PAN card
+  aadhaar: Aadhaar card
+  bank_proof: Bank proof
+consents:
+  onboarding_verification: Consent to check their documents
+  payroll_setup: Consent to set up their salary
+# What must be on the person's record once the documents are checked.
+details:
+  pan: PAN number
+  bank_account: Bank account number
+  ifsc: Bank IFSC code
+  aadhaar_last4: Last four digits of Aadhaar
+  dob: Date of birth

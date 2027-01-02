@@ -42,6 +42,14 @@ class ConnectorPort(Protocol):
     ) -> ConnectorResultLike | None: ...
 
 
+class ComparesFields(Protocol):
+    """A connector that can say whether fields hold given values without returning them."""
+
+    async def matches(
+        self, op: str, payload: dict[str, Any], expected: Mapping[str, Any]
+    ) -> dict[str, bool] | None: ...
+
+
 @dataclass(frozen=True)
 class SkillOutput:
     """What a skill returns to the engine. Skills never call connectors (PRD 13.2)."""

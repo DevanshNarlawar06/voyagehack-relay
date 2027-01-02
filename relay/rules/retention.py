@@ -20,6 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from relay.db import models as m
+from relay.rules.employment import current_employment
 
 PURGED = "purged"
 
@@ -49,9 +50,10 @@ def keep_until(
     return None
 
 
-def _verified(doc: m.Document) -> date | None:
-    """When the document was verified, if that was recorded."""
-    raw = (doc.validation or {}).get("verified_at")
+def verified_on(doc: m.Document) -> date | None:
+    """When the document was verified, or accepted by a person, if that was recorded."""
+    validation = doc.validation or {}
+    raw = validation.get("verified_at") or validation.get("accepted_at")
     try:
         return date.fromisoformat(str(raw)[:10]) if raw else None
     except ValueError:
@@ -86,15 +88,18 @@ class RetentionRules:
         expired: list[str] = []
         kept = undecided = 0
         with self.sessions.begin() as s:
-            rows = s.execute(
-                select(m.Document, m.Employee.state, m.Employee.last_working_day)
-                .outerjoin(m.Employee, m.Employee.person_id == m.Document.person_id)
-                .where(m.Document.storage_ref != PURGED)
-            ).all()
-            for doc, state, last_day in rows:
+            rows = (
+                s.execute(select(m.Document).where(m.Document.storage_ref != PURGED))
+                .scalars()
+                .all()
+            )
+            for doc in rows:
+                # Someone who came back has two employments; the open one decides.
+                emp = current_employment(s, doc.person_id)
+                state, last_day = (emp.state, emp.last_working_day) if emp else (None, None)
                 rule = rules.get(doc.category.value)
                 until = (
-                    keep_until(rule, state.value if state else None, last_day, _verified(doc))
+                    keep_until(rule, state.value if state else None, last_day, verified_on(doc))
                     if isinstance(rule, Mapping)
                     else None
                 )

@@ -78,11 +78,138 @@ class Sla(_Model):
         return parse_duration(d) if d else None
 
 
+class Choice(_Model):
+    """How one option reads to the person choosing it: a plain label and what it will do."""
+
+    label: str
+    effect: str | None = None
+
+
+class Unique(_Model):
+    """One live run per business event, such as one accepted offer (never one per person).
+
+    `key` is CEL over {trigger}. A second start with the same key returns the first run. A run
+    that failed or was cancelled frees its key, so the work can be started again.
+    """
+
+    key: str
+
+
+class Pick(_Model):
+    """A choice a person makes from a list a rule builds, such as another laptop."""
+
+    uses: str  # a rule returning {choices: [{value, label}]}
+    inputs: dict[str, str] = Field(default_factory=dict)  # CEL
+    label: str
+
+
+class ChildRun(_Model):
+    """A linked run started when this one completes (PRD 19: probation as a child run).
+
+    `payload` values are CEL over the finished run (`ctx`, `trigger`, `now`, `run_id`). The child
+    starts in the same transaction that completes the parent, so the hand-off cannot be lost.
+    """
+
+    workflow: str
+    when: str | None = None  # CEL; started only if true
+    payload: dict[str, str] = Field(default_factory=dict)
+
+
+class Closes(_Model):
+    """Live runs of `workflow` for the same employee that make no sense once this one completes."""
+
+    workflow: str
+    reason: str
+
+
+class Outcome(_Model):
+    """A business result this workflow promises. The run can't complete while it is missing.
+
+    Met when `step` succeeded and `that` (if given) holds. Not expected when `when` is false. A
+    person may record an exception on the step. `probe` names the evaluation's own check of it.
+    """
+
+    id: str
+    title: str
+    step: str
+    when: str | None = None  # CEL over {ctx, trigger}
+    that: str | None = None  # CEL over {ctx, trigger, result}: result is the step's output
+    probe: str | None = None
+
+
+class ProblemSpec(_Model):
+    """Who sorts out this step when it stops, and what they can do (never skips a policy denial).
+
+    retry             run the step again
+    override          finish it with what the person supplies (`override: finish`), or run it again
+                      with their acceptance in `accepted` (`override: rerun`)
+    ask_again         go back to `ask_again` and repeat the steps from there, with what is needed
+                      in `ctx.asked_again`
+    choose_another    the same, from `choose_from`, with the person's pick in `ctx.picked`
+    record_exception  finish the step without the result; a reason is required and recorded
+    defer             finish the step and hand the rest to the `defer` workflow, with its own owner
+    fail              stop the run
+    """
+
+    assignee_role: str = "hr_ops"
+    title: str | None = None
+    help: str | None = None
+    options: list[str] = Field(default_factory=lambda: ["retry", "fail"], min_length=1)
+    override: Literal["finish", "rerun"] = "finish"
+    ask_again: str | None = None  # step id
+    choose_from: str | None = None  # step id
+    pick: Pick | None = None
+    defer: ChildRun | None = None
+    choices: dict[str, Choice] = Field(default_factory=dict)
+    facts: dict[str, str] = Field(default_factory=dict)  # label -> CEL
+
+    @model_validator(mode="after")
+    def _complete(self) -> ProblemSpec:
+        known = {"retry", "override", "ask_again", "choose_another", "record_exception", "defer"}
+        unknown = set(self.options) - known - {"fail"}
+        if unknown:
+            raise ValueError(f"unknown problem options: {sorted(unknown)}")
+        for option, needed in (
+            ("ask_again", self.ask_again),
+            ("choose_another", self.choose_from and self.pick),
+            ("defer", self.defer),
+        ):
+            if option in self.options and not needed:
+                raise ValueError(f"option {option} is not set up")
+        return self
+
+
+class Confirm(_Model):
+    """Read the other system back after a side effect: a 200 reply is not the outcome.
+
+    `expect` is CEL over {ctx, trigger, result}. `equals` compares fields inside the connector, so
+    a value such as pay is never returned to Relay.
+    """
+
+    uses: str  # a connector op without side effects
+    inputs: dict[str, str] = Field(default_factory=dict)
+    expect: str | None = None
+    equals: dict[str, str] = Field(default_factory=dict)  # field -> CEL
+    problem: str  # what to tell the person if it is not so
+
+
+class Expect(_Model):
+    """What the step's own result must show before the step counts as done."""
+
+    that: str  # CEL over {ctx, trigger, result}
+    problem: str
+
+
 class HumanTaskSpec(_Model):
     assignee_role: str
     assignee_user: str | None = None  # CEL
     options: list[str] = Field(min_length=1)
     context_from: list[str] = Field(default_factory=list)  # CEL expressions
+    title: str | None = None
+    help: str | None = None
+    facts: dict[str, str] = Field(default_factory=dict)  # label -> CEL
+    choices: dict[str, Choice] = Field(default_factory=dict)
+    refusals: list[str] = Field(default_factory=list)  # options that stop the step for its owner
 
 
 StepKind = Literal["rule", "connector", "skill", "human", "wait"]
@@ -104,6 +231,10 @@ class Step(_Model):
     on_failure: Literal["park", "fail"] = "park"
     retry: RetryPolicy | None = None
     task: HumanTaskSpec | None = None
+    once: Literal["run", "business"] = "run"  # business: once per `unique.key`, across restarts
+    expect: Expect | None = None
+    confirm: Confirm | None = None
+    problem: ProblemSpec | None = None
     until: str | None = None  # wait: CEL timestamp
     for_subject_action: str | None = None  # wait: subject action name
 
@@ -129,6 +260,10 @@ class Step(_Model):
             raise ValueError(f"{self.id}: `until`/`for_subject_action` are only for wait steps")
         if k != "human" and self.task is not None:
             raise ValueError(f"{self.id}: `task` is only for human steps")
+        if k != "connector" and (self.confirm is not None or self.once == "business"):
+            raise ValueError(f"{self.id}: `confirm` and `once` are only for connector steps")
+        if self.task is not None and set(self.task.refusals) - set(self.task.options):
+            raise ValueError(f"{self.id}: `refusals` must be among the options")
         return self
 
 
@@ -142,17 +277,6 @@ class ParallelBlock(_Model):
     parallel: ParallelBody
 
 
-class ChildRun(_Model):
-    """A linked run started when this one completes (PRD 19: probation as a child run).
-
-    `payload` values are CEL over the finished run (`ctx`, `trigger`, `now`, `run_id`). The child
-    starts in the same transaction that completes the parent, so the hand-off cannot be lost.
-    """
-
-    workflow: str
-    payload: dict[str, str] = Field(default_factory=dict)
-
-
 class WorkflowDefinition(_Model):
     name: str
     version: int = Field(ge=1)
@@ -163,6 +287,10 @@ class WorkflowDefinition(_Model):
     defaults: Defaults = Field(default_factory=Defaults)
     steps: list[Step | ParallelBlock] = Field(min_length=1)
     on_complete: list[ChildRun] = Field(default_factory=list)
+    unique: Unique | None = None
+    employee_id: str | None = None  # CEL for the employee record, once the run knows it
+    outcomes: list[Outcome] = Field(default_factory=list)
+    closes: list[Closes] = Field(default_factory=list)
 
     def flat_steps(self) -> list[Step]:
         """Every step, with parallel blocks expanded and block aliases resolved in `needs`.

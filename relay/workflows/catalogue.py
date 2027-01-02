@@ -131,6 +131,9 @@ def expressions(step: Step) -> list[str]:
     found += [e for e in (step.when, step.until) if e]
     if step.task:
         found += [*step.task.context_from, *filter(None, [step.task.assignee_user])]
+        found += step.task.facts.values()
+    if step.confirm:
+        found += [*step.confirm.inputs.values(), *step.confirm.equals.values()]
     return found
 
 
@@ -142,5 +145,5 @@ def reads(exprs: list[str]) -> list[str]:
 def given(step: Step) -> list[str]:
     """The ctx facts a step is handed to work with. For a person: what the task shows them."""
     if step.task:
-        return reads(list(step.task.context_from))
+        return reads([*step.task.context_from, *step.task.facts.values()])
     return reads(list(step.inputs.values()))

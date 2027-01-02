@@ -77,6 +77,7 @@ def test_at_probation_end_only_the_named_manager_can_confirm(onboarded) -> None:
     with pytest.raises(TaskDecisionRefused):
         engine.decide_task(task.id, user_id=other.id, option="confirm")
     engine.decide_task(task.id, user_id=task.assignee_user_id, option="confirm")
+    engine.run_until_idle()
     with sessions() as s:
         done = s.get(m.WorkflowRun, child.id)
         assert done is not None and done.status is m.RunStatus.COMPLETED
