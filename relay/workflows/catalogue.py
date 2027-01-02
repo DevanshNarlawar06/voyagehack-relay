@@ -41,12 +41,16 @@ class AgentInfo(_Model):
 
 
 class StepInfo(_Model):
-    """What a step is called and what it does. `keep` is why HR cannot take it out."""
+    """What a step is called and what it does. `keep` is why HR cannot take it out.
+
+    `optional` lets HR take out a step that is not a message or a calendar booking.
+    """
 
     title: str
     does: str = ""
     agent: str | None = None
     keep: str | None = None
+    optional: bool = False
 
 
 class MessageTo(_Model):

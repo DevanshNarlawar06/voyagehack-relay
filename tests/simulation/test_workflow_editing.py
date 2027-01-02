@@ -195,3 +195,56 @@ def test_other_roles_cannot_read_or_edit_workflows(world: World) -> None:
     assert world.login(HR).get("/api/v1/workflows/nope").status_code == 404
     locked = world.login(ADMIN).put("/api/v1/workflows/data_request/draft", json={})
     assert locked.status_code == 409 and "law" in locked.json()["detail"]
+
+
+def test_a_step_is_taken_out_put_back_and_taken_out_for_good(world: World) -> None:
+    hr, admin = world.login(HR), world.login(ADMIN)
+    path = "/api/v1/workflows/onboarding"
+    steps = {s["id"]: s for s in hr.get(path).json()["step_list"]}
+    assert steps["issue_access_card"]["can_remove"] and not steps["cross_check"]["can_remove"]
+    assert steps["draft_manager_brief"]["used_by"] == ["notify_manager"]
+
+    blocked = hr.put(f"{path}/draft", json={"removed": ["draft_manager_brief"]}).json()
+    assert blocked["ready"] is False and "“Send the welcome note”" in blocked["problems"][0]
+    assert admin.post(f"{path}/activate").status_code == 422
+
+    taken_out = {"removed": ["issue_access_card"]}
+    assert hr.put(f"{path}/draft", json=taken_out).json()["ready"] is True
+    hr.put(f"{path}/draft", json={"removed": []})  # put back before anything went live
+    assert hr.get(path).json()["draft"]["summary"] == []
+    saved = hr.put(f"{path}/draft", json=taken_out).json()
+    assert saved["summary"] == ["Taken out: Issue the access card"]
+    assert world.live("onboarding") == 3
+    assert hr.post(f"{path}/activate").status_code == 403
+
+    assert admin.post(f"{path}/activate").status_code == 200
+    after = {s["id"]: s for s in hr.get(path).json()["step_list"]}
+    assert "issue_access_card" not in after
+    assert "issue_access_card" not in after["schedule_day_one"]["needs"]
+    with world.sessions() as s:
+        event = s.scalars(
+            select(m.AuditEvent).where(
+                m.AuditEvent.action == "workflow.activated",
+                m.AuditEvent.subject_type == "workflow",
+                m.AuditEvent.subject_id == "onboarding",
+            )
+        ).one()
+        assert event.data["changes"] == ["Taken out: Issue the access card"]
+        assert event.data["drafted_by"] == HR
+        assert verify_chain(s).ok
+
+
+def test_a_running_case_keeps_a_step_taken_out_after_it_started(world: World) -> None:
+    hr, admin = world.login(HR), world.login(ADMIN)
+    hr.put(f"{PATH}/draft", json={"added": [CHECK]})
+    admin.post(f"{PATH}/activate")
+    old_run = world.start()
+    hr.put(f"{PATH}/draft", json={"removed": ["hr_papers"]})
+    assert admin.post(f"{PATH}/activate").status_code == 200
+    new_run = world.start()
+    world.clock.advance(days=3)
+    world.engine.run_until_idle()
+    with world.sessions() as s:
+        tasks = s.scalars(select(m.HumanTask).where(m.HumanTask.status == "open")).all()
+        actions = {t.run_id: t.action for t in tasks}
+    assert actions == {old_run: "hr.check", new_run: "employment.probation.confirm"}

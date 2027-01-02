@@ -7,7 +7,7 @@ import { StepOwner } from "@/components/agent";
 import { Button, Card, inputStyles } from "@/components/ui";
 import { cn, roleLabel } from "@/lib/format";
 import type { AddedStep, Agent, StepSettings } from "@/lib/types";
-import type { DraftStep } from "@/lib/workflow-draft";
+import { stillUsing, type DraftStep } from "@/lib/workflow-draft";
 
 const FIELD = cn(inputStyles, "mt-1.5 h-10 w-full px-3");
 const HOURS = [12, 24, 48, 72, 96, 120, 168];
@@ -67,9 +67,39 @@ function AddStep({ after, messageTo, onAdd }: { after: DraftStep; messageTo: str
   );
 }
 
+const quoted = (steps: DraftStep[]) => steps.map((row) => `“${row.title}”`).join(" and ");
+const focusOnOpen = (box: HTMLElement | null) => box?.focus();
+
+/** Takes a step out after asking here, or says which later step has to go first. */
+function RemoveStep({ step, steps, onRemove }: { step: DraftStep; steps: DraftStep[]; onRemove: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const users = stillUsing(steps, step);
+  if (users.length > 0) {
+    return (
+      <p className="mt-4 rounded-md bg-muted px-3 py-2.5 text-sm">
+        To take this step out, first take out {quoted(users)}. It uses what this step passes on.
+      </p>
+    );
+  }
+  if (!asking) return <Button className="mt-4" onClick={() => setAsking(true)}>Take this step out</Button>;
+  return (
+    <div ref={focusOnOpen} tabIndex={-1} role="group" aria-label="Take this step out?" className="mt-4 rounded-md bg-muted p-3 text-sm outline-none">
+      <p className="font-semibold">Take out “{step.title}”?</p>
+      <p className="mt-1 text-muted-foreground">
+        The steps after it will follow the step before it. Nothing changes for anyone until an HR admin makes it live, and you can put it back until then.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" variant="primary" onClick={onRemove}>Yes, take it out</Button>
+        <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>Keep it</Button>
+      </div>
+    </div>
+  );
+}
+
 /** What the chosen step does, and the few things HR may change about it. */
-export function WorkflowStepPanel({ step, agents, canEdit, messageTo, onSettings, onToggleRemoved, onAdd, onDropAdded }: {
+export function WorkflowStepPanel({ step, steps, agents, canEdit, messageTo, onSettings, onToggleRemoved, onAdd, onDropAdded }: {
   step: DraftStep;
+  steps: DraftStep[];
   agents: Agent[];
   canEdit: boolean;
   messageTo: string | null;
@@ -145,7 +175,9 @@ export function WorkflowStepPanel({ step, agents, canEdit, messageTo, onSettings
       )}
       {canEdit && step.isNew && <Button className="mt-4" onClick={onDropAdded}>Remove this step</Button>}
       {canEdit && !step.isNew && step.can_remove && (
-        <Button className="mt-4" onClick={onToggleRemoved}>{step.isRemoved ? "Put this step back" : "Take this step out"}</Button>
+        step.isRemoved
+          ? <Button className="mt-4" onClick={onToggleRemoved}>Put this step back</Button>
+          : <RemoveStep key={`remove-${step.id}`} step={step} steps={steps} onRemove={onToggleRemoved} />
       )}
       {canEdit && !step.isRemoved && <AddStep key={step.id} after={step} messageTo={messageTo} onAdd={onAdd} />}
     </Card>

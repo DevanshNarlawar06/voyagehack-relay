@@ -723,4 +723,30 @@ test("a new joiner opens their link and sees only their own onboarding", async (
   await expect(page.getByRole("heading", { name: "Welcome, Ira" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send documents" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(2);
+
+test("HR takes a step out of a workflow, puts it back, and sees why other steps stay", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await page.goto("/workflows?name=onboarding");
+  const steps = page.getByRole("list", { name: "Steps in order" });
+  const panel = page.getByRole("region", { name: "Selected step" });
+  await steps.getByRole("button", { name: /Compare the details/ }).click();
+  await expect(panel).toContainText("This step stays.");
+  await steps.getByRole("button", { name: /Write the welcome note/ }).click();
+  await expect(panel).toContainText("first take out “Send the welcome note”");
+
+  await steps.getByRole("button", { name: /Issue the access card/ }).click();
+  await panel.getByRole("button", { name: "Take this step out" }).click();
+  await panel.getByRole("button", { name: "Yes, take it out" }).click();
+  await expect(page.getByText("Draft, 1 change")).toBeVisible();
+  await panel.getByRole("button", { name: "Put this step back" }).click();
+  await expect(page.getByText(/^Live, /)).toBeVisible();
+
+  await panel.getByRole("button", { name: "Take this step out" }).click();
+  await panel.getByRole("button", { name: "Yes, take it out" }).click();
+  await page.getByRole("button", { name: "Review changes" }).click();
+  const review = page.getByRole("dialog", { name: "What will change in Onboarding" });
+  await expect(review).toContainText("Taken out: Issue the access card");
+  await review.getByRole("button", { name: "Make it live" }).click();
+  await expect(page.getByRole("status")).toContainText("is live");
+  await expect(steps.getByRole("button", { name: /Issue the access card/ })).toHaveCount(0);
 });

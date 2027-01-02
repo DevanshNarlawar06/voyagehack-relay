@@ -72,8 +72,9 @@ function Editor({ flow }: { flow: WorkflowDetail }) {
 
   const save = useMutation({
     mutationFn: async (next: WorkflowChanges) => {
-      if (changeCount(next)) await api.saveWorkflowDraft(flow.name, next);
-      else await api.discardWorkflowDraft(flow.name);
+      if (changeCount(next)) return (await api.saveWorkflowDraft(flow.name, next)).problems;
+      await api.discardWorkflowDraft(flow.name);
+      return [];
     },
     scope: { id: `draft-${flow.name}` }, // saves run in the order they were made
   });
@@ -113,6 +114,7 @@ function Editor({ flow }: { flow: WorkflowDetail }) {
   const steps = withChanges(flow.step_list, changes, flow.message_to);
   const step = steps.find((row) => row.id === selected) ?? steps[0];
   const count = changeCount(changes);
+  const problems = count ? (save.data ?? flow.draft?.problems ?? []) : [];
   const error = [save, check].find((mutation) => mutation.isError)?.error;
 
   return (
@@ -145,11 +147,18 @@ function Editor({ flow }: { flow: WorkflowDetail }) {
         </div>
       </div>
       {error && <p role="alert" className="mb-4 text-sm text-danger">{errorMessage(error)}</p>}
+      {problems.length > 0 && (
+        <div role="status" className="mb-4 rounded-lg bg-muted px-4 py-3 text-sm">
+          <p className="font-semibold">Fix this before it can go live</p>
+          <ul className="mt-1 space-y-1">{problems.map((line) => <li key={line}>{line}</li>)}</ul>
+        </div>
+      )}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <WorkflowCanvas steps={steps} agents={agents.data ?? []} selected={step?.id ?? null} onSelect={setSelected} />
         {step && (
           <WorkflowStepPanel
             step={step}
+            steps={steps}
             agents={agents.data ?? []}
             canEdit={canEdit}
             messageTo={flow.message_to}

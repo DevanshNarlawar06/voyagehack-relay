@@ -22,6 +22,8 @@ from relay.core.dsl.model import (
     parse_definition,
     parse_duration,
 )
+from relay.core.policy.baseline import BASELINE_ROUTE_ONLY, baseline_approver
+from relay.core.policy.matching import matches_any
 from relay.workflows.catalogue import ADDED_PREFIX, WorkflowInfo, expressions, reads, step_info
 
 CHECK = "hr.check"
@@ -76,18 +78,31 @@ def can_remind(step: Step) -> bool:
     return step.sla is not None or step.kind == "human" or step.for_subject_action is not None
 
 
-def lock_reason(step: Step, info: WorkflowInfo) -> str | None:
-    """Why HR cannot take this step out, or None if they can."""
+def lock_reason(step: Step, info: WorkflowInfo, wf: WorkflowDefinition) -> str | None:
+    """Why HR can never take this step out of `wf`, or None if they can.
+
+    A step nobody marked as optional stays. So does one whose result goes to a step that stays.
+    """
+    if step.kind == "human" and not step.id.startswith(ADDED_PREFIX):
+        return "A person has to decide here."
+    if baseline_approver(step.action) or matches_any(BASELINE_ROUTE_ONLY, step.action):
+        return "This is reserved for a named person."
     if step.id.startswith(ADDED_PREFIX):
         return None
-    if step.kind == "human":
-        return "A person has to decide here."
     words = info.steps.get(step.id)
     if words and words.keep:
         return words.keep
-    if not step.action.startswith(_OPTIONAL_AREAS):
-        return "Later steps depend on this one."
-    return None
+    optional = step.action.startswith(_OPTIONAL_AREAS) or (words is not None and words.optional)
+    for user, _ in used_by(wf, step.id):
+        if not optional or lock_reason(user, info, wf):
+            return f"“{step_info(wf.name, user).title}” uses what this step passes on."
+    return None if optional else "The rest of the workflow depends on this step."
+
+
+def used_by(wf: WorkflowDefinition, step_id: str) -> list[tuple[Step, str]]:
+    """(later step, fact) pairs that would be missing a fact if this step were taken out."""
+    rest = wf.model_copy(update={"steps": _remove(wf.flat_steps(), step_id)})
+    return missing_facts(rest)
 
 
 def missing_facts(wf: WorkflowDefinition) -> list[tuple[Step, str]]:
@@ -228,9 +243,18 @@ def apply_changes(
     for step_id in changes.removed:
         if step_id not in by_id:
             problems.append("A step to take out is no longer in the workflow.")
-        elif reason := lock_reason(by_id[step_id], info):
+        elif reason := lock_reason(by_id[step_id], info, live):
             title = step_info(live.name, by_id[step_id]).title
             problems.append(f"“{title}” cannot be taken out. {reason}")
+        else:
+            title = step_info(live.name, by_id[step_id]).title
+            for user, fact in used_by(live, step_id):
+                if user.id not in changes.removed:
+                    label = info.labels.get(fact, fact.replace("_", " "))
+                    problems.append(
+                        f"“{title}” cannot be taken out while"
+                        f" “{step_info(live.name, user).title}” uses “{label}” from it."
+                    )
     for step_id in changes.settings:
         if step_id not in by_id:
             problems.append("A step you changed is no longer in the workflow.")
@@ -258,6 +282,12 @@ def apply_changes(
         title = step_info(live.name, step).title
         label = info.labels.get(fact, fact.replace("_", " "))
         problems.append(f"“{title}” needs “{label}”, which no step before it provides.")
+    given = set(built.context).union(*(s.outputs for s in steps))
+    for child in built.on_complete:
+        for fact in reads(list(child.payload.values())):
+            if fact not in given:
+                label = info.labels.get(fact, fact.replace("_", " "))
+                problems.append(f"The workflow that follows this one needs “{label}”.")
     if _decisions(steps) != _decisions(live.flat_steps()):
         problems.append("A step where a person decides was changed. Those stay as they are.")
     if problems:
