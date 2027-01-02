@@ -212,7 +212,7 @@ test("employees show a record without document contents", async ({ page }) => {
   await signIn(page, "Meera Nair");
   await go(page, "Employees");
   await page.getByRole("button", { name: "Show record for Aarav Mehta" }).click();
-  await expect(page.getByText("Sensitive fields stay encrypted")).toBeVisible();
+  await expect(page.getByText("Each time a file is opened, it is recorded.")).toBeVisible();
   await expect(page.getByText("Pre hire created")).toBeVisible();
 });
 
@@ -686,4 +686,92 @@ test.describe("on a phone", () => {
       expect(overflow, path).toBeLessThanOrEqual(0);
     }
   });
+});
+
+test("the Owner checks another system's files before importing them", async ({ page }) => {
+  await signIn(page, "Nisha Bedi");
+  await go(page, "Import people");
+  await page.getByLabel("Files to import").setInputFiles({ name: "staff.csv", mimeType: "text/csv", buffer: Buffer.from("Emp ID\n") });
+  await expect(page.getByRole("heading", { name: "Ready to import" })).toBeVisible();
+  // The box stays closed until it is opened.
+  await expect(page.getByText("Joining date is empty.")).toBeHidden();
+  await page.getByRole("button", { name: /^Employees.*1 skipped/ }).click();
+  await expect(page.getByText("Joining date is empty.")).toBeVisible();
+  await page.getByText("4 of 5 columns matched").click();
+  await page.getByLabel("What Blood Group holds").selectOption("department");
+  await page.getByRole("button", { name: "Import now" }).click();
+  await expect(page.getByText("Imported", { exact: true })).toBeVisible();
+});
+
+test("the Owner invites someone and takes their access away", async ({ page }) => {
+  await signIn(page, "Nisha Bedi");
+  await expect(page.getByRole("heading", { name: "Set up your company" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Inbox" })).toHaveCount(0);
+  await go(page, "People with access");
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  await page.getByLabel("Name").fill("Zoya Ali");
+  await page.getByLabel("Work email").fill("zoya@tbo-demo.test");
+  await page.getByRole("button", { name: "Create link" }).click();
+  await expect(page.getByLabel("Sign-in link for Zoya Ali")).toHaveValue(/\/join\?token=/);
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Remove Zoya Ali" }).click();
+  await page.getByRole("button", { name: "Yes, remove" }).click();
+  await expect(page.getByText("Zoya Ali")).toBeHidden();
+});
+
+test("a new joiner opens their link and sees only their own onboarding", async ({ page }) => {
+  await page.goto("/join?token=demo");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Ira" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send documents" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(2);
+});
+
+test("HR takes a step out of a workflow, puts it back, and sees why other steps stay", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await page.goto("/workflows?name=onboarding");
+  const steps = page.getByRole("list", { name: "Steps in order" });
+  const panel = page.getByRole("region", { name: "Selected step" });
+  await steps.getByRole("button", { name: /Compare the details/ }).click();
+  await expect(panel).toContainText("This step stays.");
+  await steps.getByRole("button", { name: /Write the welcome note/ }).click();
+  await expect(panel).toContainText("first take out “Send the welcome note”");
+
+  await steps.getByRole("button", { name: /Issue the access card/ }).click();
+  await panel.getByRole("button", { name: "Take this step out" }).click();
+  await panel.getByRole("button", { name: "Yes, take it out" }).click();
+  await expect(page.getByText("Draft, 1 change")).toBeVisible();
+  await panel.getByRole("button", { name: "Put this step back" }).click();
+  await expect(page.getByText(/^Live, /)).toBeVisible();
+
+  await panel.getByRole("button", { name: "Take this step out" }).click();
+  await panel.getByRole("button", { name: "Yes, take it out" }).click();
+  await page.getByRole("button", { name: "Review changes" }).click();
+  const review = page.getByRole("dialog", { name: "What will change in Onboarding" });
+  await expect(review).toContainText("Taken out: Issue the access card");
+  await review.getByRole("button", { name: "Make it live" }).click();
+  await expect(page.getByRole("status")).toContainText("is live");
+  await expect(steps.getByRole("button", { name: /Issue the access card/ })).toHaveCount(0);
+});
+
+test("HR sees where each joining document stands, and a joiner accepts the policies", async ({ page }) => {
+  await signIn(page, "Meera Nair");
+  await go(page, "Employees");
+  await page.getByRole("button", { name: "Show record for Aarav Mehta" }).click();
+  const documents = page.getByRole("list", { name: "Documents" });
+  await expect(documents.getByRole("listitem").filter({ hasText: "PAN card" })).toContainText("Verified");
+  const opened = page.waitForEvent("popup");
+  await documents.getByRole("button", { name: "Open PAN card" }).click();
+  await opened;
+  await page.goto("/runs/run-0029");
+  await expect(page.getByRole("list", { name: "Documents" }).getByText("Needs a look")).toBeVisible();
+
+  await page.goto("/acknowledge?token=one-time");
+  const accept = page.getByRole("button", { name: "Accept the policies" });
+  await expect(accept).toBeDisabled();
+  for (const policy of ["Code of conduct", "Prevention of sexual harassment", "Using company IT"]) {
+    await page.getByLabel(`I have read and accept: ${policy}`).check();
+  }
+  await accept.click();
+  await expect(page.getByRole("heading", { name: "Thank you, that is recorded" })).toBeVisible();
 });

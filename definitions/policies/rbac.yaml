@@ -54,7 +54,9 @@ roles:
     - "hiring.application.*"
     - "workflow.read"
     - "workflow.edit"   # save a draft; making it live needs hr_admin
-  hr_admin: ["*"]
+  # Sets the company up: who has access, and the first import. Sees no HR cases, pay or documents.
+  owner: ["team.*", "data.import"]
+  hr_admin: ["*"]   # except team.* and data.import, which approvals.yaml keeps for the Owner
   manager:
     - "runs.read.team"
     - "tasks.*"
@@ -98,12 +100,18 @@ roles:
 
 # Action catalogue (registry validation checks every workflow `action` is declared here).
 actions:
+  data.import: { description: "Bring people in from another HR system's files (Owner)" }
+  team.read: { description: "See who can sign in to run HR (Owner)" }
+  team.invite: { description: "Give someone a sign-in with one role (Owner)" }
+  team.remove: { description: "Take someone's access away (Owner)" }
   employee.create: { description: "Create pre-hire record" }
   hr.terms.compute: { description: "Compute joining terms from labour rules" }
   documents.request: { description: "Send upload link and consent notice" }
   documents.collect: { description: "Gather the joiner's uploaded documents", purpose: onboarding_verification }
   documents.extract: { description: "Extract fields from uploaded documents", purpose: onboarding_verification }
   documents.verify: { description: "Record when a joiner's documents were verified (starts DPDP retention)", purpose: onboarding_verification }
+  documents.read: { description: "See where a joiner's documents stand (HR)" }
+  documents.open: { description: "Open an uploaded document to check it by hand (HR, audited)", purpose: onboarding_verification }
   employee.verify: { description: "Cross-check identity fields", purpose: onboarding_verification }
   employee.activate_code: { description: "Allocate employee code" }
   directory.account.create: { description: "Create email/directory account", purpose: it_provisioning }

@@ -11,6 +11,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -18,12 +19,13 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from cryptography.exceptions import InvalidTag
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from relay.config import get_settings
 from relay.db import models as m
-from relay.db.crypto import encrypt
+from relay.db.crypto import decrypt, encrypt
 
 MAX_BYTES = 10 * 1024 * 1024
 LINK_LIFETIME = timedelta(hours=72)
@@ -40,6 +42,10 @@ class UploadRefused(Exception):
 
 class InvalidLink(UploadRefused):
     """The link is forged, expired or already used."""
+
+
+class FileGone(Exception):
+    """A stored file is no longer there or cannot be read. The message is safe to show."""
 
 
 @dataclass(frozen=True)
@@ -119,6 +125,26 @@ def store_file(directory: Path, data: bytes) -> str:
     name = uuid.uuid4().hex
     (directory / name).write_text(encrypt(base64.b64encode(data).decode()), encoding="ascii")
     return name
+
+
+def read_file(directory: Path, storage_ref: str) -> tuple[bytes, str]:
+    """Decrypt a stored file and return it with its real type, judged by its bytes.
+
+    Only a name made by `store_file` is read, so a reference can never point outside the folder.
+    """
+    gone = FileGone("This file is no longer stored.")
+    if not re.fullmatch(r"[0-9a-f]{32}", storage_ref):
+        raise gone
+    try:
+        data = base64.b64decode(decrypt((directory / storage_ref).read_text(encoding="ascii")))
+    except FileNotFoundError:
+        raise gone from None
+    except (InvalidTag, ValueError):
+        raise FileGone("This file cannot be read.") from None
+    mime = sniff_mime(data)
+    if mime is None:
+        raise FileGone("This file cannot be shown safely.")
+    return data, mime
 
 
 def save_upload(

@@ -121,6 +121,35 @@ def unused_leave(
     }
 
 
+def _manager_user(session: Session, employee: m.Employee) -> m.User | None:
+    """The sign-in of the person who must accept this employee's resignation."""
+    manager = session.get(m.Employee, employee.manager_id) if employee.manager_id else None
+    if manager is None:
+        return None
+    return session.scalar(select(m.User).where(m.User.person_id == manager.person_id))
+
+
+def resignation_problem(session: Session, employee_code: str) -> str | None:
+    """Why an exit cannot start now, in words for HR, or None. Locks the employee's row, so two
+    clicks at once start one exit.
+    """
+    employee = session.scalar(
+        select(m.Employee).where(m.Employee.employee_code == employee_code).with_for_update()
+    )
+    if employee is None or employee.state not in (m.EmployeeState.ACTIVE, m.EmployeeState.NOTICE):
+        return "This person is not a current employee."
+    open_exit = select(m.WorkflowRun.id).where(
+        m.WorkflowRun.definition_name == "exit",
+        m.WorkflowRun.status.in_([m.RunStatus.RUNNING, m.RunStatus.PAUSED, m.RunStatus.WAITING]),
+        m.WorkflowRun.context["trigger"]["employee_code"].astext == employee_code,
+    )
+    if session.scalar(open_exit.limit(1)) is not None:
+        return "Their exit has already started."
+    if _manager_user(session, employee) is None:
+        return "They have no manager in Relay to accept the resignation."
+    return None
+
+
 class ExitRules:
     """Exit rule functions bound to the database and the active labour_rules tables."""
 
@@ -159,11 +188,7 @@ class ExitRules:
             assert person is not None
             manager = s.get(m.Employee, emp.manager_id) if emp.manager_id else None
             manager_person = s.get(m.Person, manager.person_id) if manager else None
-            manager_user = (
-                s.scalar(select(m.User).where(m.User.person_id == manager.person_id))
-                if manager
-                else None
-            )
+            manager_user = _manager_user(s, emp)
             if manager_user is None:
                 raise PermanentError(f"{employee_code} has no manager who can accept")
             return {

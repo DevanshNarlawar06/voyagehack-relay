@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { documentLabel, EmployeeDocuments } from "@/components/document-checks";
 import { ResignationForm } from "@/components/resignation-form";
 import { RunStatusBadge } from "@/components/status";
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, type Tone } from "@/components/ui";
@@ -66,19 +67,26 @@ function EmployeeDetail({ employee }: { employee: EmployeeSummary }) {
           ))}
         </ol>
       </Section>
-      <Section title="Documents" empty={record.documents.length === 0}>
-        <p className="mb-1 text-[13px] text-muted-foreground">Contents are not shown here. Sensitive fields stay encrypted.</p>
-        <ul className="space-y-1 text-sm">
-          {record.documents.map((document) => (
-            <li key={document.id} className="flex flex-wrap justify-between gap-2">
-              <span>{humanize(document.category)}</span>
-              <span className="text-[13px] text-muted-foreground">
-                {document.retention_until ? `Kept until ${document.retention_until}` : "No retention date"}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Section>
+      {hasRole("hr_admin", "hr_ops") ? (
+        <section>
+          <h3 className="text-sm font-semibold">Documents</h3>
+          <EmployeeDocuments employeeId={id} />
+        </section>
+      ) : (
+        <Section title="Documents" empty={record.documents.length === 0}>
+          <p className="mb-1 text-[13px] text-muted-foreground">Contents are not shown here. Sensitive fields stay encrypted.</p>
+          <ul className="space-y-1 text-sm">
+            {record.documents.map((document) => (
+              <li key={document.id} className="flex flex-wrap justify-between gap-2">
+                <span>{documentLabel(document.category)}</span>
+                <span className="text-[13px] text-muted-foreground">
+                  {document.retention_until ? `Kept until ${document.retention_until}` : "No retention date"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
       <Section title="Consents" empty={record.consents.length === 0}>
         <ul className="space-y-1 text-sm">
           {record.consents.map((consent) => (

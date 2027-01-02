@@ -1,5 +1,12 @@
 [
   {
+    "email": "owner@relay.test",
+    "display_name": "Nisha (Owner)",
+    "roles": [
+      "owner"
+    ]
+  },
+  {
     "email": "hr.ops@relay.test",
     "display_name": "Asha (HR Ops)",
     "roles": [

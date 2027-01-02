@@ -50,6 +50,7 @@ BANKS = ["HDFC", "ICIC", "SBIN", "UTIB", "KKBK"]
 
 # Demo users (PRD 4). Emails use the reserved .test TLD.
 DEMO_USERS: list[dict[str, Any]] = [
+    {"email": "owner@relay.test", "display_name": "Nisha (Owner)", "roles": ["owner"]},
     {"email": "hr.ops@relay.test", "display_name": "Asha (HR Ops)", "roles": ["hr_ops"]},
     {"email": "hr.admin@relay.test", "display_name": "Vikram (HR Admin)", "roles": ["hr_admin"]},
     {

@@ -8,7 +8,9 @@ import {
   ChartNoAxesColumn,
   ChevronDown,
   FileLock,
+  FileUp,
   House,
+  KeyRound,
   Inbox,
   LogOut,
   Menu,
@@ -100,6 +102,22 @@ const NAV_GROUPS: { label: string | null; items: NavItem[]; folded?: boolean }[]
   },
 ];
 
+// People whose work is one thing see only that. The API still decides what each of them can open.
+const IMPORT: NavItem = { href: "/import", label: "Import people", icon: FileUp };
+const TEAM: NavItem = { href: "/team", label: "People with access", icon: KeyRound };
+const ASK: NavItem = { href: "/chat", label: "Ask Relay", icon: MessageCircle };
+const ONLY: Record<string, NavItem[]> = { owner: [HOME, IMPORT, TEAM], new_joiner: [HOME, ASK] };
+
+/** The short menu for someone with a single role that has one, or undefined for everyone else. */
+const onlyFor = (roles: string[]): NavItem[] | undefined => (roles.length === 1 ? ONLY[roles[0]] : undefined);
+
+const groupsFor = (roles: string[]) => {
+  const only = onlyFor(roles);
+  if (only) return [{ label: null, items: only, folded: false }];
+  const extra = roles.includes("owner") ? [{ label: "Company setup", items: [IMPORT, TEAM], folded: false }] : [];
+  return [...NAV_GROUPS, ...extra];
+};
+
 // Phones keep the everyday pages in the bar; the rest open from "More".
 const TABS: NavItem[] = [HOME, INBOX, HIRING, WORKFLOWS];
 
@@ -139,7 +157,7 @@ function NavLinks({ pathname, roles, inboxCount, onNavigate }: { pathname: strin
       );
     });
   // A role that can open nothing in a group does not see its heading.
-  return NAV_GROUPS.filter((group) => group.items.some((item) => canOpen(item, roles))).map((group) =>
+  return groupsFor(roles).filter((group) => group.items.some((item) => canOpen(item, roles))).map((group) =>
     group.folded ? (
       <details key={group.label} open={group.items.some((item) => isActive(pathname, item.href)) || undefined} className="group">
         <summary className="flex list-none items-center justify-between rounded-md px-3 py-1.5 text-[13px] text-sidebar-muted hover:text-sidebar-foreground pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
@@ -243,7 +261,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 flex-1 pb-20 md:pb-0">
         <main id="content" className="mx-auto max-w-[1280px] px-4 py-6 md:px-9 md:py-7">
-          <PersonSearch />
+          {!onlyFor(roles) && <PersonSearch />}
           {children}
         </main>
       </div>
@@ -252,7 +270,7 @@ export function Shell({ children }: { children: ReactNode }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {TABS.filter((item) => canOpen(item, roles)).map(({ href, label, icon: Icon }) => {
+        {(onlyFor(roles) ?? TABS).filter((item) => canOpen(item, roles)).map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <Link

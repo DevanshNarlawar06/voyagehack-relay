@@ -1,0 +1,64 @@
+# How Relay recognises the files another HR system exports.
+# Supporting a new system means adding its column names here. No code changes.
+# Names are compared in lower case with punctuation removed: "Date of Joining (DOJ)" matches
+# "date of joining". Put the most specific names first.
+employees:
+  label: Employees
+  fields:
+    employee_code: { label: Employee code, required: true, names: [employee code, employee id, emp code, emp id, employee number, employee no, emp no, staff id, personnel number] }
+    full_name: { label: Full name, required: true, names: [full name, employee name, emp name, display name, staff name, name] }
+    first_name: { label: First name, names: [first name, given name] }
+    middle_name: { label: Middle name, names: [middle name] }
+    last_name: { label: Last name, names: [last name, surname, family name] }
+    email: { label: Email, names: [work email, official email, official email id, company email id, company email, work email id, email address, email id, email, e mail] }
+    phone: { label: Phone, names: [mobile number, mobile no, mobile, phone number, phone, contact number, contact no] }
+    role_title: { label: Role, names: [designation, job title, designation title, role title, position, role, title] }
+    department: { label: Department, names: [department, department name, dept, function, business unit] }
+    location: { label: Location, names: [office location, work location, location, base location, branch, city, office] }
+    grade: { label: Grade, names: [grade, band, job level, level] }
+    manager: { label: Reports to, names: [reporting manager employee id, reporting manager code, reporting manager id, direct manager employee id, l1 manager code, l1 manager employee id, manager code, manager employee id, manager id, reporting manager, reports to, direct manager, l1 manager, manager, manager name, supervisor] }
+    joining_date: { label: Joining date, required: true, names: [date of joining, joining date, doj, hire date, start date, date of hire] }
+    probation_end: { label: Probation ends, names: [probation end date, probation end, confirmation due date, date of confirmation, confirmation date] }
+    status: { label: Status, names: [employment status, employee status, emp status, status] }
+    last_working_day: { label: Last working day, names: [last working day, last working date, lwd, date of exit, exit date, relieving date, date of leaving, separation date] }
+    dob: { label: Date of birth, names: [date of birth, dob, birth date] }
+    pan: { label: PAN, names: [pan number, pan no, pan card number, pan card, pan] }
+    aadhaar: { label: "Aadhaar (only the last 4 digits are kept)", names: [aadhaar number, aadhaar no, aadhar number, aadhar no, aadhaar, aadhar] }
+    bank_account: { label: Bank account, names: [bank account number, bank account no, account number, bank account] }
+    ifsc: { label: IFSC, names: [ifsc code, bank ifsc, ifsc] }
+    annual_pay: { label: Annual pay in INR, names: [annual ctc, ctc per annum, annual ctc inr, ctc, annual pay, annual salary] }
+    earned: { label: Earned leave, names: [earned leave, earned leave balance, el balance, privilege leave, pl balance, annual leave, earned, el, pl] }
+    casual: { label: Casual leave, names: [casual leave, casual leave balance, cl balance, casual, cl] }
+    sick: { label: Sick leave, names: [sick leave, sick leave balance, sl balance, sick, sl] }
+leave:
+  label: Leave balances
+  fields:
+    employee_code: { from: employees, required: true }
+    earned: { from: employees }
+    casual: { from: employees }
+    sick: { from: employees }
+new_hires:
+  label: New hires
+  fields:
+    full_name: { from: employees, required: true, names: [candidate name, new hire name, new joiner name, full name, employee name, name] }
+    first_name: { from: employees }
+    middle_name: { from: employees }
+    last_name: { from: employees }
+    email: { label: Personal email, required: true, names: [personal email, personal email id, candidate email, candidate email id, email address, email id, email, e mail] }
+    role_title: { from: employees, required: true }
+    grade: { from: employees, required: true }
+    manager: { from: employees, required: true }
+    joining_date: { label: Joining date, required: true, names: [expected joining date, expected date of joining, tentative joining date, date of joining, joining date, doj, start date] }
+    annual_pay: { label: Annual pay in INR, required: true, names: [offered ctc, annual ctc, ctc per annum, annual ctc inr, ctc, annual pay, annual salary] }
+applicants:
+  label: Applicants
+  fields:
+    full_name: { label: Full name, required: true, names: [candidate name, applicant name, full name, name] }
+    first_name: { from: employees }
+    middle_name: { from: employees }
+    last_name: { from: employees }
+    email: { from: new_hires, required: true }
+    job: { label: Job, required: true, names: [job ref, job id, requisition id, job title, job applied for, applied for, applied position, position applied for, job, position, role] }
+    resume_file: { label: Resume file name, names: [resume file name, resume file, cv file, resume filename, attachment, resume, cv] }
+    resume_text: { label: Resume text, names: [resume text, cv text, resume content] }
+    agreed: { label: Agreed to us reading the resume, names: [consent, consent given, agreed, data consent] }

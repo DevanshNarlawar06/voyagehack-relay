@@ -1,5 +1,14 @@
 pack: approvals
 cases:
+  - name: the owner may import people
+    request: { action: data.import, actor: {type: human, id: u-o, roles: [owner]} }
+    expect: { effect: ALLOW }
+  - name: an HR admin may not import people
+    request: { action: data.import, actor: {type: human, id: u-a, roles: [hr_admin]} }
+    expect: { effect: DENY, rule_ids: [owner_only] }
+  - name: an HR admin may not give access
+    request: { action: team.invite, actor: {type: human, id: u-a, roles: [hr_admin, hr_ops]} }
+    expect: { effect: DENY, rule_ids: [owner_only] }
   - name: cheap laptop is allowed
     request: { action: assets.laptop.allocate, actor: {type: system, id: engine, roles: [system]}, attributes: { amount_inr: 40000 } }
     expect: { effect: ALLOW }

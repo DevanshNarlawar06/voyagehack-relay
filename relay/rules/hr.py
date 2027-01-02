@@ -141,7 +141,8 @@ class HrRules:
                 f"Welcome to TBO, {person.full_name}. Please upload your PAN, Aadhaar and a bank "
                 f"proof here within {hours} hours: {url} . Notice {CONSENT_NOTICE}: we use these "
                 "documents only to verify your identity (onboarding_verification) and to pay your "
-                "salary (payroll_setup). You can withdraw consent at any time from the same page."
+                "salary (payroll_setup). You can withdraw consent at any time from the same page. "
+                f"Once we have checked them, read and accept our policies here: {WEB_URL}/acknowledge?token={token}"
             )
             return {"token": seal_value(token), "message": seal_value(message)}
 

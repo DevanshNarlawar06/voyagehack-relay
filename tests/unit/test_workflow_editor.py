@@ -26,6 +26,7 @@ SHIPPED = {
 LATEST = {name: max(v for n, v in SHIPPED if n == name) for name, _ in SHIPPED}
 ONBOARDING = SHIPPED["onboarding", LATEST["onboarding"]]
 EXIT = SHIPPED["exit", LATEST["exit"]]
+HIRING = SHIPPED["hiring", LATEST["hiring"]]
 
 
 def _apply(wf: WorkflowDefinition, changes: Changes) -> WorkflowDefinition:
@@ -92,8 +93,11 @@ def test_a_reminder_can_be_added_to_a_decision_without_changing_who_decides() ->
         (EXIT, "accept_resignation", "A person has to decide"),
         (EXIT, "fnf_signoff", "A person has to decide"),
         (EXIT, "send_relieving_letter", "must get this letter"),
-        (ONBOARDING, "cross_check", "Later steps depend"),
-        (ONBOARDING, "setup_payroll", "Later steps depend"),
+        (ONBOARDING, "cross_check", "“Note when documents were checked” records"),
+        (ONBOARDING, "setup_payroll", "has to be paid"),
+        (ONBOARDING, "record_verification", "The law"),
+        (ONBOARDING, "extract_documents", "“Compare the details” uses what this step passes on"),
+        (HIRING, "write_invite", "“Send the invite” uses what this step passes on"),
     ],
 )
 def test_steps_that_must_stay_cannot_be_taken_out(
@@ -106,7 +110,7 @@ def test_every_decision_in_every_workflow_is_locked() -> None:
     for wf in SHIPPED.values():
         for step in wf.flat_steps():
             if step.kind == "human":
-                assert editor.lock_reason(step, catalogue.workflow_info(wf.name))
+                assert editor.lock_reason(step, catalogue.workflow_info(wf.name), wf)
 
 
 def test_an_optional_step_can_go_and_its_followers_move_up() -> None:
@@ -117,7 +121,39 @@ def test_an_optional_step_can_go_and_its_followers_move_up() -> None:
 
 def test_taking_out_a_step_others_read_from_is_explained() -> None:
     problem = _refused(ONBOARDING, Changes(removed=["draft_manager_brief"]))
-    assert "“Send the welcome note” needs “Welcome note”" in problem
+    assert problem == (
+        "“Write the welcome note” cannot be taken out while"
+        " “Send the welcome note” uses “Welcome note” from it."
+    )
+
+
+def test_every_step_that_stays_says_why() -> None:
+    for name, version in LATEST.items():
+        info, wf = catalogue.workflow_info(name), SHIPPED[name, version]
+        if info.editable:
+            reasons = {s.id: editor.lock_reason(s, info, wf) for s in wf.flat_steps()}
+            assert "The rest of the workflow depends on this step." not in reasons.values()
+
+
+def test_every_step_offered_for_removal_can_really_go() -> None:
+    """Alone, or with the later steps it says have to go first."""
+    for name, version in LATEST.items():
+        info, wf = catalogue.workflow_info(name), SHIPPED[name, version]
+        if not info.editable:
+            continue
+        for step in wf.flat_steps():
+            if editor.lock_reason(step, info, wf) is None:
+                users = [s.id for s, _ in editor.used_by(wf, step.id)]
+                built = _apply(wf, Changes(removed=[step.id, *users]))
+                assert step.id not in {s.id for s in built.flat_steps()}
+
+
+def test_a_reserved_step_is_locked_even_if_it_looks_optional() -> None:
+    step = ONBOARDING.step("notify_manager")
+    for action in ("comp.salary.change", "posh.case.route"):
+        reserved = step.model_copy(update={"id": "hr_x", "action": action})
+        reason = editor.lock_reason(reserved, catalogue.workflow_info("onboarding"), ONBOARDING)
+        assert reason == "This is reserved for a named person."
 
 
 def test_added_steps_sit_between_a_step_and_what_followed_it() -> None:
@@ -209,9 +245,11 @@ def test_a_workflow_the_law_sets_cannot_be_edited() -> None:
 
 def test_the_last_check_catches_a_changed_decision(monkeypatch: pytest.MonkeyPatch) -> None:
     """Even if the lock rule were wrong, a missing decision is refused."""
-    unlocked: Callable[..., None] = lambda step, info: None  # noqa: E731
+    unlocked: Callable[..., None] = lambda step, info, wf: None  # noqa: E731
     monkeypatch.setattr(editor, "lock_reason", unlocked)
-    assert "where a person decides" in _refused(EXIT, Changes(removed=["fnf_signoff"]))
+    probation = SHIPPED["onboarding_probation", 1]
+    changes = Changes(removed=["probation_confirmation"])
+    assert "where a person decides" in _refused(probation, changes)
 
 
 def test_changes_are_summed_up_in_sentences() -> None:

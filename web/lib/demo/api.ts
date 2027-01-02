@@ -12,7 +12,7 @@ import type {
   WorkflowCheck,
   WorkflowDetail,
 } from "@/lib/types";
-import { changeCount, describeAdded, withChanges, withoutRemoved } from "@/lib/workflow-draft";
+import { changeCount, describeAdded, stillUsing, withChanges, withoutRemoved } from "@/lib/workflow-draft";
 
 interface HiringData {
   jobs: Job[];
@@ -163,7 +163,20 @@ const inList = ({ ref, name, job_ref, job_title, applied_at, stage, score, not_s
 
 function check(flow: WorkflowDetail): WorkflowCheck {
   const summary = flow.draft?.summary ?? [];
-  return { ready: summary.length > 0, summary, problems: [] };
+  const problems = flow.draft?.problems ?? [];
+  return { ready: summary.length > 0 && problems.length === 0, summary, problems };
+}
+
+/** Why some steps cannot be taken out, as the API says it. */
+function problemsOf(flow: WorkflowDetail, changes: WorkflowChanges): string[] {
+  const steps = withChanges(flow.step_list, changes, null);
+  return steps
+    .filter((step) => step.isRemoved)
+    .flatMap((step) =>
+      step.locked_because
+        ? [`“${step.title}” cannot be taken out. ${step.locked_because}`]
+        : stillUsing(steps, step).map((user) => `“${step.title}” cannot be taken out while “${user.title}” uses what it passes on.`),
+    );
 }
 
 function summarize(flow: WorkflowDetail, changes: WorkflowChanges): string[] {
@@ -233,7 +246,7 @@ export function createDemoPart(roles: () => string[]): DemoPart {
     saveWorkflowDraft: async (name, changes) => {
       const flow = await find(name);
       flow.draft = changeCount(changes)
-        ? { changes: copy(changes), base_version: flow.version, updated_by: "Meera Nair", summary: summarize(flow, changes), problems: [] }
+        ? { changes: copy(changes), base_version: flow.version, updated_by: "Meera Nair", summary: summarize(flow, changes), problems: problemsOf(flow, changes) }
         : null;
       flow.has_draft = Boolean(flow.draft);
       return check(flow);
@@ -247,6 +260,7 @@ export function createDemoPart(roles: () => string[]): DemoPart {
     activateWorkflow: async (name) => {
       const flow = await find(name);
       if (!flow.draft) throw new Error("There is nothing to make live.");
+      if (flow.draft.problems.length) throw new Error(flow.draft.problems.join(" "));
       const next = Math.max(1000, ...flow.versions.map((row) => row.version)) + 1;
       const steps = withoutRemoved(withChanges(flow.step_list, flow.draft.changes, flow.message_to));
       return makeLive(flow, next, `Your version ${next - 1000}`, steps);

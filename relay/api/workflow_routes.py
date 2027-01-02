@@ -37,7 +37,10 @@ READ, EDIT, ACTIVATE = "workflow.read", "workflow.edit", "workflow.activate"
 
 
 class StepOut(BaseModel):
-    """One step in plain words. `agent` is empty when a person has it, and `role` says who."""
+    """One step in plain words. `agent` is empty when a person has it, and `role` says who.
+
+    `used_by` names the later steps that have to go first before this one can be taken out.
+    """
 
     id: str
     title: str
@@ -53,6 +56,7 @@ class StepOut(BaseModel):
     can_remind: bool
     can_remove: bool
     locked_because: str | None
+    used_by: list[str]
     added_by_hr: bool
 
 
@@ -145,7 +149,7 @@ def _step_out(wf: WorkflowDefinition, step: Step, known: list[str]) -> StepOut:
     text = words.step_info(wf.name, step)
     sees = words.given(step)
     remind, tell = editor.reminders(step)
-    locked = editor.lock_reason(step, info) if info.editable else info.why_locked
+    locked = editor.lock_reason(step, info, wf) if info.editable else info.why_locked
 
     def label(fact: str) -> str:
         return info.labels.get(fact, words.humanize(fact))
@@ -165,6 +169,7 @@ def _step_out(wf: WorkflowDefinition, step: Step, known: list[str]) -> StepOut:
         can_remind=info.editable and editor.can_remind(step),
         can_remove=locked is None,
         locked_because=locked,
+        used_by=list(dict.fromkeys(s.id for s, _ in editor.used_by(wf, step.id))),
         added_by_hr=step.id.startswith(words.ADDED_PREFIX),
     )
 

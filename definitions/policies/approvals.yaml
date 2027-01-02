@@ -1,8 +1,15 @@
 pack: approvals
 version: 1
 owner: hr_admin
-description: Thresholds that route an otherwise automatic action to a named approver.
+description: >
+  Thresholds that route an otherwise automatic action to a named approver, and actions kept for one role.
 rules:
+  - id: owner_only
+    description: Only the Owner decides who has access and imports people. An HR Admin cannot.
+    applies_to: ["team.*", "data.import"]
+    when: "!('owner' in actor.roles)"
+    effect: DENY
+    source: "Relay access model: setting up the company is kept apart from running HR"
   - id: laptop_high_spend
     description: Laptops above ₹1.5L need IT spend approval
     applies_to: ["assets.laptop.allocate"]

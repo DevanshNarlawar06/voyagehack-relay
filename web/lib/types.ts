@@ -330,6 +330,16 @@ export interface EmployeeRecord extends EmployeeSummary {
   runs?: RunLink[];
 }
 
+export type DocumentStatus = "verified" | "being_checked" | "needs_a_look" | "not_received";
+
+/** Where one joiner document stands. `id` is null when nothing was received. */
+export interface DocumentCheck {
+  id: string | null;
+  category: string;
+  status: DocumentStatus;
+  can_open: boolean;
+}
+
 export type OfferStatus = "awaiting_approval" | "approved" | "rejected" | "not_approved";
 
 /** Someone who accepted an offer, before and after onboarding starts. */
@@ -434,6 +444,8 @@ export interface WorkflowStep {
   can_remind: boolean;
   can_remove: boolean;
   locked_because: string | null;
+  /** Later steps that have to go first before this one can be taken out. */
+  used_by: string[];
   added_by_hr: boolean;
 }
 
@@ -640,6 +652,69 @@ export interface ChatLinkCode {
   open_url: string | null;
 }
 
+export interface TeamMember {
+  email: string;
+  display_name: string;
+  roles: string[];
+  joined: boolean;
+  you: boolean;
+}
+
+/** A one-time token for /join. Shown once, never stored. */
+export interface JoinLink {
+  email: string;
+  token: string;
+}
+
+export interface MyOnboarding {
+  role_title: string | null;
+  department: string | null;
+  joining_date: string | null;
+  stages: { label: string; status: "done" | "now" | "later" }[];
+  todo: "documents" | "policies" | null;
+}
+
+export type ImportKind = "employees" | "leave" | "new_hires" | "applicants";
+
+/** What HR changed by hand, per file: header -> field, or "" to leave the column out. */
+export type ImportChoices = Record<string, { kind?: ImportKind; columns?: Record<string, string> }>;
+
+export interface ImportTotals {
+  employees: number;
+  leave_balances: number;
+  new_hires: number;
+  applicants: number;
+  sign_ins: number;
+}
+
+export interface ImportTable {
+  source: string;
+  kind: ImportKind | null;
+  columns: { header: string; field: string | null }[];
+  missing: string[];
+  rows: number;
+  new: number;
+  already: number;
+  skipped: number;
+}
+
+export interface ImportCheck {
+  /** Importing needs this back, so what is saved is what was checked. */
+  fingerprint: string;
+  ready: boolean;
+  totals: ImportTotals;
+  tables: ImportTable[];
+  issues: { source: string; row: number | null; who: string; level: "skipped" | "note"; message: string }[];
+  issues_total: number;
+  left_out: { name: string; why: string }[];
+  kinds: { name: ImportKind; label: string; fields: { name: string; label: string; required: boolean }[] }[];
+}
+
+export interface ImportResult {
+  totals: ImportTotals;
+  not_started: string[];
+}
+
 export interface RelayApi {
   agents(): Promise<Agent[]>;
   agentActivity(): Promise<AgentActivity[]>;
@@ -688,6 +763,23 @@ export interface RelayApi {
   definitions(): Promise<Definition[]>;
   employees(): Promise<EmployeeSummary[]>;
   employee(id: string): Promise<EmployeeRecord>;
+  team(): Promise<{ members: TeamMember[]; roles: string[] }>;
+  inviteMember(person: { name: string; email: string; role: string }): Promise<JoinLink>;
+  memberLink(email: string): Promise<JoinLink>;
+  removeMember(email: string): Promise<void>;
+  /** Sign in with a one-time link. */
+  join(token: string): Promise<Session>;
+  joinerLink(candidateRef: string): Promise<JoinLink>;
+  myOnboarding(): Promise<MyOnboarding>;
+  myOnboardingLink(): Promise<{ todo: "documents" | "policies"; token: string }>;
+  employeeDocuments(employeeId: string): Promise<DocumentCheck[]>;
+  runDocuments(runId: string): Promise<DocumentCheck[]>;
+  /** The uploaded file. The server records who opened it. */
+  openDocument(id: string): Promise<Blob>;
+  acknowledgePolicies(token: string, policies: string[]): Promise<void>;
+  /** Say what an import would do. Saves nothing. */
+  checkImport(files: File[], choices: ImportChoices, agreed: boolean): Promise<ImportCheck>;
+  runImport(files: File[], choices: ImportChoices, agreed: boolean, fingerprint: string): Promise<ImportResult>;
   hires(): Promise<Hire[]>;
   hireManagers(): Promise<HireManager[]>;
   createHire(hire: NewHire): Promise<Hire>;

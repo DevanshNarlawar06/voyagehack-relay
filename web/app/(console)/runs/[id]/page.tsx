@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { RunDocuments } from "@/components/document-checks";
 import { RunEvaluation } from "@/components/run-evaluation";
 import { RunStages } from "@/components/run-stages";
 import { RunStatusBadge, StepStatusBadge, stepLabel } from "@/components/status";
@@ -251,6 +252,7 @@ export default function RunDetailPage() {
         <div ref={panel} className="scroll-my-24 md:scroll-my-6">
           {current && <StepPanel step={current} />}
         </div>
+        <RunDocuments run={data} />
         <LinkedRuns parent={data.parent} kids={data.children} />
         <RunRecord events={data.timeline} />
       </div>

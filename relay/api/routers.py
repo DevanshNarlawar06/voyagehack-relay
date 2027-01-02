@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from relay.api import schemas as s
 from relay.api import task_decisions as td
 from relay.api import views
+from relay.api.chat import RESIGNATION_EVENT
 from relay.api.deps import Auth, CurrentUser, Db, EngineGateway, Services, issue_token
 from relay.api.ratelimit import login_limiter
 from relay.config import get_settings
@@ -27,8 +28,10 @@ from relay.core.cost.metrics import MetricsSummary, compute_metrics
 from relay.core.engine.engine import TriggerRefused
 from relay.core.errors import TransientError
 from relay.core.policy import PolicyTestFailure, SubjectRef
+from relay.core.policy.cel import CelError
 from relay.core.policy.packs import PACK_NAMES, PolicySet, parse_pack
 from relay.db import models as m
+from relay.rules.exit import resignation_problem
 
 router = APIRouter(prefix="/api/v1")
 
@@ -54,7 +57,7 @@ def demo_users(session: Db, services: Services) -> list[s.UserOut]:
     if not services.config.app.demo_mode:
         raise _not_found("This page")
     users = session.scalars(select(m.User).order_by(m.User.display_name))
-    return [s.UserOut.model_validate(user) for user in users]
+    return [s.UserOut.model_validate(user) for user in users if user.roles]
 
 
 @router.post("/auth/demo-login", tags=["auth"])
@@ -73,7 +76,7 @@ def demo_login(body: s.LoginIn, request: Request, session: Db, services: Service
             status.HTTP_401_UNAUTHORIZED, "Enter the access code you were given for this demo."
         )
     user = session.scalar(select(m.User).where(m.User.email == body.email))
-    if user is None:
+    if user is None or not user.roles:  # no roles: their access was taken away
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown demo user.")
     return s.SessionOut(
         token=issue_token(user.email, services.config), user=s.UserOut.model_validate(user)
@@ -95,6 +98,10 @@ def post_event(body: s.EventIn, auth: Auth, session: Db, services: Services) -> 
     auth.require("events.ingest")
     engine = _require_engine(services.engine)
     session.commit()  # the engine works in its own transaction
+    if body.event == RESIGNATION_EVENT:
+        problem = resignation_problem(session, str(body.payload.get("employee_code")))
+        if problem:
+            raise HTTPException(status.HTTP_409_CONFLICT, problem)
     try:
         run_ids = engine.handle_event(
             body.event, body.payload, actor=f"human:{auth.user.email}", subject_id=body.subject_id
@@ -102,6 +109,11 @@ def post_event(body: s.EventIn, auth: Auth, session: Db, services: Services) -> 
     except TriggerRefused as exc:
         # Already audited as a DENY. PRD 5.1: no recorded approval, no onboarding.
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
+    except CelError:  # the workflow reads a detail this event does not carry
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "This event is missing details its workflow needs.",
+        ) from None
     return s.EventOut(run_ids=run_ids)
 
 
