@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
@@ -18,18 +18,84 @@ const DOCUMENTS = [
 
 // The purposes in definitions/policies/rbac.yaml, in words a joiner can agree to.
 const PURPOSES = [
-  { id: "onboarding_verification", label: "Verify my identity and eligibility from these documents" },
-  { id: "payroll_setup", label: "Set up my salary payments into my bank account" },
+  { id: "onboarding_verification", label: "Verify my identity and eligibility from these documents (needed)" },
+  { id: "payroll_setup", label: "Set up my salary payments into my bank account (needed to be paid)" },
   { id: "statutory_registration", label: "Register me for provident fund, as the law requires" },
   { id: "it_provisioning", label: "Provide my accounts, devices and building access" },
 ];
 const MAX_MB = 10;
+const POLICIES: Record<string, string> = {
+  code_of_conduct: "Code of conduct",
+  posh: "Prevention of sexual harassment policy",
+  it_acceptable_use: "Acceptable use of IT",
+};
+
+function Done({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Card role="status" className="flex flex-col items-center gap-2 p-8 text-center">
+      <CheckCircle2 className="size-7 text-good" aria-hidden />
+      <h1 className="font-semibold">{title}</h1>
+      <p className="text-sm text-muted-foreground">{children}</p>
+    </Card>
+  );
+}
+
+/** The last thing a joiner does: read and accept the policies. */
+function PoliciesForm({ token, policies }: { token: string; policies: string[] }) {
+  const [accepted, setAccepted] = useState<string[]>([]);
+  const send = useMutation({ mutationFn: () => api.acceptPolicies(token) });
+  if (send.isSuccess) return <Done title="Thank you, you are all set">We will see you on your first day.</Done>;
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        send.mutate();
+      }}
+    >
+      <div>
+        <h1 className="text-[26px] leading-tight">Our policies</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Please read each policy and accept it. This is the last step before you join.</p>
+      </div>
+      <Card className="divide-y divide-border">
+        {policies.map((policy) => (
+          <label key={policy} className="flex items-start gap-2 p-4 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-accent"
+              checked={accepted.includes(policy)}
+              onChange={(event) => setAccepted((now) => (event.target.checked ? [...now, policy] : now.filter((p) => p !== policy)))}
+            />
+            I have read and accept: {POLICIES[policy] ?? policy}
+          </label>
+        ))}
+      </Card>
+      {send.isError && (
+        <p role="alert" className="text-sm text-danger">
+          {errorMessage(send.error)}
+        </p>
+      )}
+      <Button type="submit" variant="primary" className="w-full" disabled={accepted.length < policies.length || send.isPending}>
+        {send.isPending ? "Sending…" : "Accept the policies"}
+      </Button>
+    </form>
+  );
+}
 
 function UploadForm() {
   const token = useSearchParams().get("token");
   const [files, setFiles] = useState<Record<string, File>>({});
   const [consents, setConsents] = useState<string[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
+  const step = useQuery({
+    queryKey: ["joiner-step", token],
+    queryFn: () => api.joinerStep(token as string),
+    enabled: Boolean(token),
+    retry: false,
+    refetchOnWindowFocus: false,
+    // Relay may be about to ask for something, so the page shows it without a reload.
+    refetchInterval: (query) => (query.state.data?.step === "nothing_now" ? 4_000 : false),
+  });
   const upload = useMutation({
     mutationFn: () =>
       api.uploadDocuments(
@@ -53,11 +119,27 @@ function UploadForm() {
         <CheckCircle2 className="size-7 text-good" aria-hidden />
         <h1 className="font-semibold">Thank you, we have your documents</h1>
         <p className="text-sm text-muted-foreground">
-          {upload.data.documents.length} received. There is nothing else you need to do here, and this link no longer works.
+          {upload.data.documents.length} received. We will check them and write to you if we need anything else. Later you get one more
+          message, to accept our policies.
         </p>
       </Card>
     );
   }
+
+  if (step.isPending) return <p className="text-sm text-muted-foreground">Opening your page</p>;
+  if (step.isError) {
+    return (
+      <Card role="alert" className="p-6">
+        <h1 className="font-semibold">This link does not work</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{errorMessage(step.error)} Please ask HR for a new link.</p>
+      </Card>
+    );
+  }
+  if (step.data.step === "policies") return <PoliciesForm token={token} policies={step.data.policies} />;
+  if (step.data.step === "nothing_now") {
+    return <Done title="There is nothing to do right now">We write to you when we need something. You can close this page.</Done>;
+  }
+  const missing = step.data.missing;
 
   const choose = (category: string, file: File | undefined) => {
     setFileError(null);
@@ -84,6 +166,16 @@ function UploadForm() {
         <h1 className="text-[26px] leading-tight">Your joining documents</h1>
         <p className="mt-1 text-sm text-muted-foreground">PDF, JPG or PNG, up to {MAX_MB} MB each. This link works once and expires after 72 hours.</p>
       </div>
+      {missing.length > 0 && (
+        <Card role="status" className="p-4 text-sm">
+          <p className="font-semibold">We still need</p>
+          <ul className="mt-1 list-disc pl-5">
+            {missing.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Card className="divide-y divide-border">
         {DOCUMENTS.map(({ category, label }) => (
           <div key={category} className="p-4">

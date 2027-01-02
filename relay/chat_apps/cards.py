@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from relay.api import views
+from relay.api.schemas import TaskOut
 from relay.core.policy import PolicyService
 from relay.core.policy.matching import matches_any
 from relay.core.registry.store import DefinitionStore
@@ -73,6 +74,12 @@ def _title(task: m.HumanTask, title: str, step_id: str | None) -> str:
     if task.kind is m.HumanTaskKind.CONFLICT:
         return "Documents and record don't match"
     return f"Needs a decision: {label(step_id).lower()}" if step_id else "Needs a decision"
+
+
+def _without_form(task: TaskOut) -> tuple[str, ...]:
+    """The options that need nothing filled in. The others are on the website, which the card links."""
+    needs = {field.for_option for field in task.context_packet.inputs if field.required}
+    return tuple(option for option in task.options if option not in needs)
 
 
 class Cards:
@@ -146,7 +153,7 @@ class Cards:
             str(task.id),
             self._hide(_title(task, shown.title, step_id)),
             self._hide(self._plain("\n".join(lines), task, step_id)),
-            tuple(shown.options),
+            _without_form(shown),
             self.task_url(task),
             about,
         )

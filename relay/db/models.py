@@ -262,6 +262,9 @@ class Employee(Timestamped, Base):
     probation_end: Mapped[date | None] = mapped_column(Date)
     ctc_approved: Mapped[Any] = mapped_column(EncryptedJSON, nullable=True)
     last_working_day: Mapped[date | None] = mapped_column(Date)
+    # One record per employment: a rehire has an offer of their own, so a record of their own.
+    offer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("offers.id"), unique=True)
+    probation_confirmed_on: Mapped[date | None] = mapped_column(Date)
 
 
 class LeaveEntry(Timestamped, Base):
@@ -389,6 +392,9 @@ class DataRequest(Timestamped, Base):
     status: Mapped[str] = mapped_column(String(32), default="open")
     run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("workflow_runs.id"))
     details: Mapped[str | None] = mapped_column(Text)  # what to correct, or why to erase
+    field: Mapped[str | None] = mapped_column(String(32))  # a correction: which detail
+    new_value: Mapped[str | None] = mapped_column(EncryptedString)  # and what it should be
+    result: Mapped[dict[str, Any] | None]  # what was changed, erased or kept (no values)
 
 
 class User(Timestamped, Base):
@@ -421,7 +427,18 @@ class WorkflowDefinition(Timestamped, Base):
 
 class WorkflowRun(Timestamped, Base):
     __tablename__ = "workflow_runs"
-    __table_args__ = (Index("ix_workflow_runs_subject", "subject_type", "subject_id"),)
+    __table_args__ = (
+        Index("ix_workflow_runs_subject", "subject_type", "subject_id"),
+        Index("ix_workflow_runs_employee", "employee_id"),
+        # One run per business event. A failed or cancelled run frees its key.
+        Index(
+            "uq_workflow_runs_business_key",
+            "definition_name",
+            "business_key",
+            unique=True,
+            postgresql_where=text("status NOT IN ('failed', 'cancelled')"),
+        ),
+    )
 
     definition_name: Mapped[str] = mapped_column(String(100))
     definition_version: Mapped[int] = mapped_column(Integer)
@@ -436,6 +453,22 @@ class WorkflowRun(Timestamped, Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     trace_id: Mapped[str | None] = mapped_column(String(32))
     parent_run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("workflow_runs.id"))
+    business_key: Mapped[str | None] = mapped_column(String(200))  # `unique.key` of its workflow
+    employee_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("employees.id", use_alter=True, name="fk_workflow_runs_employee")
+    )
+
+
+class EventReceipt(Timestamped, Base):
+    """An event that carried an id of its own. The same id again returns the first answer."""
+
+    __tablename__ = "event_receipts"
+    __table_args__ = (UniqueConstraint("event", "event_id"),)
+
+    event: Mapped[str] = mapped_column(String(100))
+    event_id: Mapped[str] = mapped_column(String(200))
+    request_hash: Mapped[str] = mapped_column(String(64))
+    run_ids: Mapped[list[str]] = mapped_column(JSONB, default=list)
 
 
 class StepRun(Timestamped, Base):
@@ -453,6 +486,7 @@ class StepRun(Timestamped, Base):
     )
     paused_from: Mapped[StepStatus | None] = mapped_column(_enum(StepStatus, "step_paused_from"))
     attempt: Mapped[int] = mapped_column(Integer, default=0)
+    round: Mapped[int] = mapped_column(Integer, default=0)  # times a person sent the run back here
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     lease_owner: Mapped[str | None] = mapped_column(String(100))
     lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -776,6 +810,7 @@ class RunEvaluation(Timestamped, Base):
     )
     checks: Mapped[list[Any]] = mapped_column(JSONB)
     sampled: Mapped[bool] = mapped_column(Boolean, default=False)  # a person checks the AI output
+    outcome: Mapped[str | None] = mapped_column(String(32))  # the business result, see checks.py
     evaluator_version: Mapped[int] = mapped_column(Integer)
     settings_version: Mapped[int] = mapped_column(Integer)
     evaluated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

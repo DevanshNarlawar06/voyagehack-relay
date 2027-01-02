@@ -38,12 +38,14 @@ def build_rules(
     def compute_onboarding_terms(joining_date: str, grade: str) -> Mapping[str, Any]:
         return labour.compute_onboarding_terms(joining_date, grade, labour_tables())
 
+    retention = RetentionRules(sessions, retention_categories, store)
     return {
         **HrRules(sessions).functions(),
         **ExitRules(sessions, labour_tables).functions(),
-        **DpdpRules(sessions).functions(),
+        **DpdpRules(sessions, retention).functions(),
         **HiringRules(sessions, retention_categories).functions(),
-        **RetentionRules(sessions, retention_categories, store).functions(),
+        **retention.functions(),
         "rules.labour.compute_onboarding_terms": compute_onboarding_terms,
         "rules.it.select_laptop": it.select_laptop,
+        "rules.it.laptop_alternatives": it.laptop_alternatives,
     }

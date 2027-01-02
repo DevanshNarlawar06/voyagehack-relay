@@ -11,13 +11,14 @@ from datetime import date
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from relay.api.deps import Auth, Db, Services
 from relay.api.talent_routes import chosen_application, record_offer
+from relay.api.uploads import issue_link
 from relay.core.audit.writer import AuditEntry, append_event
 from relay.core.engine.engine import TriggerRefused
 from relay.db import models as m
@@ -58,6 +59,7 @@ class HireOut(BaseModel):
     offer_status: OfferStatus
     annual_ctc_inr: int | None = None  # only for people who may approve offers
     run_id: UUID | None = None
+    stopped: bool = False  # the onboarding failed or was cancelled, so it can be started again
 
 
 class ManagerOut(BaseModel):
@@ -115,6 +117,18 @@ def _runs(session: Session) -> dict[str, UUID]:
     return {str((run.context.get("trigger") or {}).get("candidate_ref")): run.id for run in runs}
 
 
+def _live_run(session: Session, candidate_ref: str) -> bool:
+    """Whether this offer has an onboarding that is under way or finished."""
+    runs = session.scalars(
+        select(m.WorkflowRun).where(
+            m.WorkflowRun.definition_name == "onboarding",
+            m.WorkflowRun.status.not_in((m.RunStatus.FAILED, m.RunStatus.CANCELLED)),
+        )
+    )
+    refs = {str((run.context.get("trigger") or {}).get("candidate_ref")) for run in runs}
+    return candidate_ref in refs
+
+
 def _offer_status(task: m.HumanTask | None) -> OfferStatus:
     if task is None:
         return "not_approved"
@@ -130,6 +144,15 @@ def list_hires(auth: Auth, session: Db) -> list[HireOut]:
     if not approver:
         auth.require("employee.read")
     tasks, runs = _offer_tasks(session), _runs(session)
+    ended = {
+        run_id
+        for run_id in session.scalars(
+            select(m.WorkflowRun.id).where(
+                m.WorkflowRun.definition_name == "onboarding",
+                m.WorkflowRun.status.in_((m.RunStatus.FAILED, m.RunStatus.CANCELLED)),
+            )
+        )
+    }
     rows = session.execute(
         select(m.Candidate, m.Offer, m.Person.full_name)
         .join(m.Offer, m.Offer.id == m.Candidate.offer_id)
@@ -147,6 +170,7 @@ def list_hires(auth: Auth, session: Db) -> list[HireOut]:
             offer_status=_offer_status(tasks.get(str(candidate.external_ref))),
             annual_ctc_inr=int(offer.ctc["annual_inr"]) if approver else None,
             run_id=runs.get(str(candidate.external_ref)),
+            stopped=runs.get(str(candidate.external_ref)) in ended,
         )
         for candidate, offer, name in rows
     ]
@@ -157,6 +181,46 @@ def list_managers(auth: Auth, session: Db) -> list[ManagerOut]:
     """People a new hire can report to."""
     auth.require("employee.create")
     return _managers(session)
+
+
+def _known_person(session: Session, full_name: str, email: str) -> m.Person | None:
+    """Someone hired before, by personal email and name together: neither alone is enough."""
+    wanted = " ".join(full_name.split()).casefold()
+    people = session.scalars(
+        select(m.Person)
+        .where(func.lower(m.Person.email) == email.strip().lower())
+        .order_by(m.Person.created_at)
+    )
+    return next((p for p in people if " ".join(p.full_name.split()).casefold() == wanted), None)
+
+
+def _refuse_second_hire(session: Session, person: m.Person) -> None:
+    """Refuse a second open offer or job for someone. Who left, or was refused, can be hired."""
+    employed = session.scalar(
+        select(m.Employee.id).where(
+            m.Employee.person_id == person.id, m.Employee.state != m.EmployeeState.EXITED
+        )
+    )
+    if employed is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This person already has an open employment record."
+        )
+    tasks = _offer_tasks(session)
+    candidates = session.scalars(
+        select(m.Candidate).where(
+            m.Candidate.person_id == person.id, m.Candidate.offer_id.is_not(None)
+        )
+    )
+    for candidate in candidates:
+        used = session.scalar(
+            select(m.Employee.id).where(m.Employee.offer_id == candidate.offer_id)
+        )
+        state = _offer_status(tasks.get(str(candidate.external_ref)))
+        if used is None and state in ("awaiting_approval", "approved"):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"This person already has an open offer ({candidate.external_ref}).",
+            )
 
 
 @router.post("/hires", status_code=status.HTTP_201_CREATED)
@@ -176,6 +240,10 @@ def create_hire(body: HireIn, auth: Auth, session: Db, services: Services) -> Hi
         application, run = chosen_application(session, body.application_ref)
         person = session.get(m.Person, application.person_id)
     if person is None:
+        person = _known_person(session, body.full_name, body.personal_email)
+    if person is not None:
+        _refuse_second_hire(session, person)
+    else:
         person = m.Person(full_name=body.full_name, email=body.personal_email)
         session.add(person)
         session.flush()
@@ -242,6 +310,41 @@ def create_hire(body: HireIn, auth: Auth, session: Db, services: Services) -> Hi
     )
 
 
+class JoinerLinkOut(BaseModel):
+    """A new link to the joiner's own page."""
+
+    token: str
+
+
+@router.post("/hires/{candidate_ref}/link", status_code=status.HTTP_201_CREATED)
+def joiner_link(
+    candidate_ref: str, auth: Auth, session: Db, services: Services, response: Response
+) -> JoinerLinkOut:
+    """A new link for a joiner who lost theirs. The page shows what they have to do now."""
+    auth.require("documents.request")
+    candidate = session.scalar(select(m.Candidate).where(m.Candidate.external_ref == candidate_ref))
+    run_id = _runs(session).get(candidate_ref)
+    run = session.get(m.WorkflowRun, run_id) if run_id else None
+    if candidate is None or run is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Onboarding has not started for this hire.")
+    if run.status in (m.RunStatus.COMPLETED, m.RunStatus.FAILED, m.RunStatus.CANCELLED):
+        raise HTTPException(status.HTTP_409_CONFLICT, "This onboarding has ended.")
+    token = issue_link(session, candidate.person_id, run.id, services.clock())
+    append_event(
+        session,
+        AuditEntry(
+            actor_type=m.ActorType.HUMAN,
+            actor_id=f"human:{auth.user.email}",
+            action="documents.link.issued",
+            run_id=run.id,
+            data={"candidate_ref": candidate_ref},
+        ),
+    )
+    session.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return JoinerLinkOut(token=token)
+
+
 def _department_head(session: Session, department: str | None) -> str | None:
     """Imported candidates carry no manager, so they report to the head of the department."""
     return session.scalar(
@@ -256,7 +359,10 @@ def _department_head(session: Session, department: str | None) -> str | None:
 
 @router.post("/hires/{candidate_ref}/onboarding", status_code=status.HTTP_201_CREATED)
 def start_onboarding(candidate_ref: str, auth: Auth, session: Db, services: Services) -> StartedOut:
-    """Start onboarding for a hire whose offer was approved. Starting twice is refused."""
+    """Start onboarding for a hire whose offer was approved.
+
+    Starting twice is refused. After a run that failed or was cancelled it can be started again.
+    """
     auth.require("events.ingest")
     if services.engine is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Workflows are not running.")
@@ -267,7 +373,7 @@ def start_onboarding(candidate_ref: str, auth: Auth, session: Db, services: Serv
     offer = session.get(m.Offer, candidate.offer_id) if candidate and candidate.offer_id else None
     if candidate is None or offer is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This new hire was not found.")
-    if candidate.status == _STARTED or candidate_ref in _runs(session):
+    if _live_run(session, candidate_ref):
         raise HTTPException(status.HTTP_409_CONFLICT, "Onboarding has already started.")
     task = _offer_tasks(session).get(candidate_ref)
     if task is None or _offer_status(task) != "approved":

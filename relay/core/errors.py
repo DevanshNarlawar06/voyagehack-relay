@@ -28,6 +28,10 @@ class PermanentError(RelayStepError):
     """Will not work if retried: no retry, park or fail."""
 
 
+class OutcomeMissing(PermanentError):
+    """The call was accepted, but the result it should have had could not be found."""
+
+
 class ConflictError(RelayStepError):
     """The data disagrees with the outside world: opens a `human_task(conflict)`.
 

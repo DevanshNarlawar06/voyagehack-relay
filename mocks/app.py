@@ -4,13 +4,15 @@ import asyncio
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ValidationError
 
 from mocks.faults import Fault, FaultController, FaultRule, FaultRuleIn
-from mocks.store import Record, StoreResult, SystemStore
+from mocks.store import Record, StateFile, StoreResult, SystemStore
 from mocks.systems import SYSTEMS, ActionSpec, SystemSpec
 
 FAULT_HEADER = "X-Fault"
@@ -20,10 +22,24 @@ REPLAY_HEADER = "Idempotent-Replayed"
 
 @dataclass(frozen=True, slots=True)
 class MockSettings:
-    """Delays for the time-based faults. Env vars let the demo tune them; tests shrink them."""
+    """Delays for the time-based faults, and where state is kept. Env vars let the demo tune them;
+    tests shrink the delays and keep state in memory.
+    """
 
     slow_seconds: float = float(os.environ.get("MOCK_SLOW_SECONDS", "3"))
     timeout_seconds: float = float(os.environ.get("MOCK_TIMEOUT_SECONDS", "30"))
+    state_file: str | None = None
+    """Where records survive a restart. None keeps them in memory."""
+    test_controls: bool = True
+    """Whether `/_control` may reset, edit or delete records."""
+
+    @classmethod
+    def from_env(cls) -> "MockSettings":
+        """Settings for a running service. Kept state can only be wiped or edited if that was
+        switched on, so a shared demo can't lose it to one request."""
+        path = os.environ.get("MOCK_STATE_FILE") or None
+        controls = os.environ.get("MOCK_TEST_CONTROLS", "0" if path else "1")
+        return cls(state_file=path, test_controls=controls == "1")
 
 
 def _to_response(result: StoreResult) -> JSONResponse:
@@ -168,7 +184,11 @@ def _system_router(spec: SystemSpec, store: SystemStore, runtime: _Runtime) -> A
 
 
 def _control_router(
-    specs: tuple[SystemSpec, ...], stores: dict[str, SystemStore], faults: FaultController
+    specs: tuple[SystemSpec, ...],
+    stores: dict[str, SystemStore],
+    faults: FaultController,
+    file: StateFile | None,
+    test_controls: bool,
 ) -> APIRouter:
     router = APIRouter(prefix="/_control", tags=["control"])
     by_name = {spec.name: spec for spec in specs}
@@ -209,21 +229,49 @@ def _control_router(
             for name, store in stores.items()
         }
 
-    @router.post("/reset", status_code=204)
-    async def reset() -> None:
+    refused = JSONResponse({"error": "test_controls_are_off"}, status_code=403)
+
+    @router.post("/reset", status_code=204, response_model=None)
+    async def reset() -> Response:
+        if not test_controls:
+            return refused
         faults.clear()
         for store in stores.values():
             store.reset()
+        if file is not None:
+            file.clear()
+        return Response(status_code=204)
+
+    @router.patch("/systems/{system}/{record_id}", response_model=None)
+    async def edit_record(system: str, record_id: str, changes: dict[str, Any]) -> Response:
+        """Make a system disagree with Relay, as happens when someone works in it directly."""
+        if not test_controls:
+            return refused
+        record = stores[system].edit(record_id, changes) if system in stores else None
+        if record is None:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        return JSONResponse(record)
+
+    @router.delete("/systems/{system}/{record_id}", response_model=None)
+    async def delete_record(system: str, record_id: str) -> Response:
+        if not test_controls:
+            return refused
+        found = system in stores and stores[system].remove(record_id)
+        return Response(status_code=204 if found else 404)
 
     return router
 
 
 def create_app(settings: MockSettings | None = None) -> FastAPI:
-    """Build the mock service with fresh state: one router per system plus `/_control`."""
+    """Build the mock service: one router per system plus `/_control`. Given settings decide where
+    state lives; without any, the environment does."""
+    settings = settings or MockSettings.from_env()
+    file = StateFile(Path(settings.state_file)) if settings.state_file else None
     faults = FaultController()
-    runtime = _Runtime(settings or MockSettings(), faults)
+    runtime = _Runtime(settings, faults)
     stores = {
-        spec.name: SystemStore(spec.id_prefix, spec.mode, spec.natural_key) for spec in SYSTEMS
+        spec.name: SystemStore(spec.id_prefix, spec.mode, spec.natural_key, spec.name, file)
+        for spec in SYSTEMS
     }
     app = FastAPI(title="Relay mock systems", version="1")
 
@@ -231,7 +279,7 @@ def create_app(settings: MockSettings | None = None) -> FastAPI:
     async def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
-    app.include_router(_control_router(SYSTEMS, stores, faults))
+    app.include_router(_control_router(SYSTEMS, stores, faults, file, settings.test_controls))
     for spec in SYSTEMS:
         app.include_router(_system_router(spec, stores[spec.name], runtime))
     return app

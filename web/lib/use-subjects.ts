@@ -44,7 +44,9 @@ export function useSubjects(refreshMs = 5_000) {
         run,
       };
     }
-    const subject = run && splitSubject(run.subject_label);
+    // The task names its person even for a reader who may not open the run.
+    const label = task.subject ?? run?.subject_label;
+    const subject = label ? splitSubject(label) : undefined;
     return { name: subject?.name, detail: subject?.role ?? undefined, href: `/inbox?task=${task.id}`, run };
   };
   const taskArea = (task: HumanTask): Area => areaOf(task, runOf(task));

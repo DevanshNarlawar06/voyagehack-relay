@@ -1,0 +1,169 @@
+# DPDP data requests (PRD 14, issue #78). Built only through extension points: no relay/core change.
+# v2 = v1 plus the person's own words (what to correct, or why to erase) on the HR task (#89).
+# v3 = v2 plus: an approved correction is made, and an approved erasure carried out as far as the
+# retention rules allow. What Relay can't do itself goes to a person, and the request stays open until then.
+# Versions are immutable once stored, so changes go in a new version file.
+# Started by `POST /api/v1/data-requests` with event `data_request.created` and a payload of:
+#   data_request_id, type (access | correction | erasure)
+# Access builds the person's own record (sealed). A correction is decided by HR Ops, with a reason
+# for a rejection. Erasure is a reserved decision for HR Admin, who weighs what the law requires
+# Relay to keep. Every branch ends by recording the outcome and telling the person.
+name: data_request
+version: 3
+subject: person
+description: A data principal's request to see, correct or erase their data, answered and recorded
+trigger: { event: data_request.created }
+unique: { key: "trigger.data_request_id" }
+context:
+  data_request_id: "trigger.data_request_id"
+  request_type: "trigger.type"
+  consented_purposes: "[]"
+steps:
+  - id: verify_requester
+    kind: rule
+    uses: rules.dpdp.verify_requester
+    action: data_request.verify
+    inputs: { data_request_id: "ctx.data_request_id" }
+    outputs: { requester: "result" }
+
+  - id: build_export
+    kind: rule
+    uses: rules.dpdp.build_export
+    action: data_request.export.build
+    needs: [verify_requester]
+    when: "ctx.request_type == 'access'"
+    inputs: { data_request_id: "ctx.data_request_id" }
+    outputs: { export: "result" }
+
+  - id: read_correction
+    kind: rule
+    uses: rules.dpdp.read_correction
+    action: data_request.verify
+    needs: [verify_requester]
+    when: "ctx.request_type == 'correction'"
+    inputs: { data_request_id: "ctx.data_request_id" }
+    outputs: { asked: "result" }
+
+  - id: review_correction
+    kind: human
+    action: data_request.correction.decide
+    needs: [read_correction]
+    when: "ctx.request_type == 'correction'"
+    task:
+      assignee_role: hr_ops
+      options: [approve, reject]
+      title: Decide on a correction to someone's data
+      help: Ask for proof if you need it. Relay can change a name, phone, personal email or date of birth.
+      facts:
+        Person: "ctx.requester.full_name"
+        To correct: "ctx.asked.label"
+        In their words: "ctx.requester.details"
+        Value on our record: "ctx.asked.current"
+        Value on the request: "ctx.asked.requested"
+      choices:
+        approve: { label: Approve the correction, effect: "Relay changes the record. If it can't, you get a task to do it by hand." }
+        reject: { label: Reject, effect: "Nothing changes. The person is told, and your reason is recorded." }
+    outputs: { correction: "result" }
+
+  - id: apply_correction
+    kind: rule
+    uses: rules.dpdp.apply_correction
+    action: data_request.correction.apply
+    needs: [review_correction]
+    when: "ctx.request_type == 'correction' && ctx.correction.decision == 'approve'"
+    inputs:
+      data_request_id: "ctx.data_request_id"
+      field: "has(ctx.correction.field) ? ctx.correction.field : null"
+      new_value: "has(ctx.correction.new_value) ? ctx.correction.new_value : null"
+    outputs: { corrected: "result" }
+
+  - id: plan_erasure
+    kind: rule
+    uses: rules.dpdp.plan_erasure
+    action: data_request.verify
+    needs: [verify_requester]
+    when: "ctx.request_type == 'erasure'"
+    inputs: { data_request_id: "ctx.data_request_id", now: "now" }
+    outputs: { plan: "result" }
+
+  - id: decide_erasure
+    kind: human
+    action: data_request.erasure.decide
+    needs: [plan_erasure]
+    when: "ctx.request_type == 'erasure'"
+    task:
+      assignee_role: hr_admin
+      options: [erase, refuse_retention]
+      title: Decide on a request to erase someone's data
+      help: The retention rules decide what can go. They are placeholders until TBO confirms them.
+      facts:
+        Person: "ctx.requester.full_name"
+        In their words: "ctx.requester.details"
+        Would be erased now: "ctx.plan.would_erase"
+        Would be kept: "ctx.plan.would_keep"
+      choices:
+        erase: { label: Erase what we can, effect: "Deletes what the rules allow now. The person is told what is kept and why." }
+        refuse_retention: { label: Refuse for now, effect: "Nothing is erased. The person is told the data must be kept." }
+    outputs: { erasure: "result" }
+
+  - id: carry_out_erasure
+    kind: rule
+    uses: rules.dpdp.carry_out_erasure
+    action: data_request.erasure.apply
+    needs: [decide_erasure]
+    when: "ctx.request_type == 'erasure' && ctx.erasure.decision == 'erase'"
+    inputs: { data_request_id: "ctx.data_request_id", now: "now" }
+    outputs: { erased: "result" }
+
+  # Relay can't change these systems, so the request stays open until a person says it is done.
+  - id: finish_by_hand
+    kind: human
+    action: data_request.finish
+    needs: [apply_correction, carry_out_erasure]
+    when: >-
+      (has(ctx.corrected) && (ctx.corrected.by_hand || size(ctx.corrected.elsewhere) > 0))
+      || (has(ctx.erased) && size(ctx.erased.elsewhere) > 0)
+    task:
+      assignee_role: hr_ops
+      options: [done, not_done]
+      title: Finish this data request by hand
+      help: The decision is made, but Relay can't carry out this part itself.
+      facts:
+        Person: "ctx.requester.full_name"
+        What was asked: "ctx.request_type"
+        In their words: "ctx.requester.details"
+        Where it is still to be done: >-
+          has(ctx.erased) ? ctx.erased.elsewhere[0] + (size(ctx.erased.elsewhere) > 1 ? ', ' + ctx.erased.elsewhere[1] : '')
+          + (size(ctx.erased.elsewhere) > 2 ? ', ' + ctx.erased.elsewhere[2] : '') + (size(ctx.erased.elsewhere) > 3 ? ', ' + ctx.erased.elsewhere[3] : '')
+          : (ctx.corrected.by_hand ? "The person's record" : ctx.corrected.elsewhere[0])
+      choices:
+        done: { label: It is done, effect: "Closes the request. Say what you changed and where." }
+        not_done: { label: It can't be done, effect: "Closes the request and tells the person what was not done." }
+    outputs: { by_hand: "result" }
+
+  - id: close_request
+    kind: rule
+    uses: rules.dpdp.finish_request
+    action: data_request.close
+    needs: [build_export, review_correction, decide_erasure, finish_by_hand]
+    inputs:
+      data_request_id: "ctx.data_request_id"
+      outcome: >-
+        has(ctx.correction) ? ctx.correction.decision
+        : (has(ctx.erasure) ? ctx.erasure.decision : 'exported')
+      correction: "has(ctx.corrected) ? ctx.corrected : null"
+      erasure: "has(ctx.erased) ? ctx.erased : null"
+      by_hand: "has(ctx.by_hand) ? ctx.by_hand : null"
+    outputs: { closed: "result" }
+
+  - id: notify_requester
+    kind: connector
+    uses: notify.email
+    action: comms.send
+    needs: [close_request]
+    when: "ctx.requester.email != null"
+    inputs:
+      recipient: "ctx.requester.email"
+      body: "ctx.closed.message"
+outcomes:
+  - { id: request_answered, title: The record matches the decision, step: close_request, probe: data_request_done }

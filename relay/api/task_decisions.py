@@ -13,13 +13,14 @@ from sqlalchemy.orm import Session
 
 from relay.api.decision_outputs import OutputRefused, validate_output
 from relay.api.deps import Authorizer, EngineGateway
-from relay.api.task_packet import suggested_option
+from relay.api.task_packet import show_value, suggested_option
 from relay.core.audit.writer import AuditEntry, append_event
-from relay.core.engine.engine import TaskDecisionRefused
+from relay.core.engine.engine import NEEDS_REASON, TaskDecisionRefused
+from relay.core.engine.sealed import unseal
 from relay.db import models as m
 from relay.hiring.service import reason_for_the_record
 
-_NEEDS_REASON = re.compile(r"reject|override|refer")
+_NEEDS_REASON = re.compile(r"reject|override|refer|refuse|send_back|written_off|not_done|^extend$")
 # These decide the action itself, so the policy engine must agree this person may take it.
 _DECIDES_THE_ACTION = (m.HumanTaskKind.RESERVED_DECISION, m.HumanTaskKind.APPROVAL)
 _OPEN = (m.HumanTaskStatus.OPEN, m.HumanTaskStatus.CLAIMED)
@@ -48,7 +49,11 @@ class InvalidDecision(ValueError):
 def reason_required(task: m.HumanTask, option: str) -> bool:
     """A person rejecting, overriding or going against the suggestion must say why."""
     suggested = suggested_option(task.context_packet or {})
-    return bool(_NEEDS_REASON.search(option)) or (suggested is not None and option != suggested)
+    return (
+        option in NEEDS_REASON
+        or bool(_NEEDS_REASON.search(option))
+        or (suggested is not None and option != suggested)
+    )
 
 
 def _load_for_update(session: Session, task_id: UUID) -> m.HumanTask:
@@ -86,6 +91,28 @@ def claim_task(session: Session, task_id: UUID, user: m.User) -> m.HumanTask:
     return task
 
 
+def reveal(session: Session, task_id: UUID, user: m.User) -> dict[str, str]:
+    """The sealed facts on an open task, for the person it is routed to. Records who looked, and at
+    which details, never the values."""
+    task = _load_for_update(session, task_id)
+    if not _may_act(task, user):
+        raise TaskRefused(f"This task is for {task.assignee_role}.")
+    if task.status not in _OPEN:
+        raise TaskConflict("This task has already been closed.")
+    sealed = (task.context_packet or {}).get("sealed_facts") or {}
+    append_event(
+        session,
+        AuditEntry(
+            actor_type=m.ActorType.HUMAN,
+            actor_id=f"human:{user.email}",
+            action="task.details_shown",
+            run_id=task.run_id,
+            data={"task_id": str(task.id), "details": sorted(sealed)},
+        ),
+    )
+    return {label: show_value(label, unseal(value)) for label, value in sealed.items()}
+
+
 def decide_task(
     auth: Authorizer,
     engine: EngineGateway | None,
@@ -112,7 +139,7 @@ def decide_task(
     if reason_required(task, option) and not reason.strip():
         raise InvalidDecision("Please give a reason for this decision.")
     try:
-        output = validate_output(task, output)
+        output = validate_output(task, output, option)
     except OutputRefused as exc:
         raise InvalidDecision(str(exc)) from None
     if task.run_id is None:

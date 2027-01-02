@@ -32,6 +32,7 @@ export const STEP_TONES: Record<StepStatus, Tone> = {
 
 export function stepLabel(status: StepStatus): string {
   if (status === "WAITING_HUMAN") return "Waiting for a person";
+  if (status === "WAITING_TIMER") return "Waiting for an answer or a date";
   return humanize(status.toLowerCase());
 }
 

@@ -121,7 +121,7 @@ function WorkflowTable({ workflows }: { workflows: Record<string, WorkflowMetric
         <caption className="px-4 pt-4 text-left text-base font-semibold">By workflow</caption>
         <thead className="text-left text-muted-foreground">
           <tr>
-            {["Workflow", "Completed", "Automation", "Straight through", "Escalation", "Cost per run"].map((h) => (
+            {["Workflow", "Completed", "Result confirmed", "Automation", "Straight through", "Escalation", "Cost per run"].map((h) => (
               <th key={h} scope="col" className="px-5 py-3 font-normal">
                 {h}
               </th>
@@ -137,6 +137,9 @@ function WorkflowTable({ workflows }: { workflows: Record<string, WorkflowMetric
                   {humanize(name)}
                 </th>
                 <td className="px-5 py-3">{row.completed_runs}</td>
+                <td className="px-5 py-3">
+                  {row.verified_runs === undefined ? "Not measured" : row.verified_runs + (row.exception_runs ?? 0)}
+                </td>
                 <td className="px-5 py-3">{percent(row.step_automation_rate)}</td>
                 <td className="px-5 py-3">{percent(row.straight_through_rate)}</td>
                 <td className="px-5 py-3">{percent(row.human_escalation_rate)}</td>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -64,7 +65,7 @@ class World:
         with self.sessions() as s:
             manager = s.scalars(select(m.User.id).where(m.User.email == MANAGER)).one()
         payload = {
-            "employee_id": "E-1",
+            "employee_id": str(uuid.uuid4()),
             "probation_end": "2026-11-10",
             "manager_user_id": str(manager),
         }
@@ -98,7 +99,7 @@ def test_a_restart_changes_nothing_when_nobody_edited(world: World) -> None:
     before = rows()
     world.restart()
     assert rows() == before
-    assert ("onboarding", 3, "active") in before and ("onboarding", 2, "retired") in before
+    assert ("onboarding", 4, "active") in before and ("onboarding", 3, "retired") in before
 
 
 def test_an_edit_goes_live_runs_survives_a_restart_and_can_be_undone(world: World) -> None:
@@ -108,7 +109,7 @@ def test_an_edit_goes_live_runs_survives_a_restart_and_can_be_undone(world: Worl
     saved = hr.put(f"{PATH}/draft", json={"added": [CHECK]})
     assert saved.json()["ready"] is True, saved.text
     assert "HR checks: Is the review form filled in?" in saved.json()["summary"][0]
-    assert world.live() == 1  # a draft changes nothing
+    assert world.live() == 2  # a draft changes nothing
 
     assert hr.post(f"{PATH}/activate").status_code == 403  # HR drafts, the HR admin makes it live
     live = admin.post(f"{PATH}/activate")
@@ -117,7 +118,7 @@ def test_an_edit_goes_live_runs_survives_a_restart_and_can_be_undone(world: Worl
 
     world.restart()
     assert world.live() == 1001, "a restart must not overwrite HR's version"
-    assert world.live("onboarding") == 3
+    assert world.live("onboarding") == 4
 
     new_run = world.start()
     world.clock.advance(days=3)
@@ -139,10 +140,10 @@ def test_an_edit_goes_live_runs_survives_a_restart_and_can_be_undone(world: Worl
         actions = s.scalars(select(m.HumanTask.action).where(m.HumanTask.run_id == new_run)).all()
     assert "employment.probation.confirm" in actions
 
-    back = admin.post(f"{PATH}/rollback", json={"version": 1})
-    assert back.json()["label"] == "Built-in 1"
+    back = admin.post(f"{PATH}/rollback", json={"version": 2})
+    assert back.json()["label"] == "Built-in 2"
     world.restart()
-    assert world.live() == 1
+    assert world.live() == 2
     with world.sessions() as s:
         audited = s.scalars(
             select(m.AuditEvent.action)
@@ -159,7 +160,7 @@ def test_a_decision_cannot_be_removed_through_the_api(world: World) -> None:
     assert saved.json()["ready"] is False
     assert "A person has to decide here." in saved.json()["problems"][0]
     refused = admin.post(f"{PATH}/activate")
-    assert refused.status_code == 422 and world.live() == 1
+    assert refused.status_code == 422 and world.live() == 2
     assert hr.delete(f"{PATH}/draft").status_code == 204
     assert hr.get(PATH).json()["draft"] is None
 
@@ -169,7 +170,7 @@ def test_a_draft_from_an_older_version_cannot_overwrite_a_newer_one(world: World
     admin.put(f"{PATH}/draft", json={"added": [CHECK]})
     admin.post(f"{PATH}/activate")
     admin.put(f"{PATH}/draft", json={"removed": ["hr_papers"]})
-    admin.post(f"{PATH}/rollback", json={"version": 1})
+    admin.post(f"{PATH}/rollback", json={"version": 2})
     assert admin.post(f"{PATH}/activate").status_code == 422
     assert "start again" in admin.post(f"{PATH}/check").json()["problems"][0]
 

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from relay.config import RelayConfig, get_settings
 from relay.connectors.base import Connector, FaultControl
+from relay.core.engine.engine import EventResult
 from relay.core.engine.ports import SkillPort
 from relay.core.policy import ActionRequest, Actor, Decision, PolicyService, SubjectRef
 from relay.db.models import User
@@ -39,6 +40,18 @@ class EngineGateway(Protocol):
         self, event: str, payload: Mapping[str, Any], *, actor: str, subject_id: str
     ) -> list[UUID]:
         """Start the workflows triggered by a domain event and return their run ids."""
+        ...
+
+    def receive_event(
+        self,
+        event: str,
+        payload: Mapping[str, Any],
+        *,
+        actor: str,
+        subject_id: str,
+        event_id: str | None = None,
+    ) -> EventResult:
+        """`handle_event` for outside callers: a repeated `event_id` gets the first answer."""
         ...
 
     def cancel_run(self, run_id: UUID, *, actor: str, reason: str) -> None:

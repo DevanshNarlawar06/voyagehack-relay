@@ -62,7 +62,7 @@ test("a conflict is decided, and the decision reaches the audit log", async ({ p
   await openBox(page, "Onboarding");
   await page.getByRole("region", { name: "Yours to decide" }).getByRole("link").first().click();
   const card = page.getByRole("region", { name: "Selected task" });
-  await card.getByRole("button", { name: "Request new document" }).click();
+  await card.getByRole("button", { name: "Ask for a new document" }).click();
   await card.getByLabel("Reason").fill("The scan is unreadable");
   await card.getByRole("button", { name: /Record decision/ }).click();
   await expect(page.getByText("Nothing waiting")).toBeVisible();

@@ -23,7 +23,21 @@ def _cel_exprs(step: Step) -> Iterable[tuple[str, str]]:
     for group in ("inputs", "attributes", "outputs"):
         for key, expr in getattr(step, group).items():
             yield f"{group}.{key}", expr
+    if step.expect:
+        yield "expect.that", step.expect.that
+    if step.confirm:
+        if step.confirm.expect:
+            yield "confirm.expect", step.confirm.expect
+        yield from ((f"confirm.inputs.{k}", e) for k, e in step.confirm.inputs.items())
+        yield from ((f"confirm.equals.{k}", e) for k, e in step.confirm.equals.items())
+    if step.problem:
+        yield from ((f"problem.facts.{k}", e) for k, e in step.problem.facts.items())
+        if step.problem.pick:
+            yield from ((f"problem.pick.{k}", e) for k, e in step.problem.pick.inputs.items())
+        if step.problem.defer:
+            yield from ((f"problem.defer.{k}", e) for k, e in step.problem.defer.payload.items())
     if step.task:
+        yield from ((f"task.facts.{k}", e) for k, e in step.task.facts.items())
         if step.task.assignee_user:
             yield "task.assignee_user", step.task.assignee_user
         for i, expr in enumerate(step.task.context_from):
@@ -55,6 +69,66 @@ def _cycle(steps: list[Step]) -> list[str] | None:
             if found:
                 return found
     return None
+
+
+def _ancestors(steps: list[Step], step_id: str) -> set[str]:
+    needs = {s.id: s.needs for s in steps}
+    seen: set[str] = set()
+    todo = list(needs.get(step_id, []))
+    while todo:
+        node = todo.pop()
+        if node not in seen:
+            seen.add(node)
+            todo.extend(needs.get(node, []))
+    return seen
+
+
+def _workflow_errors(wf: WorkflowDefinition, steps: list[Step]) -> list[str]:
+    """Checks on the parts that belong to the whole workflow: uniqueness, outcomes, children."""
+    exprs: list[tuple[str, str | None]] = [("employee_id", wf.employee_id)]
+    if wf.unique:
+        exprs.append(("unique.key", wf.unique.key))
+    for child in wf.on_complete:
+        exprs.append((f"on_complete.{child.workflow}.when", child.when))
+    for o in wf.outcomes:
+        exprs += [(f"outcomes.{o.id}.when", o.when), (f"outcomes.{o.id}.that", o.that)]
+    errors = []
+    for where, expr in exprs:
+        try:
+            if expr:
+                cel.check(expr)
+        except cel.CelError as exc:
+            errors.append(f"{where}: {exc}")
+    known = {s.id for s in steps}
+    errors += [
+        f"outcomes.{o.id}: unknown step {o.step!r}" for o in wf.outcomes if o.step not in known
+    ]
+    if wf.unique is None and any(s.once == "business" for s in steps):
+        errors.append("`once: business` needs `unique.key`")
+    return errors
+
+
+def _step_errors(s: Step, steps: list[Step], deps: EngineDeps | None) -> list[str]:
+    """Checks on how a step recovers and how its outcome is confirmed."""
+    errors = []
+    if s.problem:
+        before = _ancestors(steps, s.id)
+        for name in (s.problem.ask_again, s.problem.choose_from):
+            if name is not None and name not in before and name != s.id:
+                errors.append(f"{s.id}: can only go back to an earlier step, not {name!r}")
+        pick = s.problem.pick
+        if deps is not None and pick and pick.uses not in deps.rules:
+            errors.append(f"{s.id}: unknown rule {pick.uses!r}")
+    if deps is not None and s.confirm:
+        try:
+            conn, op = deps.connector_op(s.confirm.uses)
+            if conn.ops()[op].side_effect:
+                errors.append(
+                    f"{s.id}: confirm must only read, and {s.confirm.uses} changes things"
+                )
+        except KeyError as exc:
+            errors.append(f"{s.id}: {exc.args[0]}")
+    return errors
 
 
 def validate_definition(
@@ -112,6 +186,9 @@ def validate_definition(
             elif s.kind == "skill" and s.uses not in deps.skills:
                 errors.append(f"{s.id}: unknown skill {s.uses!r}")
 
+        errors += _step_errors(s, steps, deps)
+
+    errors += _workflow_errors(wf, steps)
     cycle = _cycle(steps)
     if cycle:
         errors.append("cycle: " + " -> ".join(cycle))

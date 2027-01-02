@@ -153,7 +153,8 @@ def test_expensive_laptop_waits_for_named_approver(world: World) -> None:
     assert world.assets.calls["allocate"] == 1
 
 
-def test_reject_requires_reason_and_fails_the_run(world: World) -> None:
+def test_a_refused_approval_needs_a_reason_and_leaves_the_run_with_an_owner(world: World) -> None:
+    """It used to fail the run and leave nobody to sort it out."""
     run_id = _start(world, grade="G5")
     _to_completion(world, run_id)
     (task,) = _tasks(world, run_id)
@@ -161,7 +162,15 @@ def test_reject_requires_reason_and_fails_the_run(world: World) -> None:
     with pytest.raises(TaskDecisionRefused, match="reason"):
         world.engine.decide_task(task.id, user_id=approver, option="reject")
     world.engine.decide_task(task.id, user_id=approver, option="reject", reason="too expensive")
+    assert _run(world, run_id).status is m.RunStatus.WAITING
+    (problem,) = [t for t in _tasks(world, run_id) if t.status is m.HumanTaskStatus.OPEN]
+    assert problem.assignee_role == "hr_ops" and problem.sla_due_at is not None
+    assert "override" not in problem.options  # a refusal can't be worked around
+    world.engine.decide_task(
+        problem.id, user_id=world.user("hr_ops"), option="fail", reason="not needed"
+    )
     assert _run(world, run_id).status is m.RunStatus.FAILED
+    assert world.assets.calls["allocate"] == 0
 
 
 def test_kill_switch_pauses_and_release_resumes(world: World) -> None:

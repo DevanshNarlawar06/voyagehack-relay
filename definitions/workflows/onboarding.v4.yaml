@@ -1,0 +1,414 @@
+# Onboarding (PRD 5.1, 19). v3 = v2 plus record_verification, which dates each checked document so
+# retention.yaml's `after_verification_days` can apply (#107).
+# v4 = v3 plus: one run per accepted offer; missing documents, consents and details go back to the
+# joiner before anything is set up; every external record is read back; a laptop that is refused can
+# be swapped; the policies are asked for with a fresh link; and the promised `outcomes` are checked.
+# Versions are immutable once stored, so changes go in a new version file.
+# Start it with event `candidate.offer_accepted` and a payload of:
+#   candidate_ref, manager_code, decision_task_id (the recorded hiring.offer.approve), subject_label
+# Sensitive values (approved CTC, uploaded documents) travel through ctx sealed and are opened only
+# for the connector call or in-process skill that needs them.
+# The probation review (PRD 5.1 step 19) continues as a linked child run (on_complete below), so
+# cycle time is measured at readiness_gate.
+name: onboarding
+version: 4
+subject: employee
+description: Offer accepted to day-one ready, across HR, IT, Admin, Finance and the manager
+trigger: { event: candidate.offer_accepted, require_decision: hiring.offer.approve }
+unique: { key: "trigger.candidate_ref" }  # one accepted offer, one onboarding
+employee_id: "ctx.employee.employee_id"
+context:
+  candidate_ref: "trigger.candidate_ref"
+  manager_code: "trigger.manager_code"
+  decision_task_id: "trigger.decision_task_id"
+  documents: "[]"           # everything the joiner has uploaded so far
+  consented_purposes: "[]"  # filled from the joiner's consent with the upload
+  asked_again: "null"       # what was missing, when HR sends the joiner a new link
+  picked: "null"            # another laptop, if the first one was refused
+steps:
+  - id: create_prehire
+    kind: rule
+    uses: rules.hr.create_prehire
+    action: employee.create
+    inputs:
+      candidate_ref: "ctx.candidate_ref"
+      manager_code: "ctx.manager_code"
+      decision_task_id: "ctx.decision_task_id"
+    outputs: { employee: "result" }
+    problem:
+      title: The employee record could not be created
+      help: >-
+        If this person still has an open employment record, check whether this is a second job or a
+        mistake. Close the old record first, then try again.
+      options: [retry, fail]
+
+  - id: compute_terms
+    kind: rule
+    uses: rules.labour.compute_onboarding_terms
+    action: hr.terms.compute
+    needs: [create_prehire]
+    inputs: { joining_date: "ctx.employee.joining_date", grade: "ctx.employee.grade" }
+    outputs: { terms: "result" }
+
+  - id: issue_upload_link
+    kind: rule
+    uses: rules.hr.issue_upload_link
+    action: documents.request
+    needs: [compute_terms]
+    inputs:
+      employee_id: "ctx.employee.employee_id"
+      run_id: "run_id"
+      now: "now"
+      asked_again: "ctx.asked_again"
+    outputs: { invite: "result" }
+
+  - id: request_documents_and_consent
+    kind: connector
+    uses: notify.slack_dm
+    action: documents.request
+    needs: [issue_upload_link]
+    inputs:
+      recipient: "ctx.employee.personal_email"
+      body: "ctx.invite.message"  # sealed: opened only for the outgoing message
+
+  - id: await_documents
+    kind: wait
+    action: documents.request
+    needs: [request_documents_and_consent]
+    for_subject_action: documents.uploaded
+    sla: { remind_at: [24h, 48h], escalate_after: 72h, escalate_to: hr_ops }
+    outputs:
+      upload: "result"
+      documents: "ctx.documents + result.documents"
+      consented_purposes: "ctx.consented_purposes + result.consented_purposes"
+    problem:
+      title: The joiner has not sent their documents
+      options: [ask_again, fail]
+      ask_again: issue_upload_link
+      choices:
+        ask_again: { label: Send a new link, effect: "The joiner gets a new link. The old one may have expired." }
+        fail: { label: Stop this onboarding, effect: "Ends the run. HR gets a follow-up task for anything already set up." }
+
+  # Nothing is set up until the joiner has given what payroll and IT need.
+  - id: check_submission
+    kind: rule
+    uses: rules.hr.check_submission
+    action: documents.collect
+    needs: [await_documents]
+    inputs: { documents: "ctx.documents", consented_purposes: "ctx.consented_purposes" }
+    outputs: { submission: "result" }
+    problem:
+      title: The joiner has not given everything needed
+      help: >-
+        Nothing has been set up yet. A missing consent can only be given by the joiner, so it can't
+        be skipped here.
+      options: [ask_again, record_exception, fail]
+      ask_again: issue_upload_link
+      choices:
+        ask_again: { label: Ask the joiner again, effect: "Sends a new link that says what is needed. Your note is kept on the record, not sent." }
+        record_exception: { label: Go on without it, effect: "Onboarding continues. Your reason is recorded as an exception." }
+        fail: { label: Stop this onboarding, effect: "Ends the run. HR gets a follow-up task for anything already set up." }
+
+  - id: collect_documents
+    kind: rule
+    uses: rules.hr.collect_documents
+    action: documents.collect
+    needs: [check_submission]
+    inputs: { documents: "ctx.documents" }
+    outputs: { bundle: "result" }
+
+  - id: extract_documents
+    kind: skill
+    uses: document_extractor
+    action: documents.extract
+    needs: [collect_documents]
+    inputs: { documents: "ctx.bundle.documents" }
+    outputs: { extracted: "result" }
+    problem:
+      title: The documents could not be read with confidence
+      help: >-
+        Open the documents and check them. Accepting means you looked at them: they are recorded as
+        accepted by you, not as verified.
+      options: [ask_again, retry, fail]
+      ask_again: issue_upload_link
+      choices:
+        accept: { label: I have checked them, effect: "Uses what was read. Anything still missing is asked for next." }
+        ask_again: { label: Ask the joiner again, effect: "Sends a new link that says what is needed. Your note is kept on the record, not sent." }
+        retry: { label: Read them again, effect: "Reads the same files once more." }
+        fail: { label: Stop this onboarding, effect: "Ends the run. HR gets a follow-up task for anything already set up." }
+
+  - id: cross_check
+    kind: rule
+    uses: rules.hr.cross_check_identity
+    action: employee.verify
+    needs: [extract_documents]
+    inputs:
+      employee_id: "ctx.employee.employee_id"
+      sealed: "ctx.extracted.sealed"
+      submitted_joining_date: "ctx.bundle.submitted_joining_date"
+      accepted: "accepted"  # set when HR goes on with a difference, or types in a detail
+      require_details: "!has(ctx.submission.exception)"
+    outputs: { identity: "result" }
+    problem:
+      title: Check the joiner's details
+      help: >-
+        Compare the two values, or open the documents. If the document is wrong, ask the joiner for a
+        new one.
+      options: [ask_again, override, record_exception, fail]
+      override: rerun
+      ask_again: issue_upload_link
+      choices:
+        ask_again: { label: Ask for a new document, effect: "Sends a new link. The new document is checked from the start." }
+        override: { label: Accept and go on, effect: "Saves the details to the record, marked as accepted by you." }
+        record_exception: { label: Go on without them, effect: "Onboarding continues with the details missing. Your reason is recorded." }
+        fail: { label: Stop this onboarding, effect: "Ends the run. HR gets a follow-up task for anything already set up." }
+
+  # A step of its own, so it also runs when HR settles a mismatch by overriding cross_check.
+  - id: record_verification
+    kind: rule
+    uses: rules.hr.record_verification
+    action: documents.verify
+    needs: [cross_check]
+    inputs:
+      employee_id: "ctx.employee.employee_id"
+      documents: "ctx.documents"
+      now: "now"
+      identity: "ctx.identity"
+      extraction_accepted: "has(ctx.extracted.accepted_by_person)"
+    outputs: { verification: "result" }
+
+  - id: activate_employee_id
+    kind: rule
+    uses: rules.hr.allocate_employee_code
+    action: employee.activate_code
+    needs: [record_verification]
+    inputs: { employee_id: "ctx.employee.employee_id" }
+    outputs: { code: "result.employee_code", work_email: "result.work_email" }
+
+  - parallel:
+      id: provision
+      needs: [activate_employee_id]
+      branches:
+        - - id: provision_identity
+            kind: connector
+            uses: directory.create_account
+            action: directory.account.create
+            inputs:
+              employee_code: "ctx.code"
+              display_name: "ctx.employee.full_name"
+              email: "ctx.work_email"
+            once: business
+            confirm:
+              uses: directory.lookup
+              inputs: { employee_code: "ctx.code" }
+              expect: "size(result.items) == 1 && result.items[0].status == 'active'"
+              problem: The directory does not show exactly one active account for this person
+            problem:
+              assignee_role: it_ops
+              title: The work account is not ready
+              options: [retry, fail]
+        - - id: select_laptop_spec
+            kind: rule
+            uses: rules.it.select_laptop
+            action: assets.laptop.select
+            inputs: { grade: "ctx.employee.grade", picked: "ctx.picked" }
+            outputs: { laptop: "result" }
+          - id: order_laptop
+            kind: connector
+            uses: assets.allocate_laptop
+            action: assets.laptop.allocate
+            inputs: { employee_code: "ctx.code", sku: "ctx.laptop.sku" }
+            attributes: { amount_inr: "ctx.laptop.price_inr" }
+            sla: { remind_at: [12h], escalate_after: 24h, escalate_to: it_ops }
+            once: business
+            confirm:
+              uses: assets.lookup_by_reference
+              inputs: { employee_code: "ctx.code" }
+              expect: "size(result.items) == 1 && result.items[0].status == 'active'"
+              problem: The asset system does not show exactly one active laptop for this person
+            problem:
+              assignee_role: it_ops
+              title: This joiner has no laptop yet
+              options: [choose_another, retry, record_exception, fail]
+              help: The rest of the onboarding is not affected. It waits for this before it finishes.
+              choose_from: select_laptop_spec
+              pick:
+                uses: rules.it.laptop_alternatives
+                inputs: { refused: "ctx.laptop.sku" }
+                label: Laptop
+              facts: { Laptop asked for: "ctx.laptop.sku", Grade: "ctx.employee.grade" }
+              choices:
+                choose_another: { label: Choose another laptop, effect: "Orders it, or asks for approval again if it is over the limit." }
+                retry: { label: Ask for the same one again, effect: "Starts the order again. An expensive laptop needs approval again." }
+                record_exception: { label: No laptop needed, effect: "Onboarding finishes without one. Your reason is recorded." }
+                fail: { label: Stop this onboarding, effect: "Ends the run. HR gets a follow-up task for anything already set up." }
+        - - id: issue_access_card
+            kind: connector
+            uses: access.issue_card
+            action: access.card.issue
+            inputs: { employee_code: "ctx.code", photo_ref: "'photos/' + ctx.code + '.jpg'" }
+            once: business
+            confirm:
+              uses: access.lookup
+              inputs: { employee_code: "ctx.code" }
+              expect: "size(result.items) == 1 && result.items[0].status == 'active'"
+              problem: The access system does not show exactly one active card for this person
+            problem:
+              assignee_role: admin_ops
+              title: The access card is not ready
+              options: [retry, fail]
+        - - id: read_approved_pay  # from the offer a person approved, not from the copy
+            kind: rule
+            uses: rules.hr.check_approved_pay
+            action: hr.terms.compute
+            inputs: { employee_id: "ctx.employee.employee_id" }
+            outputs: { approved_pay: "result" }
+          - id: setup_payroll
+            kind: connector
+            uses: payroll.setup_employee
+            action: payroll.employee.setup
+            inputs: { employee_code: "ctx.code", ctc_inr: "ctx.approved_pay.ctc" }
+            attributes: { ctc_matches_offer: "ctx.approved_pay.matches" }
+            once: business
+            confirm:
+              uses: payroll.lookup
+              inputs: { employee_code: "ctx.code" }
+              expect: "size(result.items) == 1 && result.items[0].status == 'active'"
+              equals: { ctc_inr: "ctx.approved_pay.ctc" }  # compared in the connector, never returned
+              problem: Payroll does not show this person once, active and with the approved pay
+            problem:
+              assignee_role: finance_ops
+              title: Payroll is not set up correctly
+              options: [retry, fail]
+              help: Payroll must hold exactly the approved pay. Correct it in payroll, then check again.
+              choices:
+                retry: { label: Check again, effect: "Sets payroll up if it is missing, then reads it back." }
+                fail: { label: Stop this onboarding, effect: "Ends the run. HR gets a follow-up task for anything already set up." }
+        - - id: register_statutory
+            kind: connector
+            uses: statutory.register_pf
+            action: statutory.pf.register
+            inputs: { employee_code: "ctx.code" }
+            once: business
+            confirm:
+              uses: statutory.lookup
+              inputs: { employee_code: "ctx.code" }
+              expect: "size(result.items) == 1 && result.items[0].status == 'active'"
+              problem: There is no provident fund registration for this person
+            problem:
+              assignee_role: finance_ops
+              title: The provident fund registration is not ready
+              options: [retry, fail]
+
+  - id: assign_buddy
+    kind: rule
+    uses: rules.hr.assign_buddy
+    action: employee.buddy.assign
+    needs: [activate_employee_id]
+    inputs: { employee_id: "ctx.employee.employee_id", now: "now" }
+    outputs: { buddy: "result" }
+
+  - id: draft_manager_brief
+    kind: skill
+    uses: comms_drafter
+    action: comms.manager_brief
+    needs: [assign_buddy]
+    inputs:
+      template: "'manager_brief'"
+      facts: >-
+        {'joiner_name': ctx.employee.full_name, 'role_title': ctx.employee.role_title,
+         'joining_date': ctx.terms.first_working_day, 'buddy_name': ctx.buddy.buddy_name}
+    outputs: { brief: "result" }
+
+  - id: notify_manager
+    kind: connector
+    uses: notify.email
+    action: comms.send
+    needs: [draft_manager_brief]
+    when: "ctx.employee.manager_email != null"
+    inputs:
+      recipient: "ctx.employee.manager_email"
+      body: "ctx.brief.subject + ': ' + ctx.brief.body"
+
+  - id: schedule_day_one
+    kind: connector
+    uses: calendar.create_events
+    action: calendar.events.create
+    needs: [provision]
+    inputs:
+      employee_code: "ctx.code"
+      events: >-
+        [{'title': 'Induction', 'start': ctx.terms.first_working_day + 'T10:00:00+05:30',
+          'end': ctx.terms.first_working_day + 'T11:00:00+05:30'},
+         {'title': 'IT handover', 'start': ctx.terms.first_working_day + 'T11:30:00+05:30',
+          'end': ctx.terms.first_working_day + 'T12:00:00+05:30'},
+         {'title': 'Buddy introduction', 'start': ctx.terms.first_working_day + 'T14:00:00+05:30',
+          'end': ctx.terms.first_working_day + 'T14:30:00+05:30'}]
+
+  # A fresh link: the one for the documents may have expired by now.
+  - id: issue_acknowledgement_link
+    kind: rule
+    uses: rules.hr.issue_acknowledgement_link
+    action: hr.policies.request
+    needs: [schedule_day_one]
+    inputs: { employee_id: "ctx.employee.employee_id", run_id: "run_id", now: "now" }
+    outputs: { policy_invite: "result" }
+
+  - id: request_acknowledgements
+    kind: connector
+    uses: notify.slack_dm
+    action: hr.policies.request
+    needs: [issue_acknowledgement_link]
+    inputs: { recipient: "ctx.employee.personal_email", body: "ctx.policy_invite.message" }
+
+  - id: policy_acknowledgements
+    kind: wait
+    action: hr.policies.request
+    needs: [request_acknowledgements]
+    for_subject_action: policies.acknowledged
+    sla: { remind_at: [24h, 48h], escalate_after: 72h, escalate_to: hr_ops }
+    outputs: { acknowledged: "result.policies" }
+    problem:
+      title: The joiner has not accepted the policies
+      options: [ask_again, fail]
+      ask_again: issue_acknowledgement_link
+      choices:
+        ask_again: { label: Send a new link, effect: "The joiner gets a new link. The old one may have expired." }
+        fail: { label: Stop this onboarding, effect: "Ends the run. HR gets a follow-up task for anything already set up." }
+
+  - id: readiness_gate
+    kind: rule
+    uses: rules.hr.readiness_gate
+    action: employee.activate
+    needs: [provision, policy_acknowledgements, notify_manager]
+    expect: { that: "result.state == 'active'", problem: The employee record is not active }
+    inputs:
+      employee_id: "ctx.employee.employee_id"
+      probation_end: "ctx.terms.probation_end"
+
+# What this workflow promises. It can't complete while one is missing (relay/core/engine/outcomes.py),
+# and the evaluation checks each `probe` against the real systems (relay/evaluation/probes.py).
+outcomes:
+  - { id: documents_received, title: Required documents and consents received, step: check_submission, that: "result.complete", probe: documents_and_consents }
+  - id: details_on_record
+    title: Identity and bank details on record
+    step: cross_check
+    when: "!has(ctx.submission.exception)"
+    that: "size(result.missing) == 0"
+    probe: details_on_record
+  - { id: documents_described, title: Each document marked as what it is, step: record_verification, probe: document_states }
+  - { id: account_active, title: Work account active, step: provision_identity, that: "has(result.confirmed)", probe: one_active_account }
+  - { id: laptop_allocated, title: One laptop allocated, step: order_laptop, that: "has(result.confirmed)", probe: one_active_laptop }
+  - { id: card_active, title: Access card active, step: issue_access_card, that: "has(result.confirmed)", probe: one_active_card }
+  - { id: payroll_correct, title: Payroll holds the approved pay, step: setup_payroll, that: "has(result.confirmed)", probe: payroll_matches_offer }
+  - { id: provident_fund, title: Provident fund registered, step: register_statutory, that: "has(result.confirmed)", probe: pf_registered }
+  - { id: policies_accepted, title: Policies accepted by the joiner, step: policy_acknowledgements, that: "size(result.policies) > 0" }
+  - { id: employee_active, title: Employee record active, step: readiness_gate, probe: employee_active }
+
+on_complete:
+  - workflow: onboarding_probation
+    payload:
+      employee_id: "ctx.employee.employee_id"
+      probation_end: "ctx.terms.probation_end"
+      manager_user_id: "ctx.employee.manager_user_id"
+      subject_label: "ctx.employee.full_name + ' · probation'"

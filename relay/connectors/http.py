@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -127,6 +128,28 @@ class HttpConnector:
             duplicates=len(ours) - 1,
             cost_inr=spec.cost_inr,
         )
+
+    async def matches(
+        self, op: str, payload: dict[str, Any], expected: Mapping[str, Any]
+    ) -> dict[str, bool] | None:
+        """Whether the record found by a lookup holds the `expected` values, field by field.
+
+        The values are compared here and never returned, so pay can be checked without Relay
+        reading it back (PRD 10.1). None if there is no record. If there are several, each must match.
+        """
+        spec = self._spec(op)
+        if spec.side_effect or spec.method != "GET":
+            raise PermanentError(f"{self.name}.{op} changes things, so it cannot be used to check")
+        path, remaining = self._render_path(op, spec, payload)
+        response = await self._send(op, spec, "GET", path, params=remaining, headers={})
+        if response.is_error:
+            self._raise(op, response.status_code, spec)
+        items: list[dict[str, Any]] = response.json()["items"]
+        if not items:
+            return None
+        return {
+            name: all(item.get(name) == value for item in items) for name, value in expected.items()
+        }
 
     async def health(self) -> HealthStatus:
         """Probe the system's health path. Failures are reported, never raised."""

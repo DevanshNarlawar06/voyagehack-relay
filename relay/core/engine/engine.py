@@ -22,13 +22,15 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, or_, select, update
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session, object_session, sessionmaker
 
 from relay.config import get_config
 from relay.core.audit.writer import (
@@ -39,12 +41,20 @@ from relay.core.audit.writer import (
     policy_audit_hook,
 )
 from relay.core.cost.writer import allocate_infra
-from relay.core.dsl.model import Step, WorkflowDefinition, parse_duration
-from relay.core.engine.ports import ConnectorResultLike, EngineDeps
-from relay.core.engine.sealed import unseal
+from relay.core.dsl.model import (
+    HumanTaskSpec,
+    ProblemSpec,
+    Step,
+    WorkflowDefinition,
+    parse_duration,
+)
+from relay.core.engine.outcomes import steps_between, unmet
+from relay.core.engine.ports import ConnectorPort, ConnectorResultLike, EngineDeps
+from relay.core.engine.sealed import is_sealed, unseal
 from relay.core.errors import (
     ConflictError,
     LowConfidence,
+    OutcomeMissing,
     PermanentError,
     PolicyDenied,
     RelayStepError,
@@ -72,6 +82,12 @@ DECIDABLE = {
 EXCEPTION_OPTIONS = ["retry", "override", "fail"]
 ESCALATION_OPTIONS = ["chase", "override", "fail"]
 ESCALATION_ACTION = "sla.escalation"
+FOLLOW_UP_ACTION = "run.follow_up"  # what is left to do after a run stopped for good
+DEFAULT_PROBLEM = ProblemSpec()
+# A refused permission or approval can be put right and tried again, never skipped.
+AFTER_DENIAL = ("retry", "ask_again", "choose_another", "fail")
+AFTER_REFUSAL = (*AFTER_DENIAL, "record_exception")
+NEEDS_REASON = ("reject", "fail", "override", "record_exception", "defer", "close")
 # Tasks that decide the step's own action, as opposed to what to do about a problem with it.
 DECISION_TASKS = (m.HumanTaskKind.RESERVED_DECISION, m.HumanTaskKind.APPROVAL)
 ANALYST = "exception_analyst"
@@ -91,6 +107,23 @@ DEFAULT_POOL = "pool:hr_ops"
 
 class TriggerRefused(ValueError):
     """A run could not start, e.g. the required human decision is missing (audited as DENY)."""
+
+    def __init__(self, reason: str, entry: AuditEntry | None = None) -> None:
+        """Keep the audit entry, which is written once the refused start is rolled back."""
+        super().__init__(reason)
+        self.entry = entry
+
+
+@dataclass(frozen=True)
+class EventResult:
+    """The runs an event led to. `existing` are the ones that were already there."""
+
+    run_ids: list[uuid.UUID]
+    existing: list[uuid.UUID]
+
+
+class EventReused(ValueError):
+    """An event id came back with different contents, so it is not the same event."""
 
 
 class TaskDecisionRefused(ValueError):
@@ -146,15 +179,61 @@ class Engine:
         subject_id: str,
         parent_run_id: uuid.UUID | None = None,
     ) -> list[uuid.UUID]:
-        """Start every active workflow triggered by `event`. Returns the new run ids."""
-        with self.sessions.begin() as s:
-            wfs = self.definitions.active_for_event(s, event)
-        return [
-            self.start_run(
-                wf.name, payload, actor=actor, subject_id=subject_id, parent_run_id=parent_run_id
+        """Start every active workflow triggered by `event`. Returns the run ids, including a run
+        that was already there for the same business event."""
+        return self.receive_event(
+            event, payload, actor=actor, subject_id=subject_id, parent_run_id=parent_run_id
+        ).run_ids
+
+    def receive_event(
+        self,
+        event: str,
+        payload: Mapping[str, Any],
+        *,
+        actor: str,
+        subject_id: str,
+        event_id: str | None = None,
+        parent_run_id: uuid.UUID | None = None,
+    ) -> EventResult:
+        """`handle_event`, also saying which runs already existed.
+
+        With an `event_id` (a webhook's delivery id, say) a repeat returns the first answer. The
+        receipt and the runs are one transaction, so a crash leaves both or neither.
+        """
+        body = {"payload": dict(payload), "subject_id": subject_id}
+        with self._starting() as s:
+            receipt = None
+            if event_id is not None:
+                digest = ledger.request_hash(body)
+                fresh = s.scalar(
+                    insert(m.EventReceipt)
+                    .values(event=event, event_id=event_id, request_hash=digest, run_ids=[])
+                    .on_conflict_do_nothing()
+                    .returning(m.EventReceipt.id)
+                )
+                receipt = s.scalars(
+                    select(m.EventReceipt).where(
+                        m.EventReceipt.event == event, m.EventReceipt.event_id == event_id
+                    )
+                ).one()
+                if receipt.request_hash != digest:
+                    raise EventReused("this event id was already used for a different event")
+                if fresh is None:
+                    known = [uuid.UUID(r) for r in receipt.run_ids]
+                    for run_id in known:
+                        self._audit_duplicate(s, run_id, actor, {"event_id": event_id})
+                    return EventResult(known, known)
+            started = [
+                self._start_run_in(
+                    s, wf.name, payload, actor=actor, subject_id=subject_id, parent_run_id=parent_run_id
+                )
+                for wf in self.definitions.active_for_event(s, event)
+            ]  # fmt: skip
+            if receipt is not None:
+                receipt.run_ids = [str(run_id) for run_id, _ in started]
+            return EventResult(
+                [r for r, _ in started], [r for r, created in started if not created]
             )
-            for wf in wfs
-        ]
 
     def start_run(
         self,
@@ -165,10 +244,34 @@ class Engine:
         subject_id: str,
         parent_run_id: uuid.UUID | None = None,
     ) -> uuid.UUID:
-        """Start the active version of workflow `name` for `subject_id`."""
-        with self.sessions.begin() as s:
+        """Start the active version of workflow `name` for `subject_id`, or return the run already
+        there for the same business event."""
+        with self._starting() as s:
             return self._start_run_in(
                 s, name, payload, actor=actor, subject_id=subject_id, parent_run_id=parent_run_id
+            )[0]
+
+    @contextmanager
+    def _starting(self) -> Iterator[Session]:
+        """A transaction for starting runs. A refused start leaves only its audit entry."""
+        try:
+            with self.sessions.begin() as s:
+                yield s
+        except TriggerRefused as refused:
+            if refused.entry is not None:
+                with self.sessions.begin() as s:
+                    append_event(s, refused.entry)
+            raise
+
+    def _audit_duplicate(
+        self, s: Session, run_id: uuid.UUID, actor: str, data: Mapping[str, Any]
+    ) -> None:
+        """Record on the first run that a second one was asked for and not started."""
+        run = s.get(m.WorkflowRun, run_id)
+        if run is not None:
+            wf = self.definitions.get(s, run.definition_name, run.definition_version)
+            self._audit(
+                s, wf, run, None, "run.duplicate_prevented", data={"asked_by": actor, **data}
             )
 
     def _start_run_in(
@@ -180,14 +283,31 @@ class Engine:
         actor: str,
         subject_id: str,
         parent_run_id: uuid.UUID | None = None,
-    ) -> uuid.UUID:
-        """Start a run inside the caller's transaction."""
+    ) -> tuple[uuid.UUID, bool]:
+        """Start a run inside the caller's transaction. Returns its id and whether it is new."""
         now = self.deps.clock()
         trigger = dict(payload)
         wf = self.definitions.active(s, name)
         if wf.trigger.require_decision:
             self._require_decision(s, wf, trigger, actor, subject_id)
         act = {"trigger": trigger, "now": now.isoformat(), "ctx": {}}
+        key = str(cel.evaluate_py(wf.unique.key, act)) if wf.unique else None
+        if key is not None:
+            # Two requests at once: the second waits here, then finds the first one's run. The
+            # unique index is the backstop for anything that does not come through this method.
+            s.execute(
+                select(func.pg_advisory_xact_lock(func.hashtext(f"relay.run:{wf.name}:{key}")))
+            )
+            existing = s.scalar(
+                select(m.WorkflowRun.id).where(
+                    m.WorkflowRun.definition_name == wf.name,
+                    m.WorkflowRun.business_key == key,
+                    m.WorkflowRun.status.not_in((m.RunStatus.FAILED, m.RunStatus.CANCELLED)),
+                )
+            )
+            if existing is not None:
+                self._audit_duplicate(s, existing, actor, {"workflow": wf.name})
+                return existing, False
         ctx = {k: cel.evaluate_py(expr, act) for k, expr in wf.context.items()}
         run = m.WorkflowRun(
             definition_name=wf.name,
@@ -207,15 +327,32 @@ class Engine:
             started_at=now,
             trace_id=uuid.uuid4().hex,
             parent_run_id=parent_run_id,
+            business_key=key,
         )
         s.add(run)
         s.flush()
+        self._link_employee(run, wf)
         for step in wf.flat_steps():
             s.add(m.StepRun(run_id=run.id, step_id=step.id, kind=m.StepKind(step.kind)))
         s.flush()
         self._audit(s, wf, run, None, "run.started", data={"actor": actor})
         self._advance(s, run, wf)
-        return run.id
+        return run.id, True
+
+    def _link_employee(self, run: m.WorkflowRun, wf: WorkflowDefinition) -> None:
+        """Fill `employee_id` once the run knows which employee record it is about."""
+        if run.employee_id is None and wf.employee_id:
+            try:
+                found = cel.evaluate_py(wf.employee_id, self._activation(run, self.deps.clock()))
+            except cel.CelError:
+                return  # not known yet
+            try:
+                employee_id = uuid.UUID(str(found))
+            except ValueError:
+                return  # not a record id: the step that needs the record will say so
+            session = object_session(run)
+            if session is not None and session.get(m.Employee, employee_id) is not None:
+                run.employee_id = employee_id
 
     def _require_decision(
         self,
@@ -244,8 +381,8 @@ class Engine:
             if user is None or approver not in user.roles:
                 problem = f"{action} was not decided by a holder of {approver}"
         if problem:
-            append_event(
-                s,
+            raise TriggerRefused(
+                problem,
                 AuditEntry(
                     actor_type=m.ActorType.SYSTEM,
                     actor_id="engine",
@@ -258,8 +395,6 @@ class Engine:
                     reasoning=problem,
                 ),
             )
-            s.commit()
-            raise TriggerRefused(problem)
 
     # ================================================================ scheduler
 
@@ -387,7 +522,9 @@ class Engine:
             if sr.started_at is None:
                 sr.started_at = now
             try:
-                inputs = self._eval_map(step.inputs, run, now)
+                # `accepted` is what a person accepted as it is, for a step run again for that.
+                accepted = {"accepted": (sr.input or {}).get("accepted")}
+                inputs = self._eval_map(step.inputs, run, now, accepted)
                 attrs = self._eval_map(step.attributes, run, now)
             except cel.CelError as exc:
                 self._on_error(s, run, wf, step, sr, PermanentError(f"bad expression: {exc}"))
@@ -415,14 +552,21 @@ class Engine:
             except Exception as exc:  # unknown -> transient (PRD 11.4)
                 log.warning("step %s raised %s", sr.step_id, type(exc).__name__)
                 s.rollback()
-                self._reload_and_fail(step_run_id, TransientError(type(exc).__name__))
+                unexpected = {"unexpected": not isinstance(exc, OSError)}
+                self._reload_and_fail(
+                    step_run_id, TransientError(type(exc).__name__, data=unexpected)
+                )
                 return
             s.commit()
 
     def _reload_and_fail(self, step_run_id: uuid.UUID, exc: RelayStepError) -> None:
         with self.sessions.begin() as s:
             sr = s.get(m.StepRun, step_run_id, with_for_update=True)
-            if sr is None or sr.status is not m.StepStatus.RUNNING:
+            if (
+                sr is None
+                or sr.status is not m.StepStatus.RUNNING
+                or sr.lease_owner != self.worker_id  # another worker has taken the step over
+            ):
                 return
             run = s.get(m.WorkflowRun, sr.run_id)
             assert run is not None
@@ -504,8 +648,14 @@ class Engine:
                 "reason": decision.reason,
                 "rule_ids": decision.rule_ids,
             }
-            self._set_status(s, wf, run, sr, m.StepStatus.FAILED, decision=decision)
-            self._advance(s, run, wf)
+            if step.on_failure == "fail":
+                self._set_status(s, wf, run, sr, m.StepStatus.FAILED, decision=decision)
+                self._advance(s, run, wf)
+                return None
+            self._open_problem(
+                s, run, wf, step, sr, kind=m.HumanTaskKind.EXCEPTION, allowed=AFTER_DENIAL,
+                packet={"reason": decision.reason, "rule_ids": decision.rule_ids, "denied": True},
+            )  # fmt: skip
             return None
         # REQUIRE_HUMAN
         if step.kind == "human":
@@ -538,15 +688,23 @@ class Engine:
         *,
         human_touched: bool = False,
         extra: Mapping[str, Any] | None = None,
+        lenient: bool = False,
     ) -> None:
-        """Mark SUCCEEDED, bind outputs into ctx, advance the run."""
+        """Mark SUCCEEDED, bind outputs into ctx, advance the run. `lenient` binds null for an
+        output the result does not have, when a person closed the step without its result."""
         now = self.deps.clock()
         result_py = dict(result)
         act = self._activation(run, now) | {"result": result_py}
         ctx = dict(run.context.get("ctx", {}))
         for key, expr in step.outputs.items():
-            ctx[key] = cel.evaluate_py(expr, act)
+            try:
+                ctx[key] = cel.evaluate_py(expr, act)
+            except cel.CelError:
+                if not lenient:
+                    raise
+                ctx[key] = None
         run.context = {**run.context, "ctx": ctx}
+        self._link_employee(run, wf)
         sr.output = result_py
         sr.finished_at = now
         sr.human_touched = sr.human_touched or human_touched
@@ -567,7 +725,54 @@ class Engine:
         fn = self.deps.rules.get(step.uses)
         if fn is None:
             raise PermanentError(f"unknown rule {step.uses}")
-        self._finish(s, run, wf, step, sr, fn(**inputs))
+        result = fn(**inputs)
+        self._require_expected(run, step, result)
+        self._finish(s, run, wf, step, sr, result)
+
+    def _require_expected(self, run: m.WorkflowRun, step: Step, result: Mapping[str, Any]) -> None:
+        """Raise unless the step's result shows what the workflow expects of it."""
+        if step.expect is None:
+            return
+        act = self._activation(run, self.deps.clock()) | {"result": dict(result)}
+        if not cel.evaluate_bool(step.expect.that, act):
+            raise OutcomeMissing(step.expect.problem)
+
+    def _confirm(self, run: m.WorkflowRun, step: Step, result: Mapping[str, Any]) -> dict[str, Any]:
+        """Read the other system back. Raises `OutcomeMissing` unless it shows the result.
+
+        Returns what was checked, which the step keeps as its evidence. It holds no values.
+        """
+        check = step.confirm
+        if check is None:
+            return {}
+        act = self._activation(run, self.deps.clock()) | {"result": dict(result)}
+        try:
+            conn, op = self.deps.connector_op(check.uses)
+        except KeyError as exc:
+            raise PermanentError(str(exc.args[0])) from None
+        inputs = {k: cel.evaluate_py(e, act) for k, e in check.inputs.items()}
+        if check.expect is not None:
+            found = asyncio.run(conn.call(op, unseal(inputs), idempotency_key=f"read:{run.id}"))
+            read = {"external_id": found.external_id, **found.response}
+            if not cel.evaluate_bool(check.expect, {**act, "result": read}):
+                raise OutcomeMissing(check.problem)
+        if check.equals:
+            expected = unseal({k: cel.evaluate_py(e, act) for k, e in check.equals.items()})
+            same = asyncio.run(self._matches(conn, op, unseal(inputs), expected))
+            if same is None or not all(same.values()):
+                wrong = sorted(k for k, ok in (same or {}).items() if not ok)
+                raise OutcomeMissing(check.problem, data={"differs": wrong})
+        return {"confirmed": {"by": check.uses, "at": self.deps.clock().isoformat()}}
+
+    @staticmethod
+    async def _matches(
+        conn: ConnectorPort, op: str, payload: dict[str, Any], expected: Mapping[str, Any]
+    ) -> dict[str, bool] | None:
+        compare = getattr(conn, "matches", None)
+        if compare is None:
+            raise PermanentError(f"{conn.name} cannot compare values")
+        found: dict[str, bool] | None = await compare(op, payload, expected)
+        return found
 
     def _run_connector(
         self,
@@ -583,7 +788,7 @@ class Engine:
             conn, op = self.deps.connector_op(step.uses)
         except KeyError as exc:
             raise PermanentError(str(exc.args[0])) from None
-        key = ledger.idempotency_key(run.id, step.id, step.uses)
+        key = ledger.step_key(run, step, sr.round)
         side_effect = conn.ops()[op].side_effect
         result: ConnectorResultLike | None = None
         replay: dict[str, Any] | None = None
@@ -601,7 +806,10 @@ class Engine:
             result = asyncio.run(conn.call(op, unseal(inputs), idempotency_key=key))
         sr = self._relock(s, sr)
         if replay is not None:
-            self._finish(s, run, wf, step, sr, replay, extra={"replayed": True})
+            self._require_expected(run, step, replay)
+            evidence = self._confirm(run, step, replay)
+            replay = {**replay, **evidence}
+            self._finish(s, run, wf, step, sr, replay, extra={"replayed": True, **evidence})
             return
         assert result is not None
         out = {"external_id": result.external_id, **result.response}
@@ -622,7 +830,14 @@ class Engine:
                 "connector.duplicates",
                 data={"duplicates": result.duplicates, "connector": step.uses},
             )
-        self._finish(s, run, wf, step, sr, out, extra={"reconciled": result.reconciled})
+        evidence = {}
+        if step.confirm is not None:
+            s.commit()  # what the other system did is on record before we ask about it
+            evidence = self._confirm(run, step, out)
+            sr = self._relock(s, sr)
+        self._require_expected(run, step, out)
+        out = {**out, **evidence}
+        self._finish(s, run, wf, step, sr, out, extra={"reconciled": result.reconciled, **evidence})
 
     def _relock(self, s: Session, sr: m.StepRun) -> m.StepRun:
         """After a commit, re-read the step and confirm we still hold its lease."""
@@ -669,10 +884,14 @@ class Engine:
             sr.decision_id = decision_id
             if decision.effect != "ALLOW":
                 sr.output = dict(out.output)
+                options, texts = ["accept", "retry", "override", "fail"], {}
+                if step.problem is not None:
+                    options = [*(o for o in step.problem.options if o != "fail"), "accept", "fail"]
+                    texts = self._texts(step.problem, self._activation(run, self.deps.clock()))
                 self._open_task(
                     s, run, wf, step, sr, kind=m.HumanTaskKind.LOW_CONFIDENCE, action=step.action,
-                    role=decision.approver_role or "hr_ops", options=["accept", "retry", "override", "fail"],
-                    packet={"reason": decision.reason, "confidence": out.confidence, "proposed": dict(out.output), **versions},
+                    role=decision.approver_role or "hr_ops", options=options,
+                    packet={**texts, "reason": decision.reason, "confidence": out.confidence, "proposed": dict(out.output), **versions},
                     stamp=stamp,
                 )  # fmt: skip
                 return
@@ -701,6 +920,7 @@ class Engine:
         packet = {
             f"context_{i}": cel.evaluate_py(e, act) for i, e in enumerate(step.task.context_from)
         }
+        packet |= self._texts(step.task, act)
         user = cel.evaluate_py(step.task.assignee_user, act) if step.task.assignee_user else None
         reserved = self.policy.policies(s).reserved_approver(step.action) is not None
         self._open_task(
@@ -746,16 +966,13 @@ class Engine:
         sr.error = {"type": type(exc).__name__, "reason": exc.reason, **exc.data}
         if isinstance(exc, ConflictError):
             sr.error["fields"] = exc.fields
-            self._open_task(s, run, wf, step, sr, kind=m.HumanTaskKind.CONFLICT, action=step.action, role="hr_ops",
-                            options=EXCEPTION_OPTIONS, packet={"reason": exc.reason, "fields": exc.fields})  # fmt: skip
+            packet = {"reason": exc.reason, "fields": exc.fields, **self._comparison(exc)}
+            self._open_problem(s, run, wf, step, sr, kind=m.HumanTaskKind.CONFLICT, packet=packet,
+                               status=m.StepStatus.WAITING_HUMAN)  # fmt: skip
             return
         if isinstance(exc, LowConfidence):
-            self._open_task(s, run, wf, step, sr, kind=m.HumanTaskKind.LOW_CONFIDENCE, action=step.action,
-                            role="hr_ops", options=EXCEPTION_OPTIONS, packet={"reason": exc.reason})  # fmt: skip
-            return
-        if isinstance(exc, PolicyDenied):
-            self._set_status(s, wf, run, sr, m.StepStatus.FAILED)
-            self._advance(s, run, wf)
+            self._open_problem(s, run, wf, step, sr, kind=m.HumanTaskKind.LOW_CONFIDENCE,
+                               packet={"reason": exc.reason}, status=m.StepStatus.WAITING_HUMAN)  # fmt: skip
             return
         retry = step.retry or wf.defaults.retry
         if isinstance(exc, TransientError):
@@ -767,19 +984,139 @@ class Engine:
                 )
                 return
         elif step.uses and step.kind == "connector":
-            ledger.fail_permanently(s, ledger.idempotency_key(run.id, step.id, step.uses), now)
+            ledger.fail_permanently(s, ledger.step_key(run, step, sr.round), now)
         if step.on_failure == "fail":
             self._set_status(s, wf, run, sr, m.StepStatus.FAILED)
             self._advance(s, run, wf)
             return
-        kind = (
-            m.HumanTaskKind.OUTAGE if isinstance(exc, TransientError) else m.HumanTaskKind.EXCEPTION
-        )
-        self._open_task(s, run, wf, step, sr, kind=kind, action=step.action, role="hr_ops",
-                        options=EXCEPTION_OPTIONS, packet={"reason": exc.reason, "attempts": sr.attempt},
-                        status=m.StepStatus.PARKED)  # fmt: skip
+        # An outage is the other system not answering. A mistake in our own code is not one.
+        outage = isinstance(exc, TransientError) and not exc.data.get("unexpected")
+        self._open_problem(
+            s, run, wf, step, sr,
+            kind=m.HumanTaskKind.OUTAGE if outage else m.HumanTaskKind.EXCEPTION,
+            packet={
+                "reason": exc.reason, "attempts": sr.attempt, "missing": exc.data.get("missing"),
+                **self._comparison(exc),
+            },
+            allowed=AFTER_DENIAL if isinstance(exc, PolicyDenied) else exc.data.get("allowed"),
+        )  # fmt: skip
+
+    @staticmethod
+    def _comparison(exc: RelayStepError) -> dict[str, Any]:
+        """The sealed values a person has to compare, if the rule gave any."""
+        return {"sealed_facts": exc.data["sealed_facts"]} if "sealed_facts" in exc.data else {}
 
     # ================================================================ human tasks
+
+    def _texts(self, spec: HumanTaskSpec | ProblemSpec, act: dict[str, Any]) -> dict[str, Any]:
+        """The wording and facts the workflow gives for a task. A fact it can't read is left out."""
+        facts = {}
+        for label, expr in spec.facts.items():
+            try:
+                facts[label] = cel.evaluate_py(expr, act)
+            except cel.CelError:
+                continue
+        plain = {k: v for k, v in facts.items() if not is_sealed(v)}
+        sealed = {k: v for k, v in facts.items() if is_sealed(v)}
+        texts: dict[str, Any] = {
+            "title": spec.title,
+            "help": spec.help,
+            "choices": {k: c.model_dump(exclude_none=True) for k, c in spec.choices.items()},
+            "facts": plain,
+            "sealed_facts": sealed,
+        }
+        return {k: v for k, v in texts.items() if v}
+
+    def _open_problem(
+        self,
+        s: Session,
+        run: m.WorkflowRun,
+        wf: WorkflowDefinition,
+        step: Step,
+        sr: m.StepRun,
+        *,
+        kind: m.HumanTaskKind,
+        packet: Mapping[str, Any],
+        allowed: Sequence[str] | None = None,
+        status: m.StepStatus = m.StepStatus.PARKED,
+    ) -> m.HumanTask:
+        """The step stopped: give it to whoever the workflow says sorts it out.
+
+        `allowed` limits the options, for instance so that a denial can never be overridden.
+        """
+        spec = step.problem or DEFAULT_PROBLEM
+        options = list(spec.options) if step.problem else list(EXCEPTION_OPTIONS)
+        if allowed is not None:
+            options = [o for o in options if o in allowed]
+        if kind is not m.HumanTaskKind.CONFLICT:
+            if spec.override == "rerun" and (allowed is None or "override" not in allowed):
+                options = [o for o in options if o != "override"]  # nothing to accept as it is
+            if "retry" not in options and (allowed is None or "retry" in allowed):
+                options.insert(0, "retry")
+        if "fail" not in options:
+            options.append("fail")
+        act = self._activation(run, self.deps.clock())
+        texts = self._texts(spec, act)
+        sealed = {**texts.pop("sealed_facts", {}), **dict(packet.get("sealed_facts") or {})}
+        packet = {**texts, **{k: v for k, v in packet.items() if v is not None}, "problem": True}
+        if sealed:
+            packet["sealed_facts"] = sealed
+        if "choose_another" in options:
+            picks = self._picks(spec, act)
+            if picks:
+                packet["pick"] = picks
+            else:
+                options.remove("choose_another")
+        return self._open_task(
+            s, run, wf, step, sr, kind=kind, action=step.action, role=spec.assignee_role,
+            options=options, packet=packet, status=status,
+        )  # fmt: skip
+
+    def _picks(self, spec: ProblemSpec, act: dict[str, Any]) -> dict[str, Any] | None:
+        """What a person can pick instead, from the rule the workflow names."""
+        fn = self.deps.rules.get(spec.pick.uses) if spec.pick else None
+        if spec.pick is None or fn is None:
+            return None
+        try:
+            inputs = {k: cel.evaluate_py(e, act) for k, e in spec.pick.inputs.items()}
+            choices = list(fn(**inputs)["choices"])
+        except (cel.CelError, RelayStepError, KeyError):
+            return None
+        return {"label": spec.pick.label, "choices": choices} if choices else None
+
+    def _deadline(self, step: Step, role: str) -> tuple[timedelta, str]:
+        """How long a task may stay open, and who hears about it after that."""
+        cfg = get_config().app.sla_defaults
+        if step.sla is not None and step.sla.escalate_delay is not None:
+            return step.sla.escalate_delay, step.sla.escalate_to or cfg.escalate_to
+        over = cfg.escalate_hr_to if role == cfg.escalate_to else cfg.escalate_to
+        return parse_duration(cfg.escalate_after), over
+
+    def _arm_deadline(
+        self, s: Session, sr: m.StepRun, step: Step, task: m.HumanTask, now: datetime
+    ) -> None:
+        """Reminders and an escalation for a task whose step sets none of its own."""
+        if step.sla is not None and step.sla.escalate_delay is not None:
+            return  # `_arm_sla` did it when the step became ready
+        delay, to = self._deadline(step, task.assignee_role)
+        about = {"task": str(task.id), "to": to}
+        for after in get_config().app.sla_defaults.remind_at:
+            s.add(
+                m.Timer(
+                    step_run_id=sr.id,
+                    due_at=now + parse_duration(after),
+                    purpose=m.TimerPurpose.SLA_REMINDER,
+                    payload={**about, "after": after, "team": task.assignee_role},
+                )
+            )
+        s.add(
+            m.Timer(
+                step_run_id=sr.id,
+                due_at=now + delay,
+                purpose=m.TimerPurpose.SLA_ESCALATE,
+                payload=about,
+            )
+        )
 
     def _open_task(
         self,
@@ -798,6 +1135,7 @@ class Engine:
         status: m.StepStatus = m.StepStatus.WAITING_HUMAN,
         stamp: Mapping[str, Any] | None = None,
     ) -> m.HumanTask:
+        now = self.deps.clock()
         context = {"step": step.id, "workflow": f"{wf.name}@{wf.version}", **packet}
         if kind in ANALYSED_TASKS and ANALYST in self.deps.skills:
             # Summarised on the next tick, outside this transaction: a skill call must never
@@ -807,10 +1145,11 @@ class Engine:
             run_id=run.id, step_run_id=sr.id, kind=kind, action=action, assignee_role=role,
             assignee_user_id=user_id, options=self._offered(s, step, sr, options),
             status=m.HumanTaskStatus.OPEN,
-            context_packet=context,
+            context_packet=context, sla_due_at=now + self._deadline(step, role)[0],
         )  # fmt: skip
         s.add(task)
         s.flush()
+        self._arm_deadline(s, sr, step, task, now)
         sr.lease_owner = None
         self._set_status(
             s,
@@ -926,8 +1265,8 @@ class Engine:
                 raise TaskDecisionRefused("task is not open")
             if option not in task.options:
                 raise TaskDecisionRefused(f"option must be one of {task.options}")
-            if option in ("reject", "fail", "override") and not reason:
-                raise TaskDecisionRefused("a reason is required to reject, fail or override")
+            if option in NEEDS_REASON and not reason:
+                raise TaskDecisionRefused(f"a reason is required to {option.replace('_', ' ')}")
             actor = self._user_actor(s, user_id)
             sr = (
                 s.get(m.StepRun, task.step_run_id, with_for_update=True)
@@ -949,22 +1288,32 @@ class Engine:
                     update={"action": "tasks.decide"}
                 )
             decision, decision_id = self.policy.authorize(s, req)
-            if decision.effect != "ALLOW" or task.assignee_role not in actor.roles:
+            if task.assignee_role not in actor.roles:
+                raise TaskDecisionRefused(f"this task is for the {task.assignee_role} role")
+            if decision.effect != "ALLOW":
                 raise TaskDecisionRefused(f"{actor.id} may not decide this task: {decision.reason}")
             if task.assignee_user_id is not None and task.assignee_user_id != user_id:
                 # PRD 2: a task routed to a named human is theirs alone, not the whole role's.
                 raise TaskDecisionRefused("this task is assigned to a named person")
-            if run.status in RUN_ENDED or sr.status not in DECIDABLE:
+            follow_up = task.action == FOLLOW_UP_ACTION
+            if not follow_up and (run.status in RUN_ENDED or sr.status not in DECIDABLE):
                 raise TaskDecisionRefused(f"the step is {sr.status}, nothing is waiting on this")
             task.status = m.HumanTaskStatus.DECIDED
             task.decision = {"option": option, "output": dict(output or {})}
             task.decided_by = user_id
             task.decided_at = now
             task.reason = reason
-            sr.decision_id = decision_id
-            sr.human_touched = True
+            if not follow_up:  # a follow-up is about the run, not the step it stopped at
+                sr.decision_id = decision_id
+                sr.human_touched = True
+                if task.action != ESCALATION_ACTION:
+                    self._close_escalations(s, sr)
             self._audit(s, wf, run, sr, "task.decided", actor=actor, effect=option, decision=decision,
                         data={"task_id": str(task.id), "kind": task.kind.value}, reasoning=reason)  # fmt: skip
+            if follow_up:
+                if option == "restart":
+                    self._restart(s, run, wf, f"human:{actor.id}")
+                return
             try:
                 self._apply_decision(
                     s, run, wf, step, sr, task, option, dict(output or {}), user_id
@@ -988,7 +1337,14 @@ class Engine:
         if task.action == ESCALATION_ACTION:
             self._apply_escalation(s, run, wf, step, sr, option, output, user_id)
             return
-        if step.kind == "human":
+        if self._apply_recovery(s, run, wf, step, sr, task, option, output, user_id):
+            return
+        if step.kind == "human" and task.kind in DECISION_TASKS:
+            if step.task is not None and option in step.task.refusals:
+                sr.error = {"type": "Refused", "reason": task.reason}
+                self._open_problem(s, run, wf, step, sr, kind=m.HumanTaskKind.EXCEPTION,
+                                   allowed=AFTER_REFUSAL, packet={"reason": task.reason})  # fmt: skip
+                return
             self._finish(
                 s,
                 run,
@@ -1006,19 +1362,27 @@ class Engine:
                 self._set_status(s, wf, run, sr, m.StepStatus.READY)
             elif option == "reject":
                 sr.error = {"type": "Rejected", "reason": task.reason}
-                self._fail_step(s, run, wf, sr)
+                if step.on_failure == "fail":
+                    self._fail_step(s, run, wf, sr)
+                    return
+                self._open_problem(s, run, wf, step, sr, kind=m.HumanTaskKind.EXCEPTION,
+                                   allowed=AFTER_REFUSAL,
+                                   packet={"reason": f"Approval was refused: {task.reason}"})  # fmt: skip
             else:
                 raise TaskDecisionRefused(f"no handler for option {option!r}")
             return
         if option == "accept" and sr.output is not None:
-            self._finish(s, run, wf, step, sr, sr.output, human_touched=True)
+            accepted = {**sr.output, "accepted_by_person": True}
+            self._finish(s, run, wf, step, sr, accepted, human_touched=True)
         elif option == "retry":
+            unconfirmed = (sr.error or {}).get("type") == OutcomeMissing.__name__
             sr.attempt = 0
             sr.next_attempt_at = None
             sr.error = None
+            sr.input = None  # an approval that was refused has to be asked for again
             if step.kind == "connector" and step.uses:
                 # The person fixed the data: the side effect may be attempted again (#44.4).
-                ledger.reopen(s, ledger.idempotency_key(run.id, step.id, step.uses))
+                ledger.reopen(s, ledger.step_key(run, step, sr.round), unconfirmed=unconfirmed)
             self._set_status(s, wf, run, sr, m.StepStatus.READY)
         elif option == "override":
             self._override(s, run, wf, step, sr, output, user_id)
@@ -1026,6 +1390,165 @@ class Engine:
             self._fail_step(s, run, wf, sr)
         else:
             raise TaskDecisionRefused(f"no handler for option {option!r}")
+
+    def _apply_recovery(
+        self,
+        s: Session,
+        run: m.WorkflowRun,
+        wf: WorkflowDefinition,
+        step: Step,
+        sr: m.StepRun,
+        task: m.HumanTask,
+        option: str,
+        output: dict[str, Any],
+        user_id: uuid.UUID,
+    ) -> bool:
+        """The options a workflow's `problem` adds. Returns False for any other option."""
+        spec = step.problem
+        if spec is None:
+            return False
+        who = {"reason": task.reason, "by": str(user_id), "at": self.deps.clock().isoformat()}
+        if option == "ask_again" and spec.ask_again:
+            packet = task.context_packet or {}
+            asked = {
+                "missing": list(packet.get("missing") or packet.get("fields") or []),
+                "note": task.reason,
+            }
+            self._send_back(s, run, wf, step, spec.ask_again, {"asked_again": asked})
+        elif option == "choose_another" and spec.choose_from:
+            offered = ((task.context_packet or {}).get("pick") or {}).get("choices") or []
+            if output.get("value") not in [c["value"] for c in offered]:
+                raise TaskDecisionRefused("choose one of the alternatives on this task")
+            self._send_back(s, run, wf, step, spec.choose_from, {"picked": output["value"]})
+        elif option == "record_exception":
+            self._audit(s, wf, run, sr, "step.exception_recorded", reasoning=task.reason)
+            self._finish(s, run, wf, step, sr, {"exception": who}, human_touched=True, lenient=True)
+        elif option == "defer" and spec.defer:
+            act = self._activation(run, self.deps.clock())
+            payload = {k: cel.evaluate_py(e, act) for k, e in spec.defer.payload.items()}
+            child, _ = self._start_run_in(
+                s, spec.defer.workflow, {**payload, "reason": task.reason}, actor=f"run:{run.id}",
+                subject_id=run.subject_id, parent_run_id=run.id,
+            )  # fmt: skip
+            deferred = {"deferred": {**who, "run_id": str(child)}}
+            self._finish(s, run, wf, step, sr, deferred, human_touched=True, lenient=True)
+        elif option == "override" and spec.override == "rerun":
+            fields = list((task.context_packet or {}).get("fields") or [])
+            sr.input = {"accepted": {**output, **who, "fields": fields}}
+            sr.error, sr.attempt = None, 0
+            self._set_status(s, wf, run, sr, m.StepStatus.READY)
+            self._advance(s, run, wf)
+        else:
+            return False
+        return True
+
+    def _send_back(
+        self,
+        s: Session,
+        run: m.WorkflowRun,
+        wf: WorkflowDefinition,
+        step: Step,
+        to: str,
+        note: Mapping[str, Any],
+    ) -> None:
+        """Repeat the steps from `to` up to `step`. What they did before stays in the audit log."""
+        again = steps_between(wf, to, step.id)
+        rows = list(
+            s.scalars(
+                select(m.StepRun)
+                .where(m.StepRun.run_id == run.id, m.StepRun.step_id.in_(again))
+                .with_for_update()
+            )
+        )
+        if any(sr.status is m.StepStatus.RUNNING for sr in rows):
+            raise TaskDecisionRefused("a step is running right now; try again in a moment")
+        run.context = {**run.context, "ctx": {**run.context.get("ctx", {}), **dict(note)}}
+        self._audit(s, wf, run, None, "run.sent_back", data={"to": to, "steps": again})
+        ids = [sr.id for sr in rows]
+        s.flush()
+        s.execute(
+            update(m.HumanTask)
+            .where(m.HumanTask.step_run_id.in_(ids), m.HumanTask.status.in_(OPEN_TASK))
+            .values(status=m.HumanTaskStatus.CANCELLED)
+        )
+        s.execute(
+            update(m.Timer)
+            .where(m.Timer.step_run_id.in_(ids), m.Timer.fired_at.is_(None))
+            .values(fired_at=self.deps.clock())
+        )
+        for sr in rows:
+            sr.round += 1
+            sr.attempt = 0
+            sr.input = sr.output = sr.error = None
+            sr.started_at = sr.finished_at = sr.next_attempt_at = None
+            self._set_status(s, wf, run, sr, m.StepStatus.PENDING, data={"round": sr.round})
+        s.flush()
+        self._advance(s, run, wf)
+
+    @staticmethod
+    def _close_escalations(s: Session, sr: m.StepRun) -> None:
+        """The task has been decided, so its overdue notices have nothing left to say."""
+        s.execute(
+            update(m.HumanTask)
+            .where(
+                m.HumanTask.step_run_id == sr.id,
+                m.HumanTask.action == ESCALATION_ACTION,
+                m.HumanTask.status.in_(OPEN_TASK),
+            )
+            .values(status=m.HumanTaskStatus.CANCELLED)
+        )
+
+    def _open_follow_up(
+        self, s: Session, run: m.WorkflowRun, wf: WorkflowDefinition, sr: m.StepRun | None
+    ) -> None:
+        """A run stopped for good: someone still has to tell people and deal with what was set up."""
+        rows = s.scalars(
+            select(m.StepRun)
+            .where(
+                m.StepRun.run_id == run.id,
+                m.StepRun.kind == m.StepKind.CONNECTOR,
+                m.StepRun.status == m.StepStatus.SUCCEEDED,
+            )
+            .order_by(m.StepRun.finished_at)
+        )
+        done = [r.step_id for r in rows if "exception" not in (r.output or {})]
+        if sr is None:
+            sr = s.scalars(
+                select(m.StepRun).where(m.StepRun.run_id == run.id).order_by(m.StepRun.created_at)
+            ).first()
+        now = self.deps.clock()
+        cfg = get_config().app.sla_defaults
+        task = m.HumanTask(
+            run_id=run.id,
+            step_run_id=sr.id if sr else None,
+            kind=m.HumanTaskKind.EXCEPTION,
+            action=FOLLOW_UP_ACTION,
+            assignee_role=cfg.escalate_to,
+            options=(["restart"] if run.business_key else []) + ["close"],
+            sla_due_at=now + parse_duration(cfg.escalate_after),
+            context_packet={
+                "step": sr.step_id if sr else None,
+                "workflow": f"{wf.name}@{wf.version}",
+                "reason": str(((sr.error if sr else None) or {}).get("reason") or run.status.value),
+                "already_done": done,
+            },
+        )
+        s.add(task)
+        s.flush()
+        self._audit(s, wf, run, None, "run.follow_up_opened", data={"task_id": str(task.id)})
+
+    def _restart(self, s: Session, run: m.WorkflowRun, wf: WorkflowDefinition, actor: str) -> None:
+        """Start the work again for the same business event. Steps marked `once: business` find
+        what the stopped run already set up."""
+        trigger = dict(run.context.get("trigger", {}))
+        try:
+            new_id, created = self._start_run_in(
+                s, wf.name, trigger, actor=actor, subject_id=run.subject_id, parent_run_id=run.id
+            )
+        except TriggerRefused as exc:
+            raise TaskDecisionRefused(str(exc)) from None
+        self._audit(s, wf, run, None, "run.restarted",
+                    data={"new_run_id": str(new_id), "created": created})  # fmt: skip
 
     def _apply_escalation(
         self,
@@ -1039,7 +1562,15 @@ class Engine:
         user_id: uuid.UUID,
     ) -> None:
         """An SLA escalation: chase leaves the step waiting, override completes it, fail fails it."""
-        if option == "chase":
+        if option in ("ask_again", "record_exception"):
+            task = s.scalars(
+                select(m.HumanTask)
+                .where(m.HumanTask.step_run_id == sr.id, m.HumanTask.action == ESCALATION_ACTION)
+                .order_by(m.HumanTask.decided_at.desc().nulls_last())
+            ).first()
+            assert task is not None
+            self._apply_recovery(s, run, wf, step, sr, task, option, output, user_id)
+        elif option == "chase":
             now = self.deps.clock()
             # Chase whoever the step waits on: the role that has to decide it, else the subject.
             waiting_on = s.scalar(
@@ -1063,6 +1594,18 @@ class Engine:
                         payload={"to": step.sla.escalate_to},
                     )
                 )
+            else:
+                late = s.scalar(
+                    select(m.HumanTask)
+                    .where(
+                        m.HumanTask.step_run_id == sr.id,
+                        m.HumanTask.action != ESCALATION_ACTION,
+                        m.HumanTask.status.in_(OPEN_TASK),
+                    )
+                    .limit(1)
+                )
+                if late is not None:
+                    self._arm_deadline(s, sr, step, late, now)
             self._audit(s, wf, run, sr, "sla.chased", data={"by": str(user_id)})
         elif option == "override":
             self._override(s, run, wf, step, sr, output, user_id)
@@ -1088,6 +1631,10 @@ class Engine:
 
     def _offered(self, s: Session, step: Step, sr: m.StepRun, options: Sequence[str]) -> list[str]:
         """`options`, without `override` where that would skip a reserved decision (PRD 6.3)."""
+        if list(options) == ESCALATION_OPTIONS and step.problem is not None:
+            # The workflow says how this step recovers, so an overdue one recovers the same way.
+            known = {"ask_again", "record_exception"}
+            options = ["chase", *(o for o in step.problem.options if o in known), "fail"]
         if "override" in options and self._awaits_approver(s, step, sr):
             return [o for o in options if o != "override"]
         return list(options)
@@ -1110,10 +1657,11 @@ class Engine:
             # Relay will not perform this side effect; close the row so it is not left pending.
             ledger.abandon(
                 s,
-                ledger.idempotency_key(run.id, step.id, step.uses),
+                ledger.step_key(run, step, sr.round),
                 self.deps.clock(),
                 note={"override_by": str(user_id)},
             )
+        sr.input = {**(sr.input or {}), "overridden": str(user_id)}
         self._finish(s, run, wf, step, sr, output, human_touched=True, extra={"override": True})
 
     def _fail_step(
@@ -1163,11 +1711,45 @@ class Engine:
                 m.RunStatus.CANCELLED,
             ):
                 return
-            wf = self.definitions.get(s, run.definition_name, run.definition_version)
-            run.status = m.RunStatus.CANCELLED
-            run.completed_at = self.deps.clock()
-            self._stop_remaining(s, run, wf, "run cancelled")
-            self._audit(s, wf, run, None, "run.cancelled", data={"actor": actor}, reasoning=reason)
+            wf = self._cancel_in(s, run, actor=actor, reason=reason)
+            touched = s.scalar(
+                select(func.count())
+                .select_from(m.StepRun)
+                .where(
+                    m.StepRun.run_id == run.id,
+                    m.StepRun.kind == m.StepKind.CONNECTOR,
+                    m.StepRun.status == m.StepStatus.SUCCEEDED,
+                )
+            )
+            if touched:  # something outside Relay may have to be undone
+                self._open_follow_up(s, run, wf, None)
+
+    def _cancel_in(
+        self, s: Session, run: m.WorkflowRun, *, actor: str, reason: str
+    ) -> WorkflowDefinition:
+        wf = self.definitions.get(s, run.definition_name, run.definition_version)
+        run.status = m.RunStatus.CANCELLED
+        run.completed_at = self.deps.clock()
+        self._stop_remaining(s, run, wf, "run cancelled")
+        self._audit(s, wf, run, None, "run.cancelled", data={"actor": actor}, reasoning=reason)
+        return wf
+
+    def _close_obsolete(self, s: Session, run: m.WorkflowRun, wf: WorkflowDefinition) -> None:
+        """Cancel this employee's other runs that make no sense now that this one is complete."""
+        if run.employee_id is None:
+            return
+        for rule in wf.closes:
+            for other in s.scalars(
+                select(m.WorkflowRun)
+                .where(
+                    m.WorkflowRun.employee_id == run.employee_id,
+                    m.WorkflowRun.definition_name == rule.workflow,
+                    m.WorkflowRun.status.not_in(RUN_ENDED),
+                    m.WorkflowRun.id != run.id,
+                )
+                .with_for_update()
+            ):
+                self._cancel_in(s, other, actor=f"run:{run.id}", reason=rule.reason)
 
     def _stop_remaining(
         self, s: Session, run: m.WorkflowRun, wf: WorkflowDefinition, reason: str
@@ -1233,12 +1815,19 @@ class Engine:
                     continue
                 run = s.get(m.WorkflowRun, sr.run_id, with_for_update=True)
                 assert run is not None
+                about = (t.payload or {}).get("task")
+                if about is not None:
+                    watched = s.get(m.HumanTask, uuid.UUID(about))
+                    if watched is None or watched.status not in OPEN_TASK:
+                        continue  # decided in time
                 wf = self.definitions.get(s, run.definition_name, run.definition_version)
                 step = wf.step(sr.step_id)
                 if t.purpose is m.TimerPurpose.WAIT and sr.status is m.StepStatus.WAITING_TIMER:
                     self._finish(s, run, wf, step, sr, {"waited_until": t.due_at.isoformat()})
                 elif t.purpose is m.TimerPurpose.SLA_REMINDER:
-                    team = step.sla.escalate_to if step.sla and step.sla.escalate_to else "hr_ops"
+                    team = (t.payload or {}).get("team") or (
+                        step.sla.escalate_to if step.sla and step.sla.escalate_to else "hr_ops"
+                    )
                     self.deps.notifier.notify(
                         team,
                         "sla_reminder",
@@ -1261,8 +1850,17 @@ class Engine:
                             kind=m.HumanTaskKind.EXCEPTION,
                             action=ESCALATION_ACTION,
                             assignee_role=role,
-                            options=self._offered(s, step, sr, ESCALATION_OPTIONS),
-                            context_packet={"step": step.id, "reason": "SLA exceeded"},
+                            # A late decision is still that person's to make: HR can only chase.
+                            options=["chase"]
+                            if about is not None
+                            else self._offered(s, step, sr, ESCALATION_OPTIONS),
+                            context_packet={
+                                "step": step.id,
+                                "workflow": f"{wf.name}@{wf.version}",
+                                "reason": "SLA exceeded",
+                            },
+                            sla_due_at=now
+                            + parse_duration(get_config().app.sla_defaults.escalate_after),
                         )
                     )
                     self.deps.notifier.notify(
@@ -1300,7 +1898,13 @@ class Engine:
 
     def _advance(self, s: Session, run: m.WorkflowRun, wf: WorkflowDefinition) -> None:
         """Promote PENDING steps whose needs are met; complete or fail the run."""
-        s.execute(select(m.WorkflowRun.id).where(m.WorkflowRun.id == run.id).with_for_update())
+        # `key_share`: workers still take turns, but someone adding a record about the run (a new
+        # link for the joiner) is not blocked, so the two cannot wait for each other for ever.
+        s.execute(
+            select(m.WorkflowRun.id)
+            .where(m.WorkflowRun.id == run.id)
+            .with_for_update(key_share=True)
+        )
         if run.status in (m.RunStatus.CANCELLED, m.RunStatus.COMPLETED, m.RunStatus.FAILED):
             return
         now = self.deps.clock()
@@ -1331,6 +1935,10 @@ class Engine:
             run.completed_at = now
             self._stop_remaining(s, run, wf, "run failed")
             self._audit(s, wf, run, None, "run.failed")
+            failed = next(r for r in rows.values() if r.status is m.StepStatus.FAILED)
+            self._open_follow_up(s, run, wf, failed)
+        elif statuses <= TERMINAL_OK and self._hold_for_outcomes(s, run, wf, rows):
+            pass  # each missing result now has a task, and the run waits for it
         elif statuses <= TERMINAL_OK:
             run.status = m.RunStatus.COMPLETED
             run.completed_at = now
@@ -1338,9 +1946,12 @@ class Engine:
             allocate_infra(s, run.id, cfg.infra_costs, cfg.volumes)
             self._audit(s, wf, run, None, "run.completed")
             act = self._activation(run, now)
+            self._close_obsolete(s, run, wf)
             for child in wf.on_complete:
+                if child.when and not cel.evaluate_bool(child.when, act):
+                    continue
                 payload = {k: cel.evaluate_py(expr, act) for k, expr in child.payload.items()}
-                child_id = self._start_run_in(
+                child_id, _ = self._start_run_in(
                     s, child.workflow, payload, actor=f"run:{run.id}", subject_id=run.subject_id,
                     parent_run_id=run.id,
                 )  # fmt: skip
@@ -1354,6 +1965,27 @@ class Engine:
         else:
             run.status = m.RunStatus.WAITING
 
+    def _hold_for_outcomes(
+        self,
+        s: Session,
+        run: m.WorkflowRun,
+        wf: WorkflowDefinition,
+        rows: Mapping[str, m.StepRun],
+    ) -> bool:
+        """Every step is done. If a promised result is missing, open a task for it instead of
+        completing. Returns True if the run has to wait."""
+        missing = unmet(wf, rows, self._activation(run, self.deps.clock()))
+        for status in missing:
+            sr = rows[status.outcome.step]
+            sr.finished_at = None
+            sr.error = {"type": OutcomeMissing.__name__, "reason": status.note}
+            self._audit(s, wf, run, sr, "outcome.missing", data={"outcome": status.outcome.id})
+            self._open_problem(
+                s, run, wf, wf.step(sr.step_id), sr, kind=m.HumanTaskKind.EXCEPTION,
+                packet={"reason": f"Not confirmed: {status.outcome.title}. {status.note}"},
+            )  # fmt: skip
+        return bool(missing)
+
     # ================================================================ helpers
 
     def _activation(self, run: m.WorkflowRun, now: datetime) -> dict[str, Any]:
@@ -1365,9 +1997,13 @@ class Engine:
         }
 
     def _eval_map(
-        self, exprs: Mapping[str, str], run: m.WorkflowRun, now: datetime
+        self,
+        exprs: Mapping[str, str],
+        run: m.WorkflowRun,
+        now: datetime,
+        extra: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
-        act = self._activation(run, now)
+        act = {**self._activation(run, now), **dict(extra or {})}
         return {k: cel.evaluate_py(e, act) for k, e in exprs.items()}
 
     def _audit(

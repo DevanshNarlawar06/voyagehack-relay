@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 from functools import lru_cache
 from typing import Any
@@ -11,7 +12,7 @@ from uuid import UUID
 
 import yaml
 from sqlalchemy import case, func, select
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import Session, aliased, object_session
 
 from relay.api.schemas import (
     ConsentOut,
@@ -21,6 +22,7 @@ from relay.api.schemas import (
     EmployeeOut,
     EmployeeRequestOut,
     LifecycleOut,
+    NextStepOut,
     RunDetailOut,
     RunLinkOut,
     RunOut,
@@ -30,10 +32,13 @@ from relay.api.schemas import (
     TimelineEventOut,
 )
 from relay.api.task_packet import describe
+from relay.config import get_config
 from relay.core.audit.writer import last_sent_payload, recorded_version
-from relay.core.dsl.model import parse_definition
+from relay.core.dsl.model import parse_definition, parse_duration
 from relay.core.engine.sealed import unseal
+from relay.core.policy import PolicyService
 from relay.db import models as m
+from relay.workflows.catalogue import workflow_info
 
 _MAX_RUNS = 200
 _MAX_TIMELINE = 500
@@ -62,9 +67,42 @@ def definition_graph(text: str | None) -> dict[str, GraphNode]:
 
 
 def subject_label(run: m.WorkflowRun) -> str:
-    """Return the run's display label. The engine may set `context.subject_label`."""
-    label = run.context.get("subject_label") if isinstance(run.context, dict) else None
-    return str(label) if label else f"{run.subject_type} {run.subject_id[:8]}"
+    """Return the run's display label.
+
+    A run started without a name has only an id as its label. The name is looked up when it is
+    shown, and never copied into the run, so erasing a person also takes it off the screens.
+    """
+    context = run.context if isinstance(run.context, dict) else {}
+    given = (context.get("trigger") or {}).get("subject_label")
+    label = str(context.get("subject_label") or f"{run.subject_type} {run.subject_id[:8]}")
+    if given and given != run.subject_id:
+        return label
+    return _name_of_subject(run) or label
+
+
+def _name_of_subject(run: m.WorkflowRun) -> str | None:
+    session = object_session(run)
+    if session is None:
+        return None
+    if run.subject_type == "person":
+        person_id = _uuid(run.subject_id)
+        person = session.get(m.Person, person_id) if person_id else None
+        return person.full_name if person else None
+    if run.subject_type == "employee":
+        name: str | None = session.scalar(
+            select(m.Person.full_name)
+            .join(m.Employee, m.Employee.person_id == m.Person.id)
+            .where(m.Employee.employee_code == run.subject_id)
+        )
+        return name
+    return None
+
+
+def _uuid(value: str) -> UUID | None:
+    try:
+        return UUID(value)
+    except ValueError:
+        return None
 
 
 def _run_out(run: m.WorkflowRun, total: int, done: int, cost: Decimal) -> RunOut:
@@ -103,6 +141,13 @@ def team_subject_ids(session: Session, user: m.User) -> set[str]:
         .where(manager.person_id == user.person_id)
     )
     return {str(employee_id) for employee_id in session.scalars(query)}
+
+
+def about_one_of(run: m.WorkflowRun, employee_ids: set[str]) -> bool:
+    """Whether a run is about one of these employees. Runs name their subject in several ways."""
+    if run.employee_id is not None:
+        return str(run.employee_id) in employee_ids
+    return run.subject_type == "employee" and run.subject_id in employee_ids
 
 
 def list_runs(
@@ -145,7 +190,11 @@ def list_runs(
         query = query.where(m.WorkflowRun.status == m.RunStatus(status))
     if subject_ids is not None:
         query = query.where(
-            m.WorkflowRun.subject_type == "employee", m.WorkflowRun.subject_id.in_(subject_ids)
+            m.WorkflowRun.employee_id.in_([UUID(i) for i in subject_ids])
+            | (
+                (m.WorkflowRun.subject_type == "employee")
+                & m.WorkflowRun.subject_id.in_(subject_ids)
+            )
         )
     return [
         _run_out(run, total, done, Decimal(cost))
@@ -302,11 +351,16 @@ def task_out(
     task: m.HumanTask,
     step_id: str | None,
     texts: DefinitionTexts | None = None,
+    user: m.User | None = None,
 ) -> TaskOut:
-    """Shape a task for the inbox, with what a person needs to decide it."""
+    """Shape a task for the inbox, with what a person needs to decide it.
+
+    `user` is who is looking, to say whether they can open the run behind it.
+    """
     names = _context_names(session, task.context_packet or {}, {} if texts is None else texts)
     title, packet = describe(task, names)
     decision = task.decision or {}
+    run = session.get(m.WorkflowRun, task.run_id) if task.run_id else None
     return TaskOut(
         id=task.id,
         run_id=task.run_id,
@@ -317,11 +371,117 @@ def task_out(
         assignee_role=task.assignee_role,
         status=task.status.value,
         options=list(task.options or []),
-        sla_due_at=task.sla_due_at,
+        sla_due_at=task.sla_due_at or default_due(task),
         context_packet=packet,
         decision=decision.get("option"),
         reason=task.reason,
+        subject=task_subject(session, task, run),
+        workflow=workflow_info(run.definition_name).label if run else None,
+        created_at=task.created_at,
+        decided_at=task.decided_at,
+        may_open_run=run is not None and user is not None and _may_open(session, user, run),
     )
+
+
+def default_due(task: m.HumanTask) -> datetime | None:
+    """When a task that belongs to no run is due. Tasks on a run get theirs from the engine."""
+    if task.status not in (m.HumanTaskStatus.OPEN, m.HumanTaskStatus.CLAIMED):
+        return None
+    return task.created_at + parse_duration(get_config().app.sla_defaults.escalate_after)
+
+
+def task_subject(session: Session, task: m.HumanTask, run: m.WorkflowRun | None) -> str | None:
+    """Who a task is about, in words. A confidential report never names anyone."""
+    if task.kind is m.HumanTaskKind.ROUTE_ONLY:
+        return None
+    if run is not None:
+        return subject_label(run)
+    packet = task.context_packet or {}
+    if packet.get("asked_by"):
+        return session.scalar(
+            select(m.User.display_name).where(m.User.id == UUID(str(packet["asked_by"])))
+        )
+    ref = packet.get("candidate_ref")
+    if ref is None:
+        return None
+    return session.scalar(
+        select(m.Person.full_name)
+        .join(m.Candidate, m.Candidate.person_id == m.Person.id)
+        .where(m.Candidate.external_ref == str(ref))
+    )
+
+
+def _may_open(session: Session, user: m.User, run: m.WorkflowRun) -> bool:
+    """Whether the run page would open for this person. The page's own check still decides."""
+    allowed = PolicyService().policies(session).rbac.permits
+    if allowed(list(user.roles), "runs.read"):
+        return True
+    return allowed(list(user.roles), "runs.read.team") and about_one_of(
+        run, team_subject_ids(session, user)
+    )
+
+
+_ENDED_TEXT = {
+    m.RunStatus.COMPLETED: "All done: everything this needed is finished.",
+    m.RunStatus.FAILED: "This run has been stopped.",
+    m.RunStatus.CANCELLED: "This run has been cancelled.",
+}
+
+
+def next_step(session: Session, task: m.HumanTask) -> NextStepOut:
+    """What a decided task led to, read from the run as it is now."""
+    run = session.get(m.WorkflowRun, task.run_id) if task.run_id else None
+    if run is None:
+        text = _AFTER_WITHOUT_RUN.get(
+            (task.action, str((task.decision or {}).get("option"))), "Your decision is recorded."
+        )
+        return NextStepOut(summary=text, settled=True)
+    waiting = session.scalars(
+        select(m.HumanTask)
+        .where(
+            m.HumanTask.run_id == run.id,
+            m.HumanTask.id != task.id,
+            m.HumanTask.status.in_((m.HumanTaskStatus.OPEN, m.HumanTaskStatus.CLAIMED)),
+        )
+        .order_by(m.HumanTask.created_at.desc())
+    ).first()
+    if waiting is not None:
+        title, _ = describe(waiting, ())
+        return NextStepOut(
+            summary=f"Next: {title}", waiting_on=waiting.assignee_role, run_status=run.status.value
+        )
+    if run.status in _ENDED_TEXT:
+        return NextStepOut(
+            summary=_ENDED_TEXT[run.status], run_status=run.status.value, settled=True
+        )
+    steps = session.scalars(
+        select(m.StepRun)
+        .where(
+            m.StepRun.run_id == run.id,
+            m.StepRun.status.in_(
+                (m.StepStatus.READY, m.StepStatus.RUNNING, m.StepStatus.WAITING_TIMER)
+            ),
+        )
+        .order_by(m.StepRun.created_at)
+    ).all()
+    titles = workflow_info(run.definition_name).steps
+    busy = [s for s in steps if s.status is not m.StepStatus.WAITING_TIMER]
+    for step in [*busy, *steps]:
+        name = titles[step.step_id].title if step.step_id in titles else step.step_id
+        working = step.status is not m.StepStatus.WAITING_TIMER
+        text = f"Relay is working on: {name}" if working else f"Waiting, nobody has to act: {name}"
+        return NextStepOut(summary=text, run_status=run.status.value, settled=not working)
+    return NextStepOut(summary="Relay is picking up the next step.", run_status=run.status.value)
+
+
+_AFTER_WITHOUT_RUN = {
+    ("hiring.offer.approve", "approve"): "The offer is approved. HR can start onboarding now.",
+    ("hiring.offer.approve", "reject"): "The offer is refused. Onboarding can't start with it.",
+    (
+        "chat.question",
+        "acknowledged",
+    ): "Closed. Relay does not send your note: reply to them yourself.",
+}
 
 
 def list_tasks(session: Session, user: m.User) -> list[TaskOut]:
@@ -337,7 +497,11 @@ def list_tasks(session: Session, user: m.User) -> list[TaskOut]:
         .order_by(case((m.HumanTask.sla_due_at.is_(None), 1), else_=0), m.HumanTask.sla_due_at)
     )
     texts: DefinitionTexts = {}
-    return [task_out(session, task, step_id, texts) for task, step_id in session.execute(query)]
+    shown = [
+        task_out(session, task, step_id, texts, user) for task, step_id in session.execute(query)
+    ]
+    far = datetime.max.replace(tzinfo=UTC)
+    return sorted(shown, key=lambda task: task.sla_due_at or far)
 
 
 # Named columns only: selecting the rows would decrypt 🔒 columns in memory for no reason.

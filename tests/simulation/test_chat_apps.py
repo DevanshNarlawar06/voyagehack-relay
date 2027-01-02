@@ -460,7 +460,7 @@ def test_hr_links_and_settles_a_pan_mismatch_from_whatsapp(
     with world.sessions() as s:
         run = s.get(m.WorkflowRun, world.run_id)
         assert run is not None and f"About: {run.context['subject_label']}" in shown
-    assert "PAN name" in shown and "Documents and record don't match" in shown
+    assert "name on the PAN card" in shown and "Check the joiner's details" in shown
     assert "cross_check" not in shown and "pan.name" not in shown  # Relay's own names
 
     # Overriding needs a reason, so nothing happens until one is sent, or it is called off.

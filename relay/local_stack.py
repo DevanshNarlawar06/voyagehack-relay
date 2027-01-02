@@ -82,9 +82,14 @@ def plan(
 
 
 def child_env(base: Mapping[str, str], mocks_port: int) -> dict[str, str]:
-    """`base` with the connectors pointed at the mocks this stack starts."""
+    """`base` with the connectors pointed at the mocks this stack starts, which keep their records
+    in `storage/` so that stopping the stack loses nothing."""
     mocks_url = f"http://{LOOPBACK}:{mocks_port}"
-    return {**base, "RELAY_MOCKS_URL": mocks_url, "RELAY_NOTIFY_URL": mocks_url}
+    state = {
+        "MOCK_STATE_FILE": str(REPO_ROOT / "storage" / "mocks.db"),
+        "MOCK_TEST_CONTROLS": "1",
+    }
+    return {**state, **base, "RELAY_MOCKS_URL": mocks_url, "RELAY_NOTIFY_URL": mocks_url}
 
 
 def require_free_port(port: int, host: str = LOOPBACK) -> None:

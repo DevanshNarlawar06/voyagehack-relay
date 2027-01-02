@@ -135,6 +135,7 @@ class ExitRules:
         """Name -> function, as workflows reference them in `uses`."""
         return {
             "rules.exit.route_resignation": self.route_resignation,
+            "rules.exit.approving_managers": self.approving_managers,
             "rules.exit.compute_last_day": self.compute_last_day,
             "rules.exit.compute_fnf_inputs": self.compute_fnf_inputs,
             "rules.exit.issue_relieving_letter": self.issue_relieving_letter,
@@ -149,22 +150,54 @@ class ExitRules:
         assert person is not None
         return emp, person
 
-    def route_resignation(self, employee_code: str) -> dict[str, Any]:
-        """Find the leaver and the manager who must accept the resignation (a reserved decision)."""
+    def approving_managers(self, employee_code: str) -> dict[str, Any]:
+        """Managers who can accept a resignation when the leaver's own can't. Never the leaver."""
+        with self.sessions() as s:
+            rows = s.execute(
+                select(m.Employee.employee_code, m.Person.full_name, m.User.roles)
+                .join(m.Person, m.Person.id == m.Employee.person_id)
+                .join(m.User, m.User.person_id == m.Employee.person_id)
+                .where(
+                    m.Employee.state == m.EmployeeState.ACTIVE,
+                    m.Employee.employee_code.is_not(None),
+                    m.Employee.employee_code != employee_code,
+                )
+                .order_by(m.Person.full_name)
+            ).all()
+        return {
+            "choices": [
+                {"value": str(code), "label": f"{name} ({code})"}
+                for code, name, roles in rows
+                if "manager" in roles
+            ]
+        }
+
+    def route_resignation(
+        self, employee_code: str, picked_manager: str | None = None
+    ) -> dict[str, Any]:
+        """Find the leaver and the manager who must accept the resignation (a reserved decision).
+
+        `picked_manager` is who HR chose when the record has no manager able to accept.
+        """
         with self.sessions() as s:
             emp = s.scalar(select(m.Employee).where(m.Employee.employee_code == employee_code))
             if emp is None or emp.state not in (m.EmployeeState.ACTIVE, m.EmployeeState.NOTICE):
                 raise PermanentError(f"no active employee {employee_code}")
             person = s.get(m.Person, emp.person_id)
             assert person is not None
-            manager = s.get(m.Employee, emp.manager_id) if emp.manager_id else None
+            if picked_manager:
+                manager = s.scalar(
+                    select(m.Employee).where(m.Employee.employee_code == picked_manager)
+                )
+            else:
+                manager = s.get(m.Employee, emp.manager_id) if emp.manager_id else None
             manager_person = s.get(m.Person, manager.person_id) if manager else None
             manager_user = (
                 s.scalar(select(m.User).where(m.User.person_id == manager.person_id))
                 if manager
                 else None
             )
-            if manager_user is None:
+            if manager_user is None or "manager" not in manager_user.roles:
                 raise PermanentError(f"{employee_code} has no manager who can accept")
             return {
                 "employee_id": str(emp.id),
@@ -264,6 +297,7 @@ class ExitRules:
             "unused_leave": leave,
             "notice_shortfall_days": int(notice_shortfall_days),
             "paid_only_after": "payroll.fnf.signoff",
+            "amount_known": annual is not None,
             "sources": [*gratuity["sources"], *leave["sources"], exit_table["source"]],
         }
 

@@ -27,6 +27,7 @@ from relay.connectors.faults import HttpFaultControl
 from relay.connectors.http import load_connectors
 from relay.core.audit.verifier import verify_chain
 from relay.core.audit.writer import policy_audit_hook
+from relay.core.engine.engine import EventResult
 from relay.core.errors import TransientError
 from relay.core.policy import PolicyService
 from relay.db import models as m
@@ -75,6 +76,18 @@ class FakeEngine:
     ) -> list[UUID]:
         self.started.append((event, dict(payload)))
         return [uuid.uuid4()]
+
+    def receive_event(
+        self,
+        event: str,
+        payload: Mapping[str, Any],
+        *,
+        actor: str,
+        subject_id: str,
+        event_id: str | None = None,
+    ) -> EventResult:
+        runs = self.handle_event(event, payload, actor=actor, subject_id=subject_id)
+        return EventResult(runs, [])
 
     def cancel_run(self, run_id: UUID, *, actor: str, reason: str) -> None:
         self.cancelled.append(run_id)
@@ -507,7 +520,7 @@ def test_inbox_shows_a_task_as_the_engine_stored_it(api: Api) -> None:
     api.task(context_packet=packet)
     response = api.client("hr_ops").get("/api/v1/tasks")
     shown = next(t for t in response.json() if t["context_packet"]["summary"] == "Names differ.")
-    assert shown["title"] == "Conflict: employee verify"
+    assert shown["title"] == "Check the joiner's details"
     assert shown["context_packet"]["from_analysis"] is True
     assert shown["context_packet"]["likely_cause"] == "Initials"
     assert shown["context_packet"]["suggested_option"] == "accept"

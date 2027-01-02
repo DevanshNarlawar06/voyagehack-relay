@@ -218,7 +218,6 @@ class ScenarioPlayer:
                 user_id=self._user_with_role("hr_ops"),
                 option="override",
                 reason="Checked with the joiner and the offer letter; record corrected",
-                output={"verified": True, "resolved_by_hr": True},
             )
         elif task.kind is m.HumanTaskKind.LOW_CONFIDENCE:
             decide(task.id, user_id=self._user_with_role(task.assignee_role), option="accept")
@@ -227,7 +226,7 @@ class ScenarioPlayer:
         elif task.kind in (m.HumanTaskKind.OUTAGE, m.HumanTaskKind.EXCEPTION):
             if self.faults is not None:
                 asyncio.run(self.faults.clear())  # the outage window ends
-            decide(task.id, user_id=self._user_with_role("hr_ops"), option="retry")
+            decide(task.id, user_id=self._user_with_role(task.assignee_role), option="retry")
         else:
             return False
         return True
@@ -274,6 +273,8 @@ class ScenarioPlayer:
             for task in self._open_tasks(run_id):
                 progressed |= self._decide(task, kinds)
             if self._waiting_for(run_id, "policy_acknowledgements"):
+                # The policies come with a link of their own.
+                token = unseal(self._run(run_id).context["ctx"]["policy_invite"]["token"])
                 acknowledged = self.api.post(
                     "/api/v1/policies/acknowledgements", json={"token": str(token)}
                 )

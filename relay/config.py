@@ -86,8 +86,13 @@ class EngineConfig(_Strict):
 
 
 class SlaDefaults(_Strict):
+    """Deadlines for a task whose step sets none of its own. An overdue HR Ops task goes to
+    `escalate_hr_to`, any other to `escalate_to`."""
+
     remind_at: list[str]
     escalate_after: str
+    escalate_to: str = "hr_ops"
+    escalate_hr_to: str = "hr_admin"
 
 
 class OcrConfig(_Strict):

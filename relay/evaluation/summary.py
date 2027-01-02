@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from relay.config import EvaluationConfig
 from relay.db import models as m
 
+PROBLEMS = frozenset({"fail", "incomplete", "unable_to_verify"})
+
 
 class EvaluationTotals(BaseModel):
     """`failed_checks` counts runs per failed check."""
@@ -21,6 +23,7 @@ class EvaluationTotals(BaseModel):
     awaiting_review: int = 0
     problems_found: int = 0
     failed_checks: dict[str, int] = {}
+    results: dict[str, int] = {}  # runs per business result, such as `verified`
 
 
 class EvaluationSummary(EvaluationTotals):
@@ -37,7 +40,7 @@ def awaiting_review(row: m.RunEvaluation) -> bool:
 
 
 def _totals(rows: list[m.RunEvaluation]) -> EvaluationTotals:
-    failed = Counter(c["check"] for row in rows for c in row.checks if c["result"] == "fail")
+    failed = Counter(c["check"] for row in rows for c in row.checks if c["result"] in PROBLEMS)
     needs_review = sum(row.verdict is m.EvaluationVerdict.NEEDS_REVIEW for row in rows)
     return EvaluationTotals(
         evaluated=len(rows),
@@ -46,6 +49,7 @@ def _totals(rows: list[m.RunEvaluation]) -> EvaluationTotals:
         awaiting_review=sum(awaiting_review(row) for row in rows),
         problems_found=sum(row.review_outcome is m.ReviewOutcome.PROBLEM_FOUND for row in rows),
         failed_checks=dict(failed),
+        results=dict(Counter(row.outcome for row in rows if row.outcome)),
     )
 
 

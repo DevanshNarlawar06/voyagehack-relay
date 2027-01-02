@@ -33,6 +33,7 @@ from relay.core.engine.engine import ESCALATION_ACTION
 from relay.db import models as m
 from relay.evaluation.subject import person_of
 from relay.models.pii_gateway import PiiGateway
+from relay.rules.employment import current_employment
 from relay.slack import cards
 
 # Where a task goes when it is not assigned to a named person who is on Slack.
@@ -390,9 +391,8 @@ class SlackService:
             user = self.user_for(s, slack_user_id)
             if user is None or user.person_id is None or "manager" not in user.roles:
                 return None
-            code = s.scalar(
-                select(m.Employee.employee_code).where(m.Employee.person_id == user.person_id)
-            )
+            employment = current_employment(s, user.person_id)
+            code = employment.employee_code if employment else None
             if code is None:
                 return None
             runs = [

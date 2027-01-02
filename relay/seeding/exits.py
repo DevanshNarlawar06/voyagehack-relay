@@ -206,6 +206,12 @@ class ExitPlayer:
                     except TaskDecisionRefused:
                         outcome.refused_wrong_signer = True
                     self.engine.decide_task(task.id, user_id=finance, option="sign_off")
+                elif code in NO_LAPTOP and task.action == "assets.laptop.lookup":
+                    # No record and no outage: IT says whether there ever was one.
+                    self.engine.decide_task(
+                        task.id, user_id=self._role_user(task.assignee_role),
+                        option="record_exception", reason="They work on their own laptop",
+                    )  # fmt: skip
                 else:  # the asset outage: the window ends, someone in the role retries
                     self._fault(add=False)
                     self.engine.decide_task(

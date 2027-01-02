@@ -22,6 +22,7 @@ from relay.db.models import (
     HumanTask,
     HumanTaskKind,
     HumanTaskStatus,
+    RunEvaluation,
     RunStatus,
     StepKind,
     StepRun,
@@ -44,6 +45,11 @@ class WorkflowMetrics(BaseModel):
     """Metrics over the completed runs of one workflow, or of all. A rate with no runs is None."""
 
     completed_runs: int
+    # Finishing is not the same as achieving: these count what the evaluation confirmed.
+    verified_runs: int
+    exception_runs: int  # confirmed, with something a person recorded as left out or handed on
+    unverified_runs: int  # finished, but the result is missing, wrong, unchecked or not evaluated
+    verified_rate: float | None
     steps_completed: int
     subject_actions: int
     step_automation_rate: float | None
@@ -124,6 +130,15 @@ def _compute(
         ).where(in_scope)
     ).one()
 
+    verified, excepted, unchecked = session.execute(
+        select(
+            func.count().filter(RunEvaluation.outcome == "verified"),
+            func.count().filter(RunEvaluation.outcome == "verified_with_exceptions"),
+            func.count().filter(RunEvaluation.outcome == "not_applicable"),
+        ).where(RunEvaluation.run_id.in_(completed))
+    ).one()
+    checkable = runs - unchecked  # leaves out workflows that promise no result to check
+
     steps, untouched, subject_actions = session.execute(
         select(
             func.count().filter(StepRun.status == StepStatus.SUCCEEDED),
@@ -174,6 +189,10 @@ def _compute(
 
     return WorkflowMetrics(
         completed_runs=runs,
+        verified_runs=verified,
+        exception_runs=excepted,
+        unverified_runs=checkable - verified - excepted,
+        verified_rate=(verified + excepted) / checkable if checkable else None,
         steps_completed=steps,
         subject_actions=subject_actions,
         step_automation_rate=untouched / steps if steps else None,

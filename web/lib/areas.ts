@@ -17,6 +17,7 @@ const BY_WORKFLOW: Record<string, Area> = {
   onboarding: ONBOARDING,
   onboarding_probation: ONBOARDING,
   exit: LEAVING,
+  asset_recovery: LEAVING,
 };
 
 // For a reader who may see a task but not its run.

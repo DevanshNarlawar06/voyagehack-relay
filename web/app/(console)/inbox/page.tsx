@@ -1,29 +1,24 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, CircleCheck } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 
 import { PersonCard } from "@/components/person-card";
+import { DecisionResult, HiddenFacts, OptionInputs, TaskHelp, choiceOf, type Decided } from "@/components/task-parts";
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, buttonVariants, inputStyles } from "@/components/ui";
 import { DueBadge, ProgressTrack, TaskFacts } from "@/components/work";
 import { DueSoon, WorkBoxes } from "@/components/work-boxes";
 import { api, errorMessage } from "@/lib/api";
 import { askOf, groupByArea, groupByAsk, type AreaWork } from "@/lib/areas";
 import { useAuth } from "@/lib/auth";
-import { cn, humanize, roleLabel, slaLabel } from "@/lib/format";
+import { cn, dateTime, humanize, roleLabel, slaLabel } from "@/lib/format";
 import type { DecisionOutput, HumanTask } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
 import { useSubjects, type Subject } from "@/lib/use-subjects";
 import { useTasks } from "@/lib/use-tasks";
-
-/** A person overriding the suggestion, or saying no, must say why (PRD 16.2). */
-function needsReason(task: HumanTask, option: string): boolean {
-  const suggested = task.context_packet.suggested_option;
-  return /reject|override|refer/.test(option) || (Boolean(suggested) && option !== suggested);
-}
 
 const RESIGNATION = "employment.resignation.accept";
 
@@ -72,28 +67,37 @@ function ResignationTerms({
   );
 }
 
-function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (message: string) => void }) {
+function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (decided: Decided) => void }) {
   const client = useQueryClient();
   const [option, setOption] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [releaseDate, setReleaseDate] = useState("");
   const [buyout, setBuyout] = useState(false);
+  const [filled, setFilled] = useState<Record<string, string>>({});
   const isResignation = task.action === RESIGNATION;
   const suggested = task.context_packet.suggested_option;
+  const chosen = option === null ? null : choiceOf(task, option);
+  const inputs = (task.context_packet.inputs ?? []).filter((input) => input.for_option === option);
+  const incomplete = inputs.some((input) => input.required && !filled[input.name]?.trim());
   const decide = useMutation({
     mutationFn: (args: { option: string; reason: string }) => {
       const output: DecisionOutput = {};
       if (isResignation && releaseDate) output.release_date = releaseDate;
       if (isResignation && buyout) output.buyout_agreed = true;
+      for (const input of inputs) {
+        const value = filled[input.name]?.trim();
+        if (value) output[input.name] = value;
+      }
       return api.decideTask(task.id, args.option, args.reason, output);
     },
     onSuccess: (_, args) => {
       void client.invalidateQueries({ queryKey: ["tasks"] });
       void client.invalidateQueries({ queryKey: ["runs"] });
-      onDecided(`${task.title}: ${humanize(args.option)}`);
+      void client.invalidateQueries({ queryKey: ["hires"] });
+      onDecided({ task, label: choiceOf(task, args.option).label });
     },
   });
-  const reasonRequired = option !== null && needsReason(task, option);
+  const reasonRequired = chosen?.needs_reason ?? false;
 
   return (
     <form
@@ -112,11 +116,12 @@ function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (messag
             className={cn("max-sm:w-full", suggested === candidate && option !== candidate && "border-accent text-accent")}
             onClick={() => setOption(candidate)}
           >
-            {humanize(candidate)}
+            {choiceOf(task, candidate).label}
             {suggested === candidate && " (suggested)"}
           </Button>
         ))}
       </div>
+      {chosen?.effect && <p className="text-sm text-muted-foreground">{chosen.effect}</p>}
       {option && isResignation && (
         <ResignationTerms
           id={task.id}
@@ -126,6 +131,12 @@ function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (messag
           onBuyout={setBuyout}
         />
       )}
+      <OptionInputs
+        id={task.id}
+        inputs={inputs}
+        values={filled}
+        onChange={(name, value) => setFilled((current) => ({ ...current, [name]: value }))}
+      />
       {option && (
         <div>
           <label className="block text-sm font-semibold" htmlFor={`reason-${task.id}`}>
@@ -143,9 +154,9 @@ function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (messag
             type="submit"
             variant="primary"
             className="mt-2 max-sm:w-full"
-            disabled={decide.isPending || (reasonRequired && !reason.trim())}
+            disabled={decide.isPending || incomplete || (reasonRequired && !reason.trim())}
           >
-            Record decision: {humanize(option)}
+            Record decision: {chosen?.label}
           </Button>
         </div>
       )}
@@ -158,7 +169,7 @@ function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (messag
   );
 }
 
-function TaskDetail({ task, subject, now, onDecided }: { task: HumanTask; subject: Subject; now: number; onDecided: (message: string) => void }) {
+function TaskDetail({ task, subject, now, onDecided }: { task: HumanTask; subject: Subject; now: number; onDecided: (decided: Decided) => void }) {
   const { hasRole } = useAuth();
   const canDecide = hasRole(task.assignee_role);
   const packet = task.context_packet;
@@ -172,7 +183,7 @@ function TaskDetail({ task, subject, now, onDecided }: { task: HumanTask; subjec
           <div className="min-w-0">
             <h1 className="font-sans text-xl leading-snug font-semibold tracking-normal">{task.title}</h1>
             <p className="text-sm text-muted-foreground">
-              {[subject.name, subject.detail].filter(Boolean).join(", ") || humanize(task.kind)}
+              {[subject.name, subject.detail, !applicant && task.workflow].filter(Boolean).join(", ") || humanize(task.kind)}
             </p>
           </div>
         </div>
@@ -189,7 +200,9 @@ function TaskDetail({ task, subject, now, onDecided }: { task: HumanTask; subjec
         </p>
         {packet.likely_cause && <p className="mt-1.5 text-muted-foreground">Likely cause: {packet.likely_cause}</p>}
       </div>
+      {!applicant && <TaskHelp task={task} />}
       {!applicant && <TaskFacts facts={packet.facts} />}
+      {!applicant && canDecide && <HiddenFacts task={task} />}
       {applicant ? (
         <Link href={subject.href} className={cn(buttonVariants({ variant: canDecide ? "primary" : "secondary" }), "max-sm:w-full")}>
           Open {subject.name}
@@ -210,9 +223,10 @@ function TaskDetail({ task, subject, now, onDecided }: { task: HumanTask; subjec
           <p>
             For {roleLabel(task.assignee_role)}
             {packet.rule && <>. Rule: {packet.rule}</>}
+            {task.created_at && <>. Opened {dateTime(task.created_at)}</>}
           </p>
           {run && <ProgressTrack done={run.steps_done} total={run.steps_total} holder={canDecide ? "you" : "person"} />}
-          {task.run_id && (
+          {task.run_id && task.may_open_run !== false && (
             <Link href={`/runs/${task.run_id}`} className="inline-block font-semibold text-accent hover:underline">
               View run
             </Link>
@@ -321,7 +335,7 @@ function InboxContent() {
   const now = useNow();
   const { query: tasks, all, mine, others } = useTasks(3_000);
   const { runs, subjectOf, taskArea } = useSubjects();
-  const [recorded, setRecorded] = useState<string | null>(null);
+  const [recorded, setRecorded] = useState<Decided | null>(null);
 
   const areas = groupByArea(mine, others, taskArea);
   const chosen = all.find((task) => task.id === params.get("task"));
@@ -343,12 +357,7 @@ function InboxContent() {
           description={open ? undefined : mine.length > 0 ? "Open a box to see who is waiting for you." : undefined}
         />
       )}
-      {recorded && !chosen && (
-        <p role="status" className="mb-6 flex items-center gap-2 rounded-lg bg-agent-tint px-4 py-3 text-sm font-semibold text-agent-ink">
-          <CircleCheck className="size-[18px] shrink-0" aria-hidden />
-          Decision recorded. {recorded}
-        </p>
-      )}
+      {recorded && !chosen && <DecisionResult key={recorded.task.id} decided={recorded} />}
       {(tasks.isPending || (tasks.isSuccess && runs.isPending)) && <LoadingState label="Loading tasks" />}
       {tasks.isError && <ErrorState error={tasks.error} onRetry={() => tasks.refetch()} />}
       {tasks.data?.length === 0 && (
@@ -360,8 +369,8 @@ function InboxContent() {
           task={chosen}
           subject={subjectOf(chosen)}
           now={now}
-          onDecided={(message) => {
-            setRecorded(message);
+          onDecided={(decided) => {
+            setRecorded(decided);
             // Back to the box while it still holds something for the reader.
             const more = home && home.mine.some((task) => task.id !== chosen.id);
             router.replace(more ? `/inbox?box=${encodeURIComponent(home.id)}` : "/inbox");

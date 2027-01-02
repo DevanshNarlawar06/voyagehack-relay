@@ -30,6 +30,7 @@ import type {
   Hire,
   HireManager,
   HumanTask,
+  JoinerStep,
   KillScope,
   KillSwitch,
   MetricsSummary,
@@ -41,6 +42,7 @@ import type {
   RunEvaluation,
   RunSummary,
   Session,
+  TaskResult,
   User,
   VerifyResult,
 } from "@/lib/types";
@@ -160,6 +162,8 @@ function createHttpApi(baseUrl: string): RelayApi {
     tasks: () => request<HumanTask[]>("/tasks?mine=true"),
     decideTask: (id, option, reason, output) =>
       post<HumanTask>(`/tasks/${encodeURIComponent(id)}/decide`, { option, reason, output: output ?? {} }),
+    revealTask: (id) => post<Record<string, string>>(`/tasks/${encodeURIComponent(id)}/reveal`),
+    taskResult: (id) => request<TaskResult>(`/tasks/${encodeURIComponent(id)}/result`),
     policies: () => request<PolicyPackSummary[]>("/policies"),
     policy: (pack) => request<PolicyPack>(`/policies/${encodeURIComponent(pack)}`),
     saveDraft: (pack, content, tests) =>
@@ -195,6 +199,7 @@ function createHttpApi(baseUrl: string): RelayApi {
     hireManagers: () => request<HireManager[]>("/hires/managers"),
     createHire: (hire) => post<Hire>("/hires", hire),
     startOnboarding: (ref) => post<{ run_id: string }>(`/hires/${encodeURIComponent(ref)}/onboarding`),
+    joinerLink: (ref) => post<{ token: string }>(`/hires/${encodeURIComponent(ref)}/link`),
     startExit: (resignation) =>
       post<{ run_ids: string[] }>("/events", {
         event: "employment.resignation.submitted",
@@ -205,9 +210,14 @@ function createHttpApi(baseUrl: string): RelayApi {
     createChatLinkCode: (app) => post<ChatLinkCode>(`/chat-apps/${app}/code`),
     disconnectChatApp: (app) => request<void>(`/chat-apps/${app}`, { method: "DELETE" }),
     dataRequests: () => request<DataRequest[]>("/data-requests"),
-    raiseDataRequest: (type, details) =>
-      post<{ id: string; run_id: string | null }>("/data-requests", { type, details: details || null }),
+    raiseDataRequest: (type, details, change) =>
+      post<{ id: string; run_id: string | null }>("/data-requests", { type, details: details || null, ...change }),
     chat: (text, confidential) => post<ChatReply>("/chat", { text, confidential: confidential ?? false }),
+    openDataCopy: (id) => request<Record<string, unknown>>(`/data-requests/${encodeURIComponent(id)}/export`),
+    joinerStep: (token) => post<JoinerStep>("/documents/links/step", { token }),
+    acceptPolicies: async (token) => {
+      await post("/policies/acknowledgements", { token });
+    },
     uploadDocuments: async (token, files, consents) => {
       // Multipart, so the browser sets the header. The signed link is the credential, not a session.
       const form = new FormData();

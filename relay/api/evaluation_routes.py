@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -12,12 +12,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from relay.api.deps import Auth, Db, Services
-from relay.api.views import subject_label, team_subject_ids
+from relay.api.views import about_one_of, subject_label, team_subject_ids
 from relay.core.audit.writer import AuditEntry, append_event
 from relay.db import models as m
-from relay.evaluation.checks import Check
+from relay.evaluation.checks import BusinessResult, Check
 from relay.evaluation.subject import person_of
-from relay.evaluation.summary import EvaluationSummary, awaiting_review, summarize
+from relay.evaluation.summary import PROBLEMS, EvaluationSummary, awaiting_review, summarize
 
 router = APIRouter(prefix="/api/v1", tags=["evaluations"])
 
@@ -30,6 +30,7 @@ class EvaluationOut(BaseModel):
     run_id: UUID
     verdict: m.EvaluationVerdict
     checks: list[Check]
+    outcome: BusinessResult | None  # None for a result from before this was checked
     sampled: bool
     awaiting_review: bool
     evaluated_at: datetime
@@ -64,6 +65,7 @@ def _out(session: Session, row: m.RunEvaluation) -> EvaluationOut:
         run_id=row.run_id,
         verdict=row.verdict,
         checks=[Check.model_validate(c) for c in row.checks],
+        outcome=cast("BusinessResult | None", row.outcome),
         sampled=row.sampled,
         awaiting_review=awaiting_review(row),
         evaluated_at=row.evaluated_at,
@@ -87,9 +89,7 @@ def get_evaluation(run_id: UUID, auth: Auth, session: Db) -> EvaluationOut | Non
         auth.require("runs.read.team")
         scope = team_subject_ids(session, auth.user)
     run = session.get(m.WorkflowRun, run_id)
-    if run is None or (
-        scope is not None and (run.subject_type != "employee" or run.subject_id not in scope)
-    ):
+    if run is None or (scope is not None and not about_one_of(run, scope)):
         raise _not_found("This run")
     row = session.scalar(select(m.RunEvaluation).where(m.RunEvaluation.run_id == run_id))
     return _out(session, row) if row else None
@@ -125,7 +125,7 @@ def list_awaiting_review(
             subject_label=subject_label(run),
             verdict=row.verdict,
             sampled=row.sampled,
-            failed_checks=[c["check"] for c in row.checks if c["result"] == "fail"],
+            failed_checks=[c["check"] for c in row.checks if c["result"] in PROBLEMS],
             evaluated_at=row.evaluated_at,
         )
         for row, run in rows

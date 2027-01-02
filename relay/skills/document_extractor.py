@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections.abc import Mapping
 from datetime import date, datetime
 from typing import Any
@@ -56,7 +57,11 @@ def _is_valid_account(value: str) -> bool:
 
 
 def _is_valid_name(value: str) -> bool:
-    return bool(re.fullmatch(r"[A-Za-z][A-Za-z .'-]{1,99}", value)) and " " in value.strip()
+    # One word is a whole name for many people, and names are written in many scripts.
+    letters = all(
+        c.isalpha() or unicodedata.category(c) in ("Mn", "Mc") or c in " .'-" for c in value
+    )
+    return letters and 2 <= len(value.strip()) <= 100 and value[0].isalpha()
 
 
 def _is_valid_dob(value: str) -> bool:

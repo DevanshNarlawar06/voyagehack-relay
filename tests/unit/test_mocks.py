@@ -1,6 +1,7 @@
 """Contract tests for every mock op, the three idempotency modes and every fault mode."""
 
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -344,3 +345,82 @@ def test_every_spec_has_a_unique_prefix_and_collection() -> None:
     specs: list[SystemSpec] = list(SYSTEMS)
     assert len({s.id_prefix for s in specs}) == len(specs)
     assert len({s.name for s in specs}) == len(specs)
+
+
+def _kept(tmp_path: Path, *, controls: bool = True) -> TestClient:
+    """A service whose state is in a file, as it runs for a demo. Calling it again is a restart."""
+    settings = MockSettings(
+        slow_seconds=0,
+        timeout_seconds=0,
+        state_file=str(tmp_path / "state" / "systems.db"),
+        test_controls=controls,
+    )
+    return TestClient(create_app(settings))
+
+
+LAPTOP = {"client_reference": "run-1", "employee_code": "TBO1", "sku": "LAT-5450"}
+ORDER = {"headers": {"Idempotency-Key": "order-1"}, "json": LAPTOP}
+
+
+def test_records_and_remembered_calls_survive_a_restart(tmp_path: Path) -> None:
+    first = _kept(tmp_path).post("/assets/laptops", **ORDER).json()
+    again = _kept(tmp_path)
+    assert again.get("/assets/laptops", params={"employee_code": "TBO1"}).json()["items"] == [first]
+    repeat = again.post("/assets/laptops", **ORDER)
+    assert repeat.json()["id"] == first["id"]  # not a second laptop
+    other = again.post(
+        "/assets/laptops",
+        headers={"Idempotency-Key": "order-2"},
+        json=LAPTOP | {"employee_code": "TBO2"},
+    )
+    assert other.json()["id"] != first["id"]  # numbering goes on
+
+
+def test_a_changed_status_survives_a_restart(tmp_path: Path) -> None:
+    service = _kept(tmp_path)
+    laptop = service.post("/assets/laptops", **ORDER).json()
+    done = service.post(f"/assets/laptops/{laptop['id']}/recover", json={})
+    assert done.status_code == 200, done.text
+    (kept,) = _kept(tmp_path).get("/assets/laptops").json()["items"]
+    assert kept["status"] == "recovered"
+
+
+def test_a_system_can_be_made_to_disagree_and_keeps_it(tmp_path: Path) -> None:
+    service = _kept(tmp_path)
+    laptop = service.post("/assets/laptops", **ORDER).json()
+    url = f"/_control/systems/assets/{laptop['id']}"
+    assert service.patch(url, json={"status": "lost", "id": "x"}).json()["id"] == laptop["id"]
+    assert _kept(tmp_path).get("/assets/laptops").json()["items"][0]["status"] == "lost"
+    assert service.delete(url).status_code == 204
+    assert service.delete(url).status_code == service.patch(url, json={}).status_code == 404
+    assert _kept(tmp_path).get("/assets/laptops").json()["items"] == []
+
+
+def test_reset_forgets_what_is_on_disk_too(tmp_path: Path) -> None:
+    service = _kept(tmp_path)
+    service.post("/assets/laptops", **ORDER)
+    assert service.post("/_control/reset").status_code == 204
+    assert _kept(tmp_path).get("/assets/laptops").json()["items"] == []
+
+
+def test_kept_state_cannot_be_reset_or_edited_unless_switched_on(tmp_path: Path) -> None:
+    service = _kept(tmp_path, controls=False)
+    laptop = service.post("/assets/laptops", **ORDER).json()
+    url = f"/_control/systems/assets/{laptop['id']}"
+    answers = [
+        service.post("/_control/reset"),
+        service.patch(url, json={"status": "lost"}),
+        service.delete(url),
+    ]
+    assert [a.status_code for a in answers] == [403, 403, 403]
+    assert service.get("/assets/laptops").json()["items"] == [laptop]
+
+
+def test_settings_from_the_environment_protect_kept_state(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MOCK_STATE_FILE", raising=False)
+    monkeypatch.delenv("MOCK_TEST_CONTROLS", raising=False)
+    assert MockSettings.from_env().state_file is None and MockSettings.from_env().test_controls
+    monkeypatch.setenv("MOCK_STATE_FILE", "/data/mocks.db")
+    assert not MockSettings.from_env().test_controls
+    monkeypatch.setenv("MOCK_TEST_CONTROLS", "1")
+    assert MockSettings.from_env().test_controls

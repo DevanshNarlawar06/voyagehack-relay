@@ -80,7 +80,7 @@ def test_the_worker_evaluates_a_finished_run_once(world: World) -> None:
     run_worker(world.engine, idle_sleep=0, max_passes=3)
     row = _result(world, run_id)
     assert (row.verdict, _reasons(row)) == (m.EvaluationVerdict.PASS, {})
-    assert (row.evaluator_version, row.settings_version) == (1, 1)
+    assert (row.evaluator_version, row.settings_version) == (2, 1)
     with world.sessions() as s:
         events = s.scalars(
             select(m.AuditEvent).where(
@@ -205,10 +205,10 @@ def test_one_broken_run_does_not_stop_the_others(
 
     real = service.collect_facts
 
-    def broken(session: Any, run: m.WorkflowRun) -> Any:
+    def broken(session: Any, run: m.WorkflowRun, *more: Any) -> Any:
         if run.id == runs[0]:
             raise RuntimeError("unreadable")
-        return real(session, run)
+        return real(session, run, *more)
 
     monkeypatch.setattr(service, "collect_facts", broken)
     evaluator: RunEvaluator = build_evaluator(world.engine)
@@ -225,7 +225,7 @@ def test_results_and_reviews_through_the_api(world: World) -> None:
     build_evaluator(world.engine).evaluate_all()
 
     good = hr.get(f"/api/v1/runs/{passed}/evaluation").json()
-    assert (good["verdict"], good["awaiting_review"], len(good["checks"])) == ("pass", False, 6)
+    assert (good["verdict"], good["awaiting_review"], len(good["checks"])) == ("pass", False, 7)
     waiting = hr.get("/api/v1/evaluations/awaiting-review").json()
     assert [(w["run_id"], w["failed_checks"]) for w in waiting] == [(str(cancelled), ["outcome"])]
     totals = hr.get("/api/v1/evaluations/summary").json()

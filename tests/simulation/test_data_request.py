@@ -103,14 +103,16 @@ def test_an_access_request_builds_a_sealed_export_and_tells_the_person(world: Wo
     assert is_sealed(ctx["export"]["package"])  # the record itself never sits in ctx in plain text
     assert ctx["export"]["summary"]["consents"] >= 0
     bodies = [x["body"] for x in world.mocks.get("/notify/messages").json()["items"]]
-    assert any("data export has been prepared" in b for b in bodies)
+    assert any("copy of your data is ready" in b for b in bodies)
 
 
 def test_a_correction_is_decided_by_hr_ops_and_a_rejection_needs_a_reason(world: World) -> None:
     request_id, run_id = _raise(world, "correction", "My surname is Singh, not Sing")
     task = _task(world, run_id)
     assert task.assignee_role == "hr_ops" and task.options == ["approve", "reject"]
-    assert "My surname is Singh, not Sing" in task.context_packet.values()  # HR sees what to fix
+    assert (
+        "My surname is Singh, not Sing" in task.context_packet["facts"].values()
+    )  # HR sees what to fix
     hr_ops = _user(world, "hr.ops@relay.test")
     with pytest.raises(TaskDecisionRefused):
         world.engine.decide_task(task.id, user_id=hr_ops, option="reject")  # no reason
@@ -133,15 +135,30 @@ def test_a_correction_must_say_what_to_correct(world: World) -> None:
         assert response.status_code == 422
 
 
-def test_an_approved_correction_says_hr_will_make_it(world: World) -> None:
+def test_an_approved_correction_stays_open_until_someone_makes_it(world: World) -> None:
+    """Relay can't change an address. Approval used to close the request with nothing done."""
     request_id, run_id = _raise(world, "correction", "Update my address to Pune")
     world.engine.decide_task(
         _task(world, run_id).id, user_id=_user(world, "hr.ops@relay.test"), option="approve"
     )
     world.engine.run_until_idle()
-    status, _, ctx = _state(world, request_id, run_id)
-    assert status == "completed"
-    assert "HR will make it" in ctx["closed"]["message"]  # never claims a change nobody made
+    status, run_status, _ = _state(world, request_id, run_id)
+    assert (status, run_status) == ("in_progress", "waiting")
+    with world.sessions() as s:
+        task = s.scalars(
+            select(m.HumanTask).where(m.HumanTask.run_id == run_id, m.HumanTask.status == "open")
+        ).one()
+    assert (task.action, task.assignee_role) == ("data_request.finish", "hr_ops")
+    world.engine.decide_task(
+        task.id,
+        user_id=_user(world, "hr.ops@relay.test"),
+        option="done",
+        reason="Changed in HR file",
+    )
+    world.engine.run_until_idle()
+    status, run_status, ctx = _state(world, request_id, run_id)
+    assert (status, run_status) == ("completed", "completed")
+    assert "We have corrected" in ctx["closed"]["message"]
 
 
 def test_erasure_is_reserved_for_hr_admin(world: World) -> None:

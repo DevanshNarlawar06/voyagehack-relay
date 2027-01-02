@@ -34,12 +34,12 @@ def test_analysis_reaches_the_person_and_is_marked_as_analysis() -> None:
         "analysis": ANALYSIS,
     }
     title, out = describe(task(m.HumanTaskKind.CONFLICT, "employee.verify", packet), [])
-    assert title == "Conflict: employee verify"
+    assert title == "Check the joiner's details"
     assert out.summary == ANALYSIS["summary"]
     assert out.from_analysis is True
     assert out.likely_cause == "The documents and the record disagree"
     assert out.suggested_option == "a"
-    assert out.facts == {"Fields in question": "pan.name"}
+    assert out.facts == {"What does not match": "name on the PAN card"}
 
 
 def test_a_reason_the_analysis_left_out_stays_on_the_card() -> None:
@@ -55,11 +55,11 @@ def test_without_analysis_the_recorded_reason_is_the_summary() -> None:
         "attributes": {"amount_inr": 210000},
     }
     title, out = describe(task(m.HumanTaskKind.APPROVAL, "assets.laptop.allocate", packet), [])
-    assert title == "Approval: assets laptop allocate"
+    assert title == "Approve a laptop above the normal limit"
     assert out.summary == "Laptops above the limit need approval"
     assert out.from_analysis is False
     assert out.rule == "laptop_high_spend"
-    assert out.facts == {"Amount inr": "210000"}
+    assert out.facts == {"Price": "₹2,10,000"}
 
 
 def test_a_reserved_decision_shows_its_figures_with_names() -> None:
@@ -114,7 +114,7 @@ def test_sealed_values_never_reach_the_person() -> None:
 
 def test_a_packet_with_nothing_in_it_says_so() -> None:
     title, out = describe(task(m.HumanTaskKind.EXCEPTION, "sla.escalation", {}), [])
-    assert title == "Exception: sla escalation"
+    assert title == "This is overdue"
     assert out.summary == "No summary was recorded for this task."
     assert out.facts == {}
 

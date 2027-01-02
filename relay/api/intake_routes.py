@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
@@ -19,6 +19,8 @@ from relay.models.pii_gateway import PiiGateway
 
 router = APIRouter(prefix="/api/v1")
 _UPLOADED = "documents.uploaded"
+_ACKNOWLEDGED = "policies.acknowledged"
+REQUIRED_POLICIES = ("code_of_conduct", "posh", "it_acceptable_use")
 
 
 class LinkIn(BaseModel):
@@ -185,13 +187,41 @@ def upload_documents(
     return UploadOut(documents=documents, resumed=True)
 
 
+class JoinerLinkIn(BaseModel):
+    """The joiner's link. In the body, so it is not written to access logs."""
+
+    token: str
+
+
+class JoinerStepOut(BaseModel):
+    """What the joiner's page should show. `missing` names kinds of document, never a value."""
+
+    step: Literal["documents", "policies", "nothing_now"]
+    missing: list[str] = Field(default_factory=list)
+    policies: list[str] = Field(default_factory=list)
+
+
+@router.post("/documents/links/step", tags=["documents"])
+def joiner_step(body: JoinerLinkIn, session: Db, services: Services) -> JoinerStepOut:
+    """What the joiner is asked for right now, so their page shows that and nothing else."""
+    try:
+        link = uploads.claim_link(session, body.token, services.clock(), allow_used=True)
+    except uploads.InvalidLink as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from None
+    waiting, asked = uploads.waiting_for(session, link.run_id)
+    session.rollback()  # only looked
+    if _ACKNOWLEDGED in waiting:
+        return JoinerStepOut(step="policies", policies=list(REQUIRED_POLICIES))
+    if _UPLOADED in waiting and link.used_at is None:
+        return JoinerStepOut(step="documents", missing=asked)
+    return JoinerStepOut(step="nothing_now")
+
+
 class AcknowledgeIn(BaseModel):
     """The joiner's link, and which required policies they read (PRD 5.1 step 17)."""
 
     token: str
-    policies: list[str] = Field(
-        default_factory=lambda: ["code_of_conduct", "posh", "it_acceptable_use"]
-    )
+    policies: list[str] = Field(default_factory=lambda: list(REQUIRED_POLICIES))
 
 
 @router.post("/policies/acknowledgements", tags=["documents"])
@@ -204,6 +234,11 @@ def acknowledge_policies(body: AcknowledgeIn, session: Db, services: Services) -
         link = uploads.claim_link(session, body.token, services.clock(), allow_used=True)
     except uploads.InvalidLink as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from None
+    unread = [p for p in REQUIRED_POLICIES if p not in body.policies]
+    if unread:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Please accept every policy to finish."
+        )
     decision, _ = services.policy.authorize(
         session,
         ActionRequest(
