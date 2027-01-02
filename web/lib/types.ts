@@ -330,6 +330,16 @@ export interface EmployeeRecord extends EmployeeSummary {
   runs?: RunLink[];
 }
 
+export type DocumentStatus = "verified" | "being_checked" | "needs_a_look" | "not_received";
+
+/** Where one joiner document stands. `id` is null when nothing was received. */
+export interface DocumentCheck {
+  id: string | null;
+  category: string;
+  status: DocumentStatus;
+  can_open: boolean;
+}
+
 export type OfferStatus = "awaiting_approval" | "approved" | "rejected" | "not_approved";
 
 /** Someone who accepted an offer, before and after onboarding starts. */
@@ -762,6 +772,11 @@ export interface RelayApi {
   joinerLink(candidateRef: string): Promise<JoinLink>;
   myOnboarding(): Promise<MyOnboarding>;
   myOnboardingLink(): Promise<{ todo: "documents" | "policies"; token: string }>;
+  employeeDocuments(employeeId: string): Promise<DocumentCheck[]>;
+  runDocuments(runId: string): Promise<DocumentCheck[]>;
+  /** The uploaded file. The server records who opened it. */
+  openDocument(id: string): Promise<Blob>;
+  acknowledgePolicies(token: string, policies: string[]): Promise<void>;
   /** Say what an import would do. Saves nothing. */
   checkImport(files: File[], choices: ImportChoices, agreed: boolean): Promise<ImportCheck>;
   runImport(files: File[], choices: ImportChoices, agreed: boolean, fingerprint: string): Promise<ImportResult>;

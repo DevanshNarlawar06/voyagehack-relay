@@ -13,6 +13,7 @@ import type {
   WorkflowRow,
   WorkflowVersion,
   DataRequest,
+  DocumentCheck,
   AuditEvent,
   ChatApp,
   ChatLinkCode,
@@ -78,7 +79,7 @@ export function storeSession(session: Session | null): void {
 }
 
 function createHttpApi(baseUrl: string): RelayApi {
-  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  async function send(path: string, init?: RequestInit): Promise<Response> {
     // A form sets its own content type, with the boundary in it.
     const json = !(init?.body instanceof FormData);
     const token = storedSession()?.token;
@@ -100,6 +101,10 @@ function createHttpApi(baseUrl: string): RelayApi {
       const detail = typeof body?.detail === "string" ? body.detail : `HTTP ${response.status}`;
       throw new ApiError(detail, response.status);
     }
+    return response;
+  }
+  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    const response = await send(path, init);
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }
@@ -210,6 +215,12 @@ function createHttpApi(baseUrl: string): RelayApi {
     joinerLink: (ref) => post(`/hires/${encodeURIComponent(ref)}/sign-in-link`),
     myOnboarding: () => request("/me/onboarding"),
     myOnboardingLink: () => post("/me/onboarding/link"),
+    employeeDocuments: (id) => request<DocumentCheck[]>(`/employees/${encodeURIComponent(id)}/documents`),
+    runDocuments: (id) => request<DocumentCheck[]>(`/runs/${encodeURIComponent(id)}/documents`),
+    openDocument: async (id) => (await send(`/documents/${encodeURIComponent(id)}/file`)).blob(),
+    acknowledgePolicies: async (token, policies) => {
+      await post("/policies/acknowledgements", { token, policies });
+    },
     checkImport: (files, choices, agreed) => upload<ImportCheck>("/imports/check", files, choices, agreed),
     runImport: (files, choices, agreed, fingerprint) =>
       upload<ImportResult>("/imports", files, choices, agreed, fingerprint),

@@ -11,6 +11,7 @@ from relay.api.access_routes import router as access_router
 from relay.api.chat_app_routes import router as chat_app_router
 from relay.api.company_routes import router as company_router
 from relay.api.deps import ApiServices
+from relay.api.document_routes import router as document_router
 from relay.api.evaluation_routes import router as evaluation_router
 from relay.api.hiring_routes import router as hiring_router
 from relay.api.import_routes import router as import_router
@@ -44,4 +45,5 @@ def create_app(services: ApiServices) -> FastAPI:
     app.include_router(chat_app_router)
     app.include_router(import_router)
     app.include_router(access_router)
+    app.include_router(document_router)
     return app

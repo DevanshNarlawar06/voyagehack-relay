@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
@@ -53,8 +54,11 @@ function UploadForm() {
         <CheckCircle2 className="size-7 text-good" aria-hidden />
         <h1 className="font-semibold">Thank you, we have your documents</h1>
         <p className="text-sm text-muted-foreground">
-          {upload.data.documents.length} received. There is nothing else you need to do here, and this link no longer works.
+          {upload.data.documents.length} received. You cannot send more files with this link.
         </p>
+        <Link href={`/acknowledge?token=${encodeURIComponent(token)}`} className="mt-2 text-sm font-semibold text-accent hover:underline">
+          Next: read our policies
+        </Link>
       </Card>
     );
   }
