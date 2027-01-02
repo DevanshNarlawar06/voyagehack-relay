@@ -17,7 +17,7 @@ from relay.skills.base import SkillManifest, load_manifest, load_prompt
 _CAUSES = {
     "conflict": "The documents and the record disagree",
     "outage": "An outside system is not responding",
-    "exception": "An outside system refused the request",
+    "exception": "Something is missing or was refused",
     "low_confidence": "The extraction could not be verified",
 }
 
@@ -26,11 +26,10 @@ def template_packet(inputs: Mapping[str, Any]) -> dict[str, Any]:
     """Build the packet from facts alone. This is also the result when no model is available."""
     kind = str(inputs.get("kind", "exception"))
     reason = str(inputs.get("reason", "No reason was recorded."))
-    step = str(inputs.get("step", "this step"))
     fields = [str(f) for f in inputs.get("fields") or []]
     detail = f" Fields in question: {', '.join(fields)}." if fields else ""
     return {
-        "summary": f"{step} needs a decision. {reason}{detail}",
+        "summary": f"{reason}{detail}",
         "likely_cause": _CAUSES.get(kind, "Needs review"),
         "suggested_option": None,
         "evidence_refs": [str(ref) for ref in inputs.get("evidence_refs") or []],

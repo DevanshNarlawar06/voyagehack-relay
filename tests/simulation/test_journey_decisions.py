@@ -196,3 +196,25 @@ def test_people_outside_a_task_cannot_see_or_decide_it(journey: Journey) -> None
         assert str(task.id) not in client.get("/api/v1/tasks").text
         assert client.post(f"/api/v1/tasks/{task.id}/reveal").status_code in (403, 404)
         journey.decide(task, "accept", by=email, expect=403)
+
+
+def test_a_person_opens_their_own_copy_and_nobody_elses(journey: Journey) -> None:
+    request_id, _ = _ask(journey, "access")
+    url = f"/api/v1/data-requests/{request_id}/export"
+    mine = journey.login("neha.singh@relay.test").get(url)
+    assert mine.status_code == 200 and mine.json()["person"]["full_name"] == "Neha Singh"
+    assert journey.login("meera.kulkarni@relay.test").get(url).status_code == 403
+    (opened,) = journey.audit("data_request.export.open")
+    assert opened.data["own"] is True
+
+
+def test_a_task_explains_itself_without_the_engines_own_words(journey: Journey) -> None:
+    run_id = uuid.UUID(journey.resign("TBO1019")["run_ids"][0])
+    packet = journey.shown(journey.task(run_id))["context_packet"]
+    assert "reserved decision" not in packet["summary"] and packet["summary"] == packet["help"]
+    assert packet["facts"]["Asked to buy out the notice"] == "No"
+    joining = journey.onboard("Ira Menon")
+    journey.upload(joining, {"pan": journey.cards("Ira Menon")["pan"]})
+    packet = journey.shown(journey.task(joining))["context_packet"]
+    assert packet["summary"].startswith("The joiner has not given everything needed: ")
+    assert packet["likely_cause"] is None  # Relay knows the cause, so it does not guess one

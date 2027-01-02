@@ -11,7 +11,7 @@ from typing import Any
 
 from relay.api.schemas import ChoiceOut, ContextPacketOut, InputOption, InputOut
 from relay.core.engine.sealed import is_sealed
-from relay.core.policy.evaluate import ALLOWED
+from relay.core.policy.evaluate import ALLOWED, RESERVED
 from relay.db import models as m
 from relay.rules.it import format_inr
 
@@ -82,7 +82,7 @@ def _facts(packet: Mapping[str, Any], names: Sequence[str]) -> dict[str, str]:
     facts: dict[str, str] = {}
     stored = packet.get("facts")
     if isinstance(stored, Mapping):
-        facts.update({str(k): str(v) for k, v in stored.items()})
+        facts.update({str(k): _plain(v) for k, v in stored.items() if v is not None})
     fields = packet.get("fields")
     if isinstance(fields, list) and fields:
         facts["What does not match"] = ", ".join(_FIELDS.get(str(f), str(f)) for f in fields)
@@ -100,6 +100,10 @@ def _facts(packet: Mapping[str, Any], names: Sequence[str]) -> dict[str, str]:
     if facts.get("Amount inr", "").isdigit():
         facts["Amount inr"] = format_inr(int(facts["Amount inr"]))
     return {plain_name(k): v for k, v in facts.items() if k not in _INTERNAL}
+
+
+def _plain(value: Any) -> str:
+    return ("Yes" if value else "No") if isinstance(value, bool) else str(value)
 
 
 # Words for what the engine calls things. Internal counters are left out.
@@ -245,9 +249,15 @@ def describe(task: m.HumanTask, context_names: Sequence[str]) -> tuple[str, Cont
     packet = task.context_packet or {}
     analysis = _analysis(packet)
     recorded = packet.get("summary") or packet.get("reason") or packet.get("policy_reason")
-    if recorded == ALLOWED:  # true of every allowed step, so it explains nothing here
+    help_text = packet.get("help")
+    # Written for the log: true of every step like it, so it explains nothing to a person.
+    if recorded == ALLOWED or (help_text and RESERVED in str(recorded)):
         recorded = None
-    summary = analysis.get("summary") or recorded or packet.get("help") or NO_SUMMARY
+    # A problem Relay found itself says exactly what is wrong. Nothing needs guessing.
+    known = bool(packet.get("problem")) and bool(recorded)
+    if known:
+        analysis = {}
+    summary = analysis.get("summary") or recorded or help_text or NO_SUMMARY
     facts = {name: value for name, value in _facts(packet, context_names).items() if value != ""}
     if analysis.get("summary") and recorded and str(recorded) not in str(summary):
         facts["Recorded reason"] = str(recorded)
@@ -259,7 +269,7 @@ def describe(task: m.HumanTask, context_names: Sequence[str]) -> tuple[str, Cont
     return str(title), ContextPacketOut(
         summary=str(summary),
         from_analysis=bool(analysis.get("summary")),
-        likely_cause=analysis.get("likely_cause") or packet.get("likely_cause"),
+        likely_cause=None if known else analysis.get("likely_cause") or packet.get("likely_cause"),
         suggested_option=suggested_option(packet),
         facts=facts,
         rule=_rule(packet),

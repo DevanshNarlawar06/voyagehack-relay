@@ -22,6 +22,7 @@ from relay.core.policy.types import ActionRequest, Decision
 
 CONFIDENCE_FALLBACK_ROLE = "hr_ops"
 ALLOWED = "all policy checks passed"
+RESERVED = "is a reserved decision for"
 
 
 @dataclass(frozen=True)
@@ -165,7 +166,7 @@ def evaluate(req: ActionRequest, ctx: EvaluationContext) -> Decision:
         return _decision(
             ctx,
             "REQUIRE_HUMAN",
-            f"{req.action} is a reserved decision for {approver}",
+            f"{req.action} {RESERVED} {approver}",
             ["reserved"],
             approver,
         )

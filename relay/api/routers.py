@@ -610,8 +610,11 @@ def list_data_requests(auth: Auth, session: Db) -> list[s.DataRequestRowOut]:
 def open_data_request_export(
     request_id: UUID, auth: Auth, session: Db, response: Response
 ) -> dict[str, Any]:
-    """Open a prepared access export to deliver it to the person. HR Admin only; every open is audited."""
-    auth.require("data_request.export.open")
+    """Open a prepared copy of someone's data: the person themself, or HR Admin. Always audited."""
+    asked = session.get(m.DataRequest, request_id)
+    own = asked is not None and asked.person_id == auth.user.person_id
+    # Whoever may ask for their own data may read the answer. Anyone else needs HR Admin's right.
+    auth.require("data_request.create" if own else "data_request.export.open")
     found = views.data_request_export(session, request_id)
     if found is None:
         raise _not_found("An export for this request")
@@ -624,7 +627,7 @@ def open_data_request_export(
             action="data_request.export.open",
             subject_type="person",
             subject_id=str(person_id),
-            data={"data_request_id": str(request_id)},
+            data={"data_request_id": str(request_id), "own": own},
         ),
     )
     session.commit()
