@@ -253,10 +253,8 @@ def describe(task: m.HumanTask, context_names: Sequence[str]) -> tuple[str, Cont
     # Written for the log: true of every step like it, so it explains nothing to a person.
     if recorded == ALLOWED or (help_text and RESERVED in str(recorded)):
         recorded = None
-    # A problem Relay found itself says exactly what is wrong. Nothing needs guessing.
+    # A problem Relay found itself says exactly what is wrong, so no cause is guessed.
     known = bool(packet.get("problem")) and bool(recorded)
-    if known:
-        analysis = {}
     summary = analysis.get("summary") or recorded or help_text or NO_SUMMARY
     facts = {name: value for name, value in _facts(packet, context_names).items() if value != ""}
     if analysis.get("summary") and recorded and str(recorded) not in str(summary):

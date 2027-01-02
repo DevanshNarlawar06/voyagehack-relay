@@ -20,7 +20,7 @@ from relay.core.engine.sealed import unseal
 from relay.db import models as m
 from relay.hiring.service import reason_for_the_record
 
-_NEEDS_REASON = re.compile(r"reject|override|refer|send_back|written_off|not_done|^extend$")
+_NEEDS_REASON = re.compile(r"reject|override|refer|refuse|send_back|written_off|not_done|^extend$")
 # These decide the action itself, so the policy engine must agree this person may take it.
 _DECIDES_THE_ACTION = (m.HumanTaskKind.RESERVED_DECISION, m.HumanTaskKind.APPROVAL)
 _OPEN = (m.HumanTaskStatus.OPEN, m.HumanTaskStatus.CLAIMED)

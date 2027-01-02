@@ -208,6 +208,23 @@ def test_a_person_opens_their_own_copy_and_nobody_elses(journey: Journey) -> Non
     assert opened.data["own"] is True
 
 
+def test_refusing_an_erasure_needs_a_reason(journey: Journey) -> None:
+    request_id, run_id = _ask(journey, "erasure", details="Please erase it")
+    task = journey.task(run_id)
+    refuse = next(
+        c for c in journey.shown(task)["context_packet"]["choices"] if c["option"] != "erase"
+    )
+    assert refuse["needs_reason"]
+    admin = journey.login(journey.email_for(task))
+    silent = admin.post(
+        f"/api/v1/tasks/{task.id}/decide", json={"option": "refuse_retention", "reason": " "}
+    )
+    assert silent.status_code == 422
+    journey.decide(task, "refuse_retention", "Still employed")
+    journey.settle(1)
+    assert _request(journey, request_id).status == "rejected"
+
+
 def test_a_task_explains_itself_without_the_engines_own_words(journey: Journey) -> None:
     run_id = uuid.UUID(journey.resign("TBO1019")["run_ids"][0])
     packet = journey.shown(journey.task(run_id))["context_packet"]
