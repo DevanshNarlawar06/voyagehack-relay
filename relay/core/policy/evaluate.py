@@ -21,6 +21,7 @@ from relay.core.policy.packs import ConditionalRule, PolicySet
 from relay.core.policy.types import ActionRequest, Decision
 
 CONFIDENCE_FALLBACK_ROLE = "hr_ops"
+ALLOWED = "all policy checks passed"
 
 
 @dataclass(frozen=True)
@@ -217,4 +218,4 @@ def evaluate(req: ActionRequest, ctx: EvaluationContext) -> Decision:
                 )  # fmt: skip
 
     # 7. Allow
-    return _decision(ctx, "ALLOW", "all policy checks passed", ["allow"])
+    return _decision(ctx, "ALLOW", ALLOWED, ["allow"])

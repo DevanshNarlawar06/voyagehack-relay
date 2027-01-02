@@ -101,6 +101,9 @@ def test_an_approved_correction_changes_the_record(journey: Journey) -> None:
     request_id, run_id = _ask(journey, "correction", field="phone", new_value="9811122233")
     before = _neha(journey).phone
     task = journey.task(run_id)
+    assert journey.shown(task)["subject"] == "Neha Singh"  # a name, not an id
+    packet = journey.shown(task)["context_packet"]
+    assert "policy checks" not in packet["summary"] and "In their words" not in packet["facts"]
     assert "9811122233" not in str(journey.shown(task))  # shown on request, and that is recorded
     assert "9811122233" in str(journey.login(HR).post(f"/api/v1/tasks/{task.id}/reveal").json())
     journey.decide(task, "approve", "Seen the bill")

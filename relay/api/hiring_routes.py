@@ -11,13 +11,14 @@ from datetime import date
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from relay.api.deps import Auth, Db, Services
 from relay.api.talent_routes import chosen_application, record_offer
+from relay.api.uploads import issue_link
 from relay.core.audit.writer import AuditEntry, append_event
 from relay.core.engine.engine import TriggerRefused
 from relay.db import models as m
@@ -58,6 +59,7 @@ class HireOut(BaseModel):
     offer_status: OfferStatus
     annual_ctc_inr: int | None = None  # only for people who may approve offers
     run_id: UUID | None = None
+    stopped: bool = False  # the onboarding failed or was cancelled, so it can be started again
 
 
 class ManagerOut(BaseModel):
@@ -142,6 +144,15 @@ def list_hires(auth: Auth, session: Db) -> list[HireOut]:
     if not approver:
         auth.require("employee.read")
     tasks, runs = _offer_tasks(session), _runs(session)
+    ended = {
+        run_id
+        for run_id in session.scalars(
+            select(m.WorkflowRun.id).where(
+                m.WorkflowRun.definition_name == "onboarding",
+                m.WorkflowRun.status.in_((m.RunStatus.FAILED, m.RunStatus.CANCELLED)),
+            )
+        )
+    }
     rows = session.execute(
         select(m.Candidate, m.Offer, m.Person.full_name)
         .join(m.Offer, m.Offer.id == m.Candidate.offer_id)
@@ -159,6 +170,7 @@ def list_hires(auth: Auth, session: Db) -> list[HireOut]:
             offer_status=_offer_status(tasks.get(str(candidate.external_ref))),
             annual_ctc_inr=int(offer.ctc["annual_inr"]) if approver else None,
             run_id=runs.get(str(candidate.external_ref)),
+            stopped=runs.get(str(candidate.external_ref)) in ended,
         )
         for candidate, offer, name in rows
     ]
@@ -296,6 +308,41 @@ def create_hire(body: HireIn, auth: Auth, session: Db, services: Services) -> Hi
         joining_date=offer.joining_date,
         offer_status="awaiting_approval",
     )
+
+
+class JoinerLinkOut(BaseModel):
+    """A new link to the joiner's own page."""
+
+    token: str
+
+
+@router.post("/hires/{candidate_ref}/link", status_code=status.HTTP_201_CREATED)
+def joiner_link(
+    candidate_ref: str, auth: Auth, session: Db, services: Services, response: Response
+) -> JoinerLinkOut:
+    """A new link for a joiner who lost theirs. The page shows what they have to do now."""
+    auth.require("documents.request")
+    candidate = session.scalar(select(m.Candidate).where(m.Candidate.external_ref == candidate_ref))
+    run_id = _runs(session).get(candidate_ref)
+    run = session.get(m.WorkflowRun, run_id) if run_id else None
+    if candidate is None or run is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Onboarding has not started for this hire.")
+    if run.status in (m.RunStatus.COMPLETED, m.RunStatus.FAILED, m.RunStatus.CANCELLED):
+        raise HTTPException(status.HTTP_409_CONFLICT, "This onboarding has ended.")
+    token = issue_link(session, candidate.person_id, run.id, services.clock())
+    append_event(
+        session,
+        AuditEntry(
+            actor_type=m.ActorType.HUMAN,
+            actor_id=f"human:{auth.user.email}",
+            action="documents.link.issued",
+            run_id=run.id,
+            data={"candidate_ref": candidate_ref},
+        ),
+    )
+    session.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return JoinerLinkOut(token=token)
 
 
 def _department_head(session: Session, department: str | None) -> str | None:

@@ -11,7 +11,7 @@ from sqlalchemy import select
 from relay.bootstrap import build_engine
 from relay.connectors.http import load_connectors
 from relay.db import models as m
-from tests.simulation.journey import HR, Journey
+from tests.simulation.journey import FINANCE, HR, Journey
 
 pytestmark = pytest.mark.db
 READY = {
@@ -376,6 +376,23 @@ def test_the_policies_come_with_a_link_that_still_works(journey: Journey) -> Non
     assert step["step"] == "policies" and "posh" in step["policies"]
     journey.accept_policies(run_id)
     assert journey.run(run_id).status is m.RunStatus.COMPLETED
+
+
+def test_hr_can_give_a_joiner_who_lost_their_link_a_new_one(journey: Journey) -> None:
+    ref = journey.offer()
+    hr = journey.login(HR)
+    assert hr.post(f"/api/v1/hires/{ref}/link").status_code == 404  # nothing has started
+    run_id = journey.start_onboarding(ref)
+    assert journey.login(FINANCE).post(f"/api/v1/hires/{ref}/link").status_code == 403
+    token = hr.post(f"/api/v1/hires/{ref}/link").json()["token"]
+    step = journey.api.post("/api/v1/documents/links/step", json={"token": token}).json()
+    assert step["step"] == "documents"
+    (issued,) = journey.audit("documents.link.issued")
+    assert issued.run_id == run_id and token not in str(issued.data)
+    journey.engine.cancel_run(run_id, actor="human:test", reason="Withdrawn")
+    assert hr.post(f"/api/v1/hires/{ref}/link").status_code == 409
+    (row,) = [h for h in hr.get("/api/v1/hires").json() if h["candidate_ref"] == ref]
+    assert row["stopped"]  # so the page offers to start it again
 
 
 def test_a_joiner_who_never_answers_becomes_a_task(journey: Journey) -> None:

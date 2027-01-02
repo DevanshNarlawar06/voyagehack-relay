@@ -12,7 +12,7 @@ from uuid import UUID
 
 import yaml
 from sqlalchemy import case, func, select
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import Session, aliased, object_session
 
 from relay.api.schemas import (
     ConsentOut,
@@ -67,9 +67,42 @@ def definition_graph(text: str | None) -> dict[str, GraphNode]:
 
 
 def subject_label(run: m.WorkflowRun) -> str:
-    """Return the run's display label. The engine may set `context.subject_label`."""
-    label = run.context.get("subject_label") if isinstance(run.context, dict) else None
-    return str(label) if label else f"{run.subject_type} {run.subject_id[:8]}"
+    """Return the run's display label.
+
+    A run started without a name has only an id as its label. The name is looked up when it is
+    shown, and never copied into the run, so erasing a person also takes it off the screens.
+    """
+    context = run.context if isinstance(run.context, dict) else {}
+    given = (context.get("trigger") or {}).get("subject_label")
+    label = str(context.get("subject_label") or f"{run.subject_type} {run.subject_id[:8]}")
+    if given and given != run.subject_id:
+        return label
+    return _name_of_subject(run) or label
+
+
+def _name_of_subject(run: m.WorkflowRun) -> str | None:
+    session = object_session(run)
+    if session is None:
+        return None
+    if run.subject_type == "person":
+        person_id = _uuid(run.subject_id)
+        person = session.get(m.Person, person_id) if person_id else None
+        return person.full_name if person else None
+    if run.subject_type == "employee":
+        name: str | None = session.scalar(
+            select(m.Person.full_name)
+            .join(m.Employee, m.Employee.person_id == m.Person.id)
+            .where(m.Employee.employee_code == run.subject_id)
+        )
+        return name
+    return None
+
+
+def _uuid(value: str) -> UUID | None:
+    try:
+        return UUID(value)
+    except ValueError:
+        return None
 
 
 def _run_out(run: m.WorkflowRun, total: int, done: int, cost: Decimal) -> RunOut:

@@ -453,8 +453,7 @@ class DataRequestIn(BaseModel):
             raise ValueError("say which detail is wrong and what it should be")
         if self.field and self.new_value:
             check_detail(self.field, self.new_value)
-            self.details = self.details or "See the new value"
-        if self.type == "correction" and self.details is None:
+        if self.type == "correction" and self.details is None and self.field is None:
             raise ValueError("say what should be corrected")
         return self
 

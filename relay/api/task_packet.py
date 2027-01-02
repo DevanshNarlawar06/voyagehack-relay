@@ -11,6 +11,7 @@ from typing import Any
 
 from relay.api.schemas import ChoiceOut, ContextPacketOut, InputOption, InputOut
 from relay.core.engine.sealed import is_sealed
+from relay.core.policy.evaluate import ALLOWED
 from relay.db import models as m
 from relay.rules.it import format_inr
 
@@ -244,8 +245,10 @@ def describe(task: m.HumanTask, context_names: Sequence[str]) -> tuple[str, Cont
     packet = task.context_packet or {}
     analysis = _analysis(packet)
     recorded = packet.get("summary") or packet.get("reason") or packet.get("policy_reason")
-    summary = analysis.get("summary") or recorded or NO_SUMMARY
-    facts = _facts(packet, context_names)
+    if recorded == ALLOWED:  # true of every allowed step, so it explains nothing here
+        recorded = None
+    summary = analysis.get("summary") or recorded or packet.get("help") or NO_SUMMARY
+    facts = {name: value for name, value in _facts(packet, context_names).items() if value != ""}
     if analysis.get("summary") and recorded and str(recorded) not in str(summary):
         facts["Recorded reason"] = str(recorded)
     title = (
