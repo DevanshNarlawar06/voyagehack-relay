@@ -18,6 +18,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from relay.access.service import become_employee, join_link, joiner_sign_in
 from relay.core.engine.sealed import is_sealed, seal_value
 from relay.core.errors import ConflictError, PermanentError
 from relay.db import models as m
@@ -126,7 +127,9 @@ class HrRules:
         Both are sealed: the token is a credential, so ctx never holds it in plain text. The
         notify connector opens the message only for the outgoing call.
         """
+        from relay.api.deps import signing_secret
         from relay.api.uploads import LINK_LIFETIME, issue_link
+        from relay.config import get_config
 
         with self.sessions.begin() as s:
             emp = s.get(m.Employee, uuid.UUID(employee_id))
@@ -137,12 +140,26 @@ class HrRules:
             token = issue_link(s, emp.person_id, uuid.UUID(run_id), datetime.fromisoformat(now))
             url = f"{WEB_URL}/upload?token={token}"
             hours = int(LINK_LIFETIME.total_seconds() // 3600)
+            sign_in = joiner_sign_in(s, person, by=None)
+            if sign_in is None:  # no email, or the address already signs in as someone else
+                start = (
+                    f"Please upload your PAN, Aadhaar and a bank proof within {hours} hours: {url}"
+                )
+            else:
+                link = join_link(sign_in, datetime.fromisoformat(now), signing_secret(get_config()))
+                start = (
+                    f"Your onboarding page is ready. Open it here (the link works once):\n"
+                    f"{WEB_URL}/join?token={link}\n\n"
+                    f"There, send your PAN, Aadhaar and a bank proof within {hours} hours. "
+                    f"You can also send them without signing in:\n{url}"
+                )
             message = (
-                f"Welcome to TBO, {person.full_name}. Please upload your PAN, Aadhaar and a bank "
-                f"proof here within {hours} hours: {url} . Notice {CONSENT_NOTICE}: we use these "
+                f"Welcome to TBO, {person.full_name}.\n\n{start}\n\n"
+                f"Notice {CONSENT_NOTICE}: we use these "
                 "documents only to verify your identity (onboarding_verification) and to pay your "
-                "salary (payroll_setup). You can withdraw consent at any time from the same page. "
-                f"Once we have checked them, read and accept our policies here: {WEB_URL}/acknowledge?token={token}"
+                "salary (payroll_setup). You can withdraw consent at any time from the same page.\n\n"
+                "Once we have checked them, read and accept our policies here:\n"
+                f"{WEB_URL}/acknowledge?token={token}"
             )
             return {"token": seal_value(token), "message": seal_value(message)}
 
@@ -291,10 +308,18 @@ class HrRules:
                         payload={"employee_code": emp.employee_code},
                     )
                 )
-            first, *_, last = person.full_name.lower().split()
+            if become_employee(s, person.id):  # their documents are checked by now
+                s.add(
+                    m.LifecycleEvent(
+                        employee_id=emp.id,
+                        event_type="sign_in.employee",
+                        payload={"employee_code": emp.employee_code},
+                    )
+                )
+            names = person.full_name.lower().split()
             return {
                 "employee_code": emp.employee_code,
-                "work_email": f"{first}.{last}.{emp.employee_code.lower()}@{CORPORATE_DOMAIN}",
+                "work_email": f"{names[0]}.{names[-1]}.{emp.employee_code.lower()}@{CORPORATE_DOMAIN}",
             }
 
     # ------------------------------------------------------------ step 14

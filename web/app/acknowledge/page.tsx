@@ -5,6 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
+import { BackToMine } from "@/components/back-to-mine";
 import { Logo } from "@/components/logo";
 import { Button, Card } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
@@ -47,6 +48,7 @@ function AcknowledgeForm() {
         <CheckCircle2 className="size-7 text-good" aria-hidden />
         <h1 className="font-semibold">Thank you, that is recorded</h1>
         <p className="text-sm text-muted-foreground">There is nothing else you need to do here. See you on your first day.</p>
+        <BackToMine />
       </Card>
     );
   }

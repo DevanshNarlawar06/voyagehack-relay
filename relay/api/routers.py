@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from relay.access.service import unlisted_ids
 from relay.api import schemas as s
 from relay.api import task_decisions as td
 from relay.api import views
@@ -57,7 +58,8 @@ def demo_users(session: Db, services: Services) -> list[s.UserOut]:
     if not services.config.app.demo_mode:
         raise _not_found("This page")
     users = session.scalars(select(m.User).order_by(m.User.display_name))
-    return [s.UserOut.model_validate(user) for user in users if user.roles]
+    hidden = unlisted_ids(session)
+    return [s.UserOut.model_validate(u) for u in users if u.roles and u.id not in hidden]
 
 
 @router.post("/auth/demo-login", tags=["auth"])

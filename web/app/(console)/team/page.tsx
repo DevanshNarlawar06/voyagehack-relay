@@ -46,7 +46,7 @@ function InviteForm({ roles, onDone }: { roles: string[]; onDone: () => void }) 
         </label>
         <label className="grid gap-1.5">
           Role
-          <select name="role" defaultValue="hr_admin" className={FIELD}>
+          <select name="role" defaultValue="hr_ops" className={FIELD}>
             {roles.map((role) => (
               <option key={role} value={role}>
                 {roleLabel(role)}
@@ -72,7 +72,7 @@ function InviteForm({ roles, onDone }: { roles: string[]; onDone: () => void }) 
   );
 }
 
-function MemberRow({ member }: { member: TeamMember }) {
+function MemberRow({ member, canManage }: { member: TeamMember; canManage: boolean }) {
   const client = useQueryClient();
   const [asking, setAsking] = useState(false);
   const link = useMutation({ mutationFn: () => api.memberLink(member.email) });
@@ -90,7 +90,7 @@ function MemberRow({ member }: { member: TeamMember }) {
       </span>
       {member.you ? (
         <Badge tone="neutral">You</Badge>
-      ) : asking ? (
+      ) : !canManage ? null : asking ? (
         <span className="flex items-center gap-2 text-sm">
           Take away access?
           <Button size="sm" disabled={remove.isPending} onClick={() => remove.mutate()}>
@@ -131,7 +131,7 @@ export default function TeamPage() {
         actions={
           team.data && !adding && (
             <Button variant="primary" onClick={() => setAdding(true)}>
-              Invite someone
+              Add someone
             </Button>
           )
         }
@@ -143,7 +143,7 @@ export default function TeamPage() {
         <Card>
           <ul className="divide-y divide-border">
             {team.data.members.map((member) => (
-              <MemberRow key={member.email} member={member} />
+              <MemberRow key={member.email} member={member} canManage={team.data.can_manage} />
             ))}
           </ul>
         </Card>

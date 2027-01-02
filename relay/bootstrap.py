@@ -27,6 +27,7 @@ from relay.api.app import create_app as create_api
 from relay.api.deps import ApiServices, EngineGateway
 from relay.chat_bootstrap import add_commands, attach_chat_apps
 from relay.config import get_config
+from relay.connectors.brevo import with_mail
 from relay.connectors.faults import HttpFaultControl
 from relay.connectors.http import load_connectors
 from relay.core.audit.writer import policy_audit_hook
@@ -58,7 +59,7 @@ def default_services(engine: EngineGateway | None = None) -> ApiServices:
     return ApiServices(
         policy=PolicyService(audit=policy_audit_hook),
         config=config,
-        connectors=dict(load_connectors()),
+        connectors=with_mail(load_connectors()),
         faults=HttpFaultControl(os.environ.get("RELAY_MOCKS_URL", _DEFAULT_MOCKS_URL)),
         engine=engine,
         intake=skills["intake"],
@@ -82,7 +83,7 @@ def build_deps(
             thresholds[name] = manifest.threshold
     return EngineDeps(
         rules=build_rules(sessions),
-        connectors=dict(connectors) if connectors is not None else dict(load_connectors()),
+        connectors=dict(connectors) if connectors is not None else with_mail(load_connectors()),
         skills=skills,
         clock=clock,
         confidence_thresholds=thresholds,

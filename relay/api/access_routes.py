@@ -37,6 +37,7 @@ class TeamOut(BaseModel):
 
     members: list[MemberOut]
     roles: list[str]
+    can_manage: bool
 
 
 class InviteIn(BaseModel):
@@ -81,6 +82,8 @@ class MyOnboardingOut(BaseModel):
     joining_date: date | None
     stages: list[StageOut]
     todo: Task | None
+    employee_code: str | None
+    roles: list[str]  # the browser learns here that a joiner became an employee
 
 
 class TodoLinkOut(BaseModel):
@@ -109,21 +112,22 @@ def list_team(auth: Auth, session: Db) -> TeamOut:
             )
             for u in service.team(session)
         ],
-        roles=list(service.INVITABLE),
+        roles=service.roles_to_give(auth.user),
+        can_manage=service.OWNER in auth.user.roles,
     )
 
 
 @router.post("/team", status_code=status.HTTP_201_CREATED)
 def invite(body: InviteIn, auth: Auth, session: Db, services: Services) -> JoinLinkOut:
     """Invite someone with one role, and get the link to send them."""
-    auth.require("team.invite")
+    auth.require("team.invite", attributes={"role": body.role})
     try:
         user = service.invite(
             session,
             name=body.name,
             email=body.email,
             role=body.role,
-            by=f"human:{auth.user.email}",
+            by=auth.user,
         )
     except service.AccessRefused as exc:
         raise _refuse(exc) from None
@@ -136,7 +140,7 @@ def invite(body: InviteIn, auth: Auth, session: Db, services: Services) -> JoinL
 @router.post("/team/links")
 def new_link(body: EmailIn, auth: Auth, session: Db, services: Services) -> JoinLinkOut:
     """A fresh link for someone on the team who lost theirs."""
-    auth.require("team.invite")
+    auth.require("team.link")
     wanted = body.email.strip().lower()
     user = next((u for u in service.team(session) if u.email == wanted), None)
     if user is None:
@@ -208,6 +212,8 @@ def my_onboarding(auth: Auth, session: Db) -> MyOnboardingOut:
         joining_date=found.joining_date,
         stages=[StageOut(label=x.label, status=x.status) for x in found.stages],
         todo=found.todo,
+        employee_code=found.employee_code,
+        roles=auth.user.roles,
     )
 
 

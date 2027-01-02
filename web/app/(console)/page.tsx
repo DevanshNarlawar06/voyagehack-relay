@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { Avatar, Badge, Card, ErrorState, LoadingState, PageHeader, buttonVariants } from "@/components/ui";
-import { JoinerHome, OwnerHome } from "@/components/role-homes";
+import { MyHome, OwnerHome } from "@/components/role-homes";
 import { DueSoon, WorkBoxes } from "@/components/work-boxes";
 import { ApiError } from "@/lib/api";
 import { groupByArea } from "@/lib/areas";
@@ -92,7 +92,7 @@ export default function HomePage() {
   const { session } = useAuth();
   const roles = session?.user.roles ?? [];
   if (roles.length === 1 && roles[0] === "owner") return <OwnerHome />;
-  if (roles.includes("new_joiner")) return <JoinerHome />;
+  if (roles.length === 1 && ["new_joiner", "employee"].includes(roles[0])) return <MyHome />;
   return <WorkHome />;
 }
 

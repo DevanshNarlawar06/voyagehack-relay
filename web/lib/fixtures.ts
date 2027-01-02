@@ -760,6 +760,7 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
       wait({
         members: team.map((user) => ({ ...user, joined: true, you: user.roles.includes("owner") })),
         roles: TEAM_ROLES,
+        can_manage: true,
       }),
     inviteMember: ({ name, email, role }) => {
       if (team.some((user) => user.email === email)) return Promise.reject(new Error("Someone already signs in with this email."));
@@ -778,6 +779,8 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
         role_title: "Analyst",
         department: "Operations",
         joining_date: "2027-01-18",
+        employee_code: null,
+        roles: JOINER.roles,
         todo: "documents" as const,
         stages: [
           { label: "Send your documents", status: "now" as const },

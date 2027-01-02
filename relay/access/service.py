@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import secrets
 from datetime import datetime, timedelta
+from uuid import UUID
 
 import jwt
 from sqlalchemy import select
@@ -20,6 +21,7 @@ from relay.db import models as m
 
 OWNER = "owner"
 JOINER = "new_joiner"
+EMPLOYEE = "employee"
 # Roles the Owner can hand out. Managers come from the import, joiners from an approved offer.
 INVITABLE = (
     OWNER,
@@ -32,6 +34,8 @@ INVITABLE = (
     "auditor",
     "developer",
 )
+# Only an Owner hands these out (approvals.yaml: owner_adds_admins).
+_OWNER_ONLY = (OWNER, "hr_admin")
 LINK_LIFETIME = timedelta(days=3)
 JOINED = "team.joined"
 _AUDIENCE = "relay-join"
@@ -43,6 +47,11 @@ class AccessRefused(ValueError):
 
 class InvalidJoinLink(AccessRefused):
     """The link is forged, expired or already used."""
+
+
+def roles_to_give(user: m.User) -> list[str]:
+    """The roles this person can choose from when they add someone."""
+    return [r for r in INVITABLE if OWNER in user.roles or r not in _OWNER_ONLY]
 
 
 def team(session: Session) -> list[m.User]:
@@ -75,7 +84,7 @@ def _add(session: Session, user: m.User) -> bool:
     return True
 
 
-def invite(session: Session, *, name: str, email: str, role: str, by: str) -> m.User:
+def invite(session: Session, *, name: str, email: str, role: str, by: m.User) -> m.User:
     """Give someone a sign-in with one role. An existing sign-in is never changed."""
     if role not in INVITABLE:
         raise AccessRefused("This role cannot be given by invitation.")
@@ -87,10 +96,12 @@ def invite(session: Session, *, name: str, email: str, role: str, by: str) -> m.
         user = m.User(email=address, display_name=name.strip(), roles=[role])
         if not _add(session, user):
             raise AccessRefused("Someone already signs in with this email.")
+    elif OWNER not in by.roles:
+        raise AccessRefused("Their access was taken away. Only the Owner can give it back.")
     else:  # their access was taken away earlier, and is now given back
         user.display_name, user.roles = name.strip(), [role]
     session.flush()
-    _record(session, "team.invite", by, user, role=role)
+    _record(session, "team.invite", f"human:{by.email}", user, role=role)
     return user
 
 
@@ -108,19 +119,46 @@ def remove(session: Session, *, email: str, by: m.User) -> None:
     _record(session, "team.remove", f"human:{by.email}", user, roles=removed)
 
 
-def joiner_sign_in(session: Session, person: m.Person, *, by: str) -> m.User | None:
-    """Give a new joiner a sign-in that only shows their own onboarding. None without an email."""
+def joiner_sign_in(session: Session, person: m.Person, *, by: str | None) -> m.User | None:
+    """Find or make the sign-in of someone who was hired. None without an email.
+
+    `by` is the person who asked. A workflow step passes None: the engine audits the step itself,
+    and holds the audit log while the step runs.
+    """
     if not person.email:
         return None
     address = person.email.strip().lower()
     user = session.scalar(select(m.User).where(m.User.email == address))
     if user is not None:
-        return user if user.person_id == person.id and JOINER in user.roles else None
+        # Only a joiner's or an employee's own sign-in: a link must never open a wider role.
+        own = user.person_id == person.id and user.roles in ([JOINER], [EMPLOYEE])
+        return user if own else None
     user = m.User(email=address, display_name=person.full_name, roles=[JOINER], person_id=person.id)
     session.add(user)
     session.flush()
-    _record(session, "team.invite", by, user, role=JOINER)
+    if by is not None:
+        _record(session, "team.invite", by, user, role=JOINER)
     return user
+
+
+def become_employee(session: Session, person_id: UUID) -> bool:
+    """Turn a new joiner's sign-in into an employee's, once their documents are checked.
+
+    Roles are read on every request, so it works from their next click. Repeating it does nothing.
+    The workflow step that calls this is what the audit log records.
+    """
+    user = session.scalar(select(m.User).where(m.User.person_id == person_id).with_for_update())
+    if user is None or JOINER not in user.roles:
+        return False
+    user.roles = [role for role in user.roles if role not in (JOINER, EMPLOYEE)] + [EMPLOYEE]
+    return True
+
+
+def unlisted_ids(session: Session) -> set[UUID]:
+    """People who got a link of their own. The sign-in page, which anyone can see, leaves them out."""
+    invited = select(m.AuditEvent.subject_id).where(m.AuditEvent.action == "team.invite")
+    hired = select(m.User.id).where(m.User.person_id.in_(select(m.Candidate.person_id)))
+    return {UUID(found) for found in session.scalars(invited)} | set(session.scalars(hired))
 
 
 def join_link(user: m.User, now: datetime, secret: str) -> str:

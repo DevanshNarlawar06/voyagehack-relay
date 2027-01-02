@@ -45,6 +45,7 @@ class Onboarding:
     joining_date: date | None
     stages: list[Stage]
     todo: Task | None
+    employee_code: str | None
 
 
 def onboarding_of(session: Session, person_id: UUID) -> Onboarding | None:
@@ -80,6 +81,9 @@ def onboarding_of(session: Session, person_id: UUID) -> Onboarding | None:
         done = steps[step_id] in _DONE
         current = not done and all(stage.status == "done" for stage in stages)
         stages.append(Stage(label, "done" if done else "now" if current else "later"))
+    employee = session.scalar(
+        select(m.Employee.employee_code).where(m.Employee.person_id == person_id)
+    )
     waiting = (
         task for step_id, task in _ASKS.items() if steps.get(step_id) is m.StepStatus.WAITING_TIMER
     )
@@ -90,4 +94,5 @@ def onboarding_of(session: Session, person_id: UUID) -> Onboarding | None:
         joining_date=offer.joining_date if offer else None,
         stages=stages,
         todo=next(waiting, None),
+        employee_code=employee,
     )

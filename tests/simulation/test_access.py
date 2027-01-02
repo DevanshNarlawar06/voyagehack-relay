@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from relay.access.service import become_employee
 from relay.db import models as m
 from tests.simulation.test_data_import import OWNER, world
 from tests.simulation.test_talent import ADMIN, BOSS, HR, World
@@ -40,6 +41,25 @@ def test_only_the_owner_decides_who_has_access(world: World) -> None:
         body = {"name": "X", "email": "x@team.test", "role": "hr_admin"}
         assert client.post(TEAM, json=body).status_code == 403
         assert client.post(f"{TEAM}/removals", json={"email": ADMIN}).status_code == 403
+
+
+def test_a_developer_adds_people_but_cannot_gain_or_remove_access(world: World) -> None:
+    dev = world.login("developer@relay.test")
+    team = dev.get(TEAM).json()
+    assert not team["can_manage"] and "owner" not in team["roles"]
+    body = {"name": "Added By Dev", "email": "by.dev@team.test", "role": "hr_ops"}
+    assert dev.post(TEAM, json=body).status_code == 201
+    for role in ("owner", "hr_admin"):
+        raised = body | {"email": f"{role}2@team.test", "role": role}
+        assert dev.post(TEAM, json=raised).status_code == 403
+    who = {"email": "by.dev@team.test"}
+    assert dev.post(f"{TEAM}/links", json=who).status_code == 403
+    assert dev.post(f"{TEAM}/removals", json=who).status_code == 403
+    assert (
+        dev.post("/api/v1/imports/check", files={"files": ("a.csv", b"Emp ID")}).status_code == 403
+    )
+    assert world.login(OWNER).post(f"{TEAM}/removals", json=who).status_code == 204
+    assert dev.post(TEAM, json=body).status_code == 409  # only the Owner gives it back
 
 
 def test_the_owner_sees_no_hr_cases(world: World) -> None:
@@ -132,5 +152,28 @@ def test_a_joiner_follows_their_own_onboarding(world: World, tmp_path: Path) -> 
     assert opened["todo"] == "documents" and opened["token"]
     for page in ("hires", "employees", "runs", "team"):
         assert juhi.get(f"/api/v1/{page}").status_code == 403, page
+    # Once their documents are checked the same session is an employee's, and HR can still send a link.
+    with world.sessions.begin() as s:
+        person = s.scalar(select(m.Person.id).where(m.Person.email == "juhi@home.test"))
+        assert person is not None
+        assert become_employee(s, person)
+        assert not become_employee(s, person)
+    assert juhi.get("/api/v1/me/onboarding").json()["roles"] == ["employee"]
+    for page in ("hires", "employees", "runs", "team"):
+        assert juhi.get(f"/api/v1/{page}").status_code == 403, page
+    assert hr.post(link).status_code == 200
+    # A link never opens more than that: not for someone who was since given a wider role.
+    with world.sessions.begin() as s:
+        user = s.scalar(select(m.User).where(m.User.email == "juhi@home.test"))
+        assert user is not None
+        user.roles = ["hr_admin"]
+    assert hr.post(link).status_code == 409
+    with world.sessions.begin() as s:
+        user = s.scalar(select(m.User).where(m.User.email == "juhi@home.test"))
+        assert user is not None
+        user.roles = ["employee"]
+    # The invitation went to their own address, with a sign-in link and no role in the staff list.
+    emails = [u["email"] for u in hr.get("/api/v1/auth/demo-users").json()]
+    assert "juhi@home.test" not in emails
     # Nobody else has an onboarding to read.
     assert world.login(OWNER).get("/api/v1/me/onboarding").status_code == 403
