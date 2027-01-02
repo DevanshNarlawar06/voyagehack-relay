@@ -725,6 +725,7 @@ test("a new joiner opens their link and sees only their own onboarding", async (
   await expect(page.getByRole("heading", { name: "Welcome, Ira" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send documents" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(2);
+});
 
 test("HR takes a step out of a workflow, puts it back, and sees why other steps stay", async ({ page }) => {
   await signIn(page, "Meera Nair");
