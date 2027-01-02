@@ -14,6 +14,13 @@ function failures(totals: Totals): string {
   return failed.length ? failed.map(([check, runs]) => `${CHECK_LABELS[check] ?? check} (${runs})`).join(", ") : "None";
 }
 
+function confirmed(totals: Totals): string {
+  const results = totals.results ?? {};
+  const exceptions = results.verified_with_exceptions ?? 0;
+  const count = (results.verified ?? 0) + exceptions;
+  return exceptions ? `${count} (${exceptions} with exceptions)` : String(count);
+}
+
 function Waiting() {
   const waiting = useQuery({
     queryKey: ["evaluations", "awaiting"],
@@ -67,7 +74,7 @@ export function EvaluationTotals() {
         <table className="w-full text-sm">
           <thead className="text-left text-muted-foreground">
             <tr>
-              {["Workflow", "Evaluated", "Passed", "Needs review", "Waiting for a person", "Problems found", "Failed checks"].map((h) => (
+              {["Workflow", "Evaluated", "Result confirmed", "Passed", "Needs review", "Waiting for a person", "Problems found", "Failed checks"].map((h) => (
                 <th key={h} scope="col" className="px-5 py-3 font-normal">
                   {h}
                 </th>
@@ -81,6 +88,7 @@ export function EvaluationTotals() {
                   {humanize(name)}
                 </th>
                 <td className="px-5 py-3">{row.evaluated}</td>
+                <td className="px-5 py-3">{confirmed(row)}</td>
                 <td className="px-5 py-3">{row.passed}</td>
                 <td className="px-5 py-3">{row.needs_review}</td>
                 <td className="px-5 py-3">{row.awaiting_review}</td>

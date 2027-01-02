@@ -607,6 +607,11 @@ export function createFixtureApi(roles: () => string[]): RelayApi {
       ...(await wait(tasks.filter((t) => t.status === "open" || t.status === "claimed"))),
       ...(await demoHiringTasks()),
     ],
+    revealTask: () => wait({}),
+    taskResult: () => wait({ summary: "Relay is carrying on.", waiting_on: null, run_status: null, settled: true }),
+    joinerLink: () => wait({ token: "demo" }),
+    joinerStep: () => wait({ step: "documents" as const, missing: [], policies: [] }),
+    acceptPolicies: () => wait(undefined),
     decideTask: async (id, option, reason, output) => {
       const hiring = await decideDemoHiring(id, option, reason, output);
       if (hiring) return hiring;

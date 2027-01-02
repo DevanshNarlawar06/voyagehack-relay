@@ -136,28 +136,50 @@ function HireRow({ hire, canStart }: { hire: Hire; canStart: boolean }) {
       void client.invalidateQueries({ queryKey: ["runs"] });
     },
   });
+  const link = useMutation({ mutationFn: () => api.joinerLink(hire.candidate_ref) });
   const offer = OFFER[hire.offer_status];
+  const url = link.data && `${window.location.origin}/upload?token=${encodeURIComponent(link.data.token)}`;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm">
       <Avatar name={hire.full_name} />
       <span className="font-semibold">{hire.full_name}</span>
-      <Badge tone={hire.run_id ? "accent" : offer.tone}>{hire.run_id ? "Onboarding started" : offer.label}</Badge>
+      <Badge tone={hire.stopped ? "bad" : hire.run_id ? "accent" : offer.tone}>
+        {hire.stopped ? "Onboarding stopped" : hire.run_id ? "Onboarding started" : offer.label}
+      </Badge>
       <span className="text-muted-foreground">
         {[hire.role_title, hire.department, hire.grade, `joins ${hire.joining_date}`].filter(Boolean).join(" · ")}
         {hire.annual_ctc_inr !== null && ` · ${inr(String(hire.annual_ctc_inr), 0)} a year`}
       </span>
-      <span className="ml-auto">
+      <span className="ml-auto flex items-center gap-3">
+        {hire.run_id && !hire.stopped && canStart && (
+          <Button size="sm" variant="ghost" disabled={link.isPending} onClick={() => link.mutate()} aria-label={`New link for ${hire.full_name}`}>
+            New link for the joiner
+          </Button>
+        )}
         {hire.run_id && canStart && (
           <Link href={`/runs/${hire.run_id}`} className="hover:underline">
             Follow onboarding
           </Link>
         )}
-        {!hire.run_id && canStart && hire.offer_status === "approved" && (
+        {(!hire.run_id || hire.stopped) && canStart && hire.offer_status === "approved" && (
           <Button size="sm" variant="primary" disabled={start.isPending} onClick={() => start.mutate()} aria-label={`Start onboarding for ${hire.full_name}`}>
-            {start.isPending ? "Starting…" : "Start onboarding"}
+            {start.isPending ? "Starting…" : hire.stopped ? "Start again" : "Start onboarding"}
           </Button>
         )}
       </span>
+      {url && (
+        <p role="status" className="w-full rounded-md bg-muted px-4 py-3">
+          Send this to {hire.full_name}. It works for 72 hours and shows what they have to do now:{" "}
+          <a href={url} target="_blank" rel="noreferrer" className="font-semibold break-all text-accent hover:underline">
+            {url}
+          </a>
+        </p>
+      )}
+      {link.isError && (
+        <p role="alert" className="w-full text-danger">
+          {errorMessage(link.error)}
+        </p>
+      )}
       {start.isError && (
         <p role="alert" className="w-full text-danger">
           {errorMessage(start.error)}

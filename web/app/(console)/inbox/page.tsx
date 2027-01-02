@@ -1,26 +1,21 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CircleCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, buttonVariants, inputStyles } from "@/components/ui";
+import { DecisionResult, HiddenFacts, OptionInputs, TaskHelp, choiceOf, type Decided } from "@/components/task-parts";
 import { DueBadge, ProgressTrack, TaskFacts } from "@/components/work";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { cn, humanize, roleLabel, splitSubject } from "@/lib/format";
+import { cn, dateTime, humanize, roleLabel, splitSubject } from "@/lib/format";
 import type { Applicant, DecisionOutput, HumanTask, RunSummary } from "@/lib/types";
 import { useApplicants } from "@/lib/use-applicants";
 import { useNow } from "@/lib/use-now";
 import { useTasks } from "@/lib/use-tasks";
-
-/** A person overriding the suggestion, or saying no, must say why (PRD 16.2). */
-function needsReason(task: HumanTask, option: string): boolean {
-  const suggested = task.context_packet.suggested_option;
-  return /reject|override|refer/.test(option) || (Boolean(suggested) && option !== suggested);
-}
 
 const RESIGNATION = "employment.resignation.accept";
 
@@ -69,28 +64,37 @@ function ResignationTerms({
   );
 }
 
-function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (message: string) => void }) {
+function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (decided: Decided) => void }) {
   const client = useQueryClient();
   const [option, setOption] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [releaseDate, setReleaseDate] = useState("");
   const [buyout, setBuyout] = useState(false);
+  const [filled, setFilled] = useState<Record<string, string>>({});
   const isResignation = task.action === RESIGNATION;
   const suggested = task.context_packet.suggested_option;
+  const chosen = option === null ? null : choiceOf(task, option);
+  const inputs = (task.context_packet.inputs ?? []).filter((input) => input.for_option === option);
+  const incomplete = inputs.some((input) => input.required && !filled[input.name]?.trim());
   const decide = useMutation({
     mutationFn: (args: { option: string; reason: string }) => {
       const output: DecisionOutput = {};
       if (isResignation && releaseDate) output.release_date = releaseDate;
       if (isResignation && buyout) output.buyout_agreed = true;
+      for (const input of inputs) {
+        const value = filled[input.name]?.trim();
+        if (value) output[input.name] = value;
+      }
       return api.decideTask(task.id, args.option, args.reason, output);
     },
     onSuccess: (_, args) => {
       void client.invalidateQueries({ queryKey: ["tasks"] });
       void client.invalidateQueries({ queryKey: ["runs"] });
-      onDecided(`${task.title}: ${humanize(args.option)}`);
+      void client.invalidateQueries({ queryKey: ["hires"] });
+      onDecided({ task, label: choiceOf(task, args.option).label });
     },
   });
-  const reasonRequired = option !== null && needsReason(task, option);
+  const reasonRequired = chosen?.needs_reason ?? false;
 
   return (
     <form
@@ -109,11 +113,12 @@ function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (messag
             className={cn("max-sm:w-full", suggested === candidate && option !== candidate && "border-accent text-accent")}
             onClick={() => setOption(candidate)}
           >
-            {humanize(candidate)}
+            {choiceOf(task, candidate).label}
             {suggested === candidate && " (suggested)"}
           </Button>
         ))}
       </div>
+      {chosen?.effect && <p className="text-sm text-muted-foreground">{chosen.effect}</p>}
       {option && isResignation && (
         <ResignationTerms
           id={task.id}
@@ -123,6 +128,12 @@ function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (messag
           onBuyout={setBuyout}
         />
       )}
+      <OptionInputs
+        id={task.id}
+        inputs={inputs}
+        values={filled}
+        onChange={(name, value) => setFilled((current) => ({ ...current, [name]: value }))}
+      />
       {option && (
         <div>
           <label className="block text-sm font-semibold" htmlFor={`reason-${task.id}`}>
@@ -140,9 +151,9 @@ function DecisionForm({ task, onDecided }: { task: HumanTask; onDecided: (messag
             type="submit"
             variant="primary"
             className="mt-2 max-sm:w-full"
-            disabled={decide.isPending || (reasonRequired && !reason.trim())}
+            disabled={decide.isPending || incomplete || (reasonRequired && !reason.trim())}
           >
-            Record decision: {humanize(option)}
+            Record decision: {chosen?.label}
           </Button>
         </div>
       )}
@@ -166,12 +177,14 @@ function TaskDetail({
   run?: RunSummary;
   applicant?: Applicant;
   now: number;
-  onDecided: (message: string) => void;
+  onDecided: (decided: Decided) => void;
 }) {
   const { hasRole } = useAuth();
   const canDecide = hasRole(task.assignee_role);
   const packet = task.context_packet;
-  const subject = applicant ? { name: applicant.name, role: applicant.job_title } : run && splitSubject(run.subject_label);
+  const subject = applicant ? { name: applicant.name, role: applicant.job_title } : task.subject
+      ? splitSubject(task.subject)
+      : run && splitSubject(run.subject_label);
 
   return (
     <Card role="region" aria-label="Selected task" className="space-y-5 p-5 md:p-6">
@@ -181,7 +194,7 @@ function TaskDetail({
           <div className="min-w-0">
             <h2 className="text-xl leading-snug font-semibold">{task.title}</h2>
             <p className="text-sm text-muted-foreground">
-              {[subject?.name, subject?.role, humanize(task.kind)].filter(Boolean).join(", ")}
+              {[subject?.name, subject?.role, task.workflow ?? humanize(task.kind)].filter(Boolean).join(", ")}
             </p>
           </div>
         </div>
@@ -199,7 +212,9 @@ function TaskDetail({
         </p>
         {packet.likely_cause && <p className="mt-1.5 text-muted-foreground">Likely cause: {packet.likely_cause}</p>}
       </div>
+      {!applicant && <TaskHelp task={task} />}
       {!applicant && <TaskFacts facts={packet.facts} />}
+      {!applicant && canDecide && <HiddenFacts task={task} />}
       {applicant ? (
         <Link href={`/hiring/${applicant.ref}`} className={cn(buttonVariants({ variant: canDecide ? "primary" : "secondary" }), "max-sm:w-full")}>
           Open {applicant.name}
@@ -214,7 +229,8 @@ function TaskDetail({
       <p className="text-[13px] text-muted-foreground">
         For {roleLabel(task.assignee_role)}
         {packet.rule && <>. Rule: {packet.rule}</>}
-        {task.run_id && (
+        {task.created_at && <>. Opened {dateTime(task.created_at)}</>}
+        {task.run_id && task.may_open_run !== false && (
           <>
             {". "}
             <Link href={`/runs/${task.run_id}`} className="font-semibold text-accent hover:underline">
@@ -255,7 +271,8 @@ function TaskList({
         {tasks.map((task) => {
           const run = runs.find((candidate) => candidate.id === task.run_id);
           const applicant = applicantOf(task);
-          const name = applicant?.name ?? (run ? splitSubject(run.subject_label).name : task.title);
+          const about = task.subject ?? run?.subject_label;
+          const name = applicant?.name ?? (about ? splitSubject(about).name : task.title);
           return (
             <li key={task.id}>
               <Link
@@ -270,7 +287,7 @@ function TaskList({
                 <span className="min-w-0 flex-1 text-sm leading-snug">
                   <span className="block font-semibold">{task.title}</span>
                   <span className="mb-1.5 block text-[13px] text-muted-foreground">
-                    {[(run || applicant) && name, !mine && `with ${roleLabel(task.assignee_role)}`].filter(Boolean).join(", ") || humanize(task.kind)}
+                    {[(about || applicant) && name, !mine && `with ${roleLabel(task.assignee_role)}`].filter(Boolean).join(", ") || humanize(task.kind)}
                   </span>
                   <DueBadge due={task.sla_due_at} now={now} mine={mine} />
                 </span>
@@ -291,7 +308,7 @@ function InboxContent() {
   // Names only. A role that may not read runs still gets its tasks.
   const runs = useQuery({ queryKey: ["runs", undefined, undefined], queryFn: () => api.runs(), retry: false });
   const { applicantOf } = useApplicants();
-  const [recorded, setRecorded] = useState<string | null>(null);
+  const [recorded, setRecorded] = useState<Decided | null>(null);
 
   const chosen = all.find((task) => task.id === requested);
   const current = chosen ?? mine[0] ?? others[0];
@@ -303,12 +320,7 @@ function InboxContent() {
         title="Inbox"
         description="Decisions and exceptions waiting for a person, with the context to make them."
       />
-      {recorded && (
-        <p role="status" className="mb-5 flex items-center gap-2 rounded-lg bg-agent-tint px-4 py-3 text-sm font-semibold text-agent-ink">
-          <CircleCheck className="size-[18px] shrink-0" aria-hidden />
-          Decision recorded. {recorded}
-        </p>
-      )}
+      {recorded && <DecisionResult key={recorded.task.id} decided={recorded} />}
       {tasks.isPending && <LoadingState label="Loading tasks" />}
       {tasks.isError && <ErrorState error={tasks.error} onRetry={() => tasks.refetch()} />}
       {tasks.data?.length === 0 && (
@@ -331,8 +343,8 @@ function InboxContent() {
               applicant={applicantOf(current)}
               run={list.find((run) => run.id === current.run_id)}
               now={now}
-              onDecided={(message) => {
-                setRecorded(message);
+              onDecided={(decided) => {
+                setRecorded(decided);
                 router.replace("/inbox");
               }}
             />

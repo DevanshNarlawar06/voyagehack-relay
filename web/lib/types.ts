@@ -51,6 +51,11 @@ export interface WorkflowMetrics {
   subject_wait_p50_seconds: number | null;
   variable_cost_inr: string;
   infra_alloc_inr: string;
+  /** Runs whose results were confirmed in the real systems. Finishing alone does not count. */
+  verified_runs?: number;
+  exception_runs?: number;
+  unverified_runs?: number;
+  verified_rate?: number | null;
   cost_per_workflow_inr: string | null;
   variable_cost_per_workflow_inr: string | null;
 }
@@ -127,7 +132,15 @@ export interface RunDetail extends RunSummary {
 }
 
 export type EvaluationVerdict = "pass" | "needs_review";
-export type CheckResult = "pass" | "fail" | "not_applicable";
+export type CheckResult = "pass" | "fail" | "incomplete" | "unable_to_verify" | "not_applicable";
+/** What came of a run for the business. */
+export type BusinessResult =
+  | "verified"
+  | "verified_with_exceptions"
+  | "not_achieved"
+  | "incomplete"
+  | "unable_to_verify"
+  | "not_applicable";
 export type ReviewOutcome = "no_problem" | "problem_found";
 
 /** How Relay handled one finished run. It never judges the person. */
@@ -135,6 +148,7 @@ export interface RunEvaluation {
   run_id: string;
   verdict: EvaluationVerdict;
   checks: { check: string; result: CheckResult; note: string; reasons: string[] }[];
+  outcome?: BusinessResult | null;
   /** Passed, and picked for a person to check the AI's work. */
   sampled: boolean;
   awaiting_review: boolean;
@@ -163,6 +177,8 @@ export interface EvaluationTotals {
   awaiting_review: number;
   problems_found: number;
   failed_checks: Record<string, number>;
+  /** Runs per business result. */
+  results?: Partial<Record<BusinessResult, number>>;
 }
 
 export interface EvaluationSummary extends EvaluationTotals {
@@ -172,6 +188,40 @@ export interface EvaluationSummary extends EvaluationTotals {
 
 /** Extra fields a decision may carry, checked per action by the API (issue #69). */
 export type DecisionOutput = Record<string, string | boolean>;
+
+/** One option in plain words. */
+export interface TaskChoice {
+  option: string;
+  label: string;
+  effect: string | null;
+  needs_reason: boolean;
+}
+
+/** Something to fill in with an option. */
+export interface TaskInput {
+  name: string;
+  label: string;
+  type: "text" | "date" | "checkbox" | "choice";
+  for_option: string;
+  required: boolean;
+  help: string | null;
+  choices: { value: string; label: string }[];
+}
+
+/** What a decision led to, and who has the work now. */
+export interface TaskResult {
+  summary: string;
+  waiting_on: string | null;
+  run_status: string | null;
+  settled: boolean;
+}
+
+/** What a joiner's link asks for right now. */
+export interface JoinerStep {
+  step: "documents" | "policies" | "nothing_now";
+  missing: string[];
+  policies: string[];
+}
 
 export interface HumanTask {
   id: string;
@@ -192,9 +242,20 @@ export interface HumanTask {
     suggested_option?: string | null;
     facts: Record<string, string>;
     rule?: string | null;
+    help?: string | null;
+    missing?: string[];
+    /** Names of encrypted details, shown on request. */
+    hidden_facts?: string[];
+    choices?: TaskChoice[];
+    inputs?: TaskInput[];
   };
   decision: string | null;
   reason: string | null;
+  /** Who it is about. Never set for a confidential report. */
+  subject?: string | null;
+  workflow?: string | null;
+  created_at?: string | null;
+  may_open_run?: boolean;
 }
 
 export interface PolicyPackSummary {
@@ -344,6 +405,8 @@ export interface Hire {
   /** Only for people who may approve offers. */
   annual_ctc_inr: number | null;
   run_id: string | null;
+  /** The onboarding failed or was cancelled, so it can be started again. */
+  stopped?: boolean;
 }
 
 export interface NewHire {
@@ -670,6 +733,9 @@ export interface RelayApi {
   evaluationSummary(): Promise<EvaluationSummary>;
   evaluationsAwaitingReview(): Promise<EvaluationRow[]>;
   tasks(): Promise<HumanTask[]>;
+  /** Shows the encrypted details on a task. The API records who looked. */
+  revealTask(id: string): Promise<Record<string, string>>;
+  taskResult(id: string): Promise<TaskResult>;
   decideTask(id: string, option: string, reason: string, output?: DecisionOutput): Promise<HumanTask>;
   policies(): Promise<PolicyPackSummary[]>;
   policy(pack: string): Promise<PolicyPack>;
@@ -692,13 +758,17 @@ export interface RelayApi {
   hireManagers(): Promise<HireManager[]>;
   createHire(hire: NewHire): Promise<Hire>;
   startOnboarding(candidateRef: string): Promise<{ run_id: string }>;
+  /** A new link for the joiner's own page. */
+  joinerLink(candidateRef: string): Promise<{ token: string }>;
   startExit(resignation: Resignation): Promise<{ run_ids: string[] }>;
   dataRequests(): Promise<DataRequest[]>;
-  raiseDataRequest(type: DataRequestType, details?: string): Promise<{ id: string; run_id: string | null }>;
+  raiseDataRequest(type: DataRequestType, details?: string, change?: { field: string; new_value: string }): Promise<{ id: string; run_id: string | null }>;
   chatApps(): Promise<ChatApp[]>;
   createChatLinkCode(app: ChatAppName): Promise<ChatLinkCode>;
   disconnectChatApp(app: ChatAppName): Promise<void>;
   chat(text: string, confidential?: boolean): Promise<ChatReply>;
+  joinerStep(token: string): Promise<JoinerStep>;
+  acceptPolicies(token: string): Promise<void>;
   uploadDocuments(
     token: string,
     files: { category: string; file: File }[],

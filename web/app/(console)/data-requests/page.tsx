@@ -16,6 +16,14 @@ const TYPES: { type: DataRequestType; label: string; detail: string }[] = [
   { type: "erasure", label: "Erase my data", detail: "HR Admin decides, keeping only what the law requires." },
 ];
 
+const CORRECTABLE = [
+  { field: "full_name", label: "Name", type: "text" },
+  { field: "phone", label: "Phone", type: "tel" },
+  { field: "email", label: "Personal email", type: "email" },
+  { field: "dob", label: "Date of birth", type: "date" },
+];
+const INPUT = "mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base";
+
 // These decide what to offer, from rbac.yaml. The API still decides what is allowed.
 const CAN_RAISE = ["hr_admin", "hr_ops", "manager", "employee"];
 const CAN_OPEN_RUNS = ["hr_admin", "hr_ops", "auditor", "developer"];
@@ -24,6 +32,7 @@ const STATUS_TONES: Record<string, Tone> = {
   open: "turn",
   in_progress: "accent",
   completed: "good",
+  partly_completed: "warn",
   rejected: "warn",
 };
 
@@ -35,9 +44,14 @@ export default function DataRequestsPage() {
   const [confirmingErasure, setConfirmingErasure] = useState(false);
   const requests = useQuery({ queryKey: ["data-requests"], queryFn: () => api.dataRequests() });
   const [details, setDetails] = useState("");
+  const [field, setField] = useState("");
+  const [newValue, setNewValue] = useState("");
+  const change = field && newValue.trim() ? { field, new_value: newValue.trim() } : undefined;
   const raise = useMutation({
-    mutationFn: (type: DataRequestType) => api.raiseDataRequest(type, details.trim()),
+    mutationFn: (type: DataRequestType) => api.raiseDataRequest(type, details.trim(), type === "correction" ? change : undefined),
     onSuccess: () => {
+      setField("");
+      setNewValue("");
       setDetails("");
       void client.invalidateQueries({ queryKey: ["data-requests"] });
     },
@@ -56,6 +70,37 @@ export default function DataRequestsPage() {
       {canRaise && (
       <Card className="mb-5 p-5">
         <h2 className="font-semibold">Raise a request about your own data</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="request-field" className="block text-sm">
+              Which detail is wrong (for a correction)
+            </label>
+            <select id="request-field" value={field} onChange={(event) => { setField(event.target.value); setNewValue(""); }} className={INPUT}>
+              <option value="">Something else, described below</option>
+              {CORRECTABLE.map((item) => (
+                <option key={item.field} value={item.field}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {field && (
+            <div>
+              <label htmlFor="request-value" className="block text-sm">
+                What it should be
+              </label>
+              <input
+                id="request-value"
+                type={CORRECTABLE.find((item) => item.field === field)?.type}
+                value={newValue}
+                maxLength={200}
+                autoComplete="off"
+                onChange={(event) => setNewValue(event.target.value)}
+                className={INPUT}
+              />
+            </div>
+          )}
+        </div>
         <label htmlFor="request-details" className="mt-3 block text-sm">
           What should change, or why (needed for a correction)
         </label>
@@ -74,7 +119,7 @@ export default function DataRequestsPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                disabled={raise.isPending || confirmingErasure || (type === "correction" && !details.trim())}
+                disabled={raise.isPending || confirmingErasure || (type === "correction" && (field ? !change : !details.trim()))}
                 onClick={() => (type === "erasure" ? setConfirmingErasure(true) : raise.mutate(type))}
               >
                 {label}

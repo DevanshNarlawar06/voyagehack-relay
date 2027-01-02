@@ -1,16 +1,17 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Minus, X } from "lucide-react";
+import { Check, CircleHelp, Minus, X } from "lucide-react";
 
 import { Badge, Button, Card } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn, dateTime } from "@/lib/format";
-import type { CheckResult, RunDetail, RunEvaluation as Evaluation } from "@/lib/types";
+import type { BusinessResult, CheckResult, RunDetail, RunEvaluation as Evaluation } from "@/lib/types";
 
 export const CHECK_LABELS: Record<string, string> = {
-  outcome: "Outcome",
+  outcome: "Every step finished",
+  business_result: "Result confirmed",
   rules: "Rules followed",
   ai_quality: "AI quality",
   no_duplicates: "No duplicates",
@@ -21,7 +22,18 @@ export const CHECK_LABELS: Record<string, string> = {
 const RESULTS: Record<CheckResult, { label: string; icon: typeof Check; tone: string }> = {
   pass: { label: "Pass", icon: Check, tone: "text-good" },
   fail: { label: "Needs review", icon: X, tone: "text-danger" },
+  incomplete: { label: "Not finished", icon: X, tone: "text-danger" },
+  unable_to_verify: { label: "Could not be checked", icon: CircleHelp, tone: "text-warn" },
   not_applicable: { label: "Does not apply", icon: Minus, tone: "text-muted-foreground" },
+};
+
+export const BUSINESS_RESULTS: Record<BusinessResult, string> = {
+  verified: "Result confirmed",
+  verified_with_exceptions: "Confirmed, with exceptions",
+  not_achieved: "Result not achieved",
+  incomplete: "Not finished",
+  unable_to_verify: "Could not be checked",
+  not_applicable: "No result to check",
 };
 
 export function VerdictBadge({ verdict }: { verdict: Evaluation["verdict"] }) {
@@ -76,7 +88,7 @@ function Review({ evaluation }: { evaluation: Evaluation }) {
   );
 }
 
-/** How Relay handled a finished run: six fixed checks, and a person's review when one is needed. */
+/** How Relay handled a finished run: seven fixed checks, and a person's review when one is needed. */
 export function RunEvaluation({ run }: { run: RunDetail }) {
   const ended = ["completed", "failed", "cancelled"].includes(run.status);
   const query = useQuery({
@@ -93,6 +105,7 @@ export function RunEvaluation({ run }: { run: RunDetail }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="font-semibold">Evaluation</h2>
         {evaluation && <VerdictBadge verdict={evaluation.verdict} />}
+        {evaluation?.outcome && <p className="text-sm font-semibold">{BUSINESS_RESULTS[evaluation.outcome]}</p>}
         <p className="text-[13px] text-muted-foreground sm:ml-auto">Checks how Relay handled this run, not the person.</p>
       </div>
       {query.isError && (
