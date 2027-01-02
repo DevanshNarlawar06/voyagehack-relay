@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 import pytest
 from sqlalchemy import select
+from sqlalchemy.orm import aliased
 
 from relay.db import models as m
 from tests.simulation.test_data_import import world
@@ -33,17 +34,17 @@ def _resign(world: World, code: str) -> httpx.Response:
 
 
 def _code(world: World, *, has_manager: bool) -> str:
-    with world.sessions() as s:
-        found = s.scalar(
-            select(m.Employee.employee_code)
-            .where(
-                m.Employee.state == m.EmployeeState.ACTIVE,
-                m.Employee.manager_id.is_not(None)
-                if has_manager
-                else m.Employee.manager_id.is_(None),
-            )
-            .order_by(m.Employee.employee_code)
+    """A current employee whose manager can sign in, or one without a manager."""
+    boss = aliased(m.Employee)
+    query = select(m.Employee.employee_code).where(m.Employee.state == m.EmployeeState.ACTIVE)
+    if has_manager:
+        query = query.join(boss, boss.id == m.Employee.manager_id).join(
+            m.User, m.User.person_id == boss.person_id
         )
+    else:
+        query = query.where(m.Employee.manager_id.is_(None))
+    with world.sessions() as s:
+        found = s.scalar(query.order_by(m.Employee.employee_code))
     assert found
     return found
 
@@ -52,7 +53,7 @@ def test_two_clicks_start_one_exit(world: World) -> None:
     code = _code(world, has_manager=True)
     with ThreadPoolExecutor(5) as pool:
         codes = sorted(r.status_code for r in pool.map(lambda _: _resign(world, code), range(5)))
-    assert codes == [202] + [409] * 4
+    assert codes == [202] + [409] * 4, _resign(world, code).text
     assert "already started" in _resign(world, code).json()["detail"]
 
 
