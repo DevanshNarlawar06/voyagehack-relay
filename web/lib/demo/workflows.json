@@ -30,6 +30,9 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "Your data policy sets when applications are deleted.",
+    "used_by": [
+     "delete_applicants"
+    ],
     "added_by_hr": false
    },
    {
@@ -53,6 +56,7 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "Your data policy sets when applications are deleted.",
+    "used_by": [],
     "added_by_hr": false
    }
   ],
@@ -101,6 +105,11 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The law sets how these requests are answered.",
+    "used_by": [
+     "review_correction",
+     "decide_erasure",
+     "notify_requester"
+    ],
     "added_by_hr": false
    },
    {
@@ -127,6 +136,7 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The law sets how these requests are answered.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -154,6 +164,9 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The law sets how these requests are answered.",
+    "used_by": [
+     "close_request"
+    ],
     "added_by_hr": false
    },
    {
@@ -182,6 +195,9 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The law sets how these requests are answered.",
+    "used_by": [
+     "close_request"
+    ],
     "added_by_hr": false
    },
    {
@@ -213,6 +229,9 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The law sets how these requests are answered.",
+    "used_by": [
+     "notify_requester"
+    ],
     "added_by_hr": false
    },
    {
@@ -241,6 +260,7 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The law sets how these requests are answered.",
+    "used_by": [],
     "added_by_hr": false
    }
   ],
@@ -298,7 +318,18 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Accept the resignation” uses what this step passes on.",
+    "used_by": [
+     "accept_resignation",
+     "compute_last_day",
+     "knowledge_transfer_plan",
+     "send_kt_plan",
+     "compute_fnf_inputs",
+     "issue_relieving_letter",
+     "send_relieving_letter",
+     "exit_survey",
+     "close_exit"
+    ],
     "added_by_hr": false
    },
    {
@@ -328,6 +359,9 @@
     "can_remind": true,
     "can_remove": false,
     "locked_because": "A person has to decide here.",
+    "used_by": [
+     "compute_last_day"
+    ],
     "added_by_hr": false
    },
    {
@@ -357,7 +391,14 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Write the handover plan” uses what this step passes on.",
+    "used_by": [
+     "knowledge_transfer_plan",
+     "schedule_access_revocation",
+     "compute_fnf_inputs",
+     "fnf_signoff",
+     "issue_relieving_letter"
+    ],
     "added_by_hr": false
    },
    {
@@ -389,6 +430,9 @@
     "can_remind": false,
     "can_remove": true,
     "locked_because": null,
+    "used_by": [
+     "send_kt_plan"
+    ],
     "added_by_hr": false
    },
    {
@@ -419,6 +463,7 @@
     "can_remind": false,
     "can_remove": true,
     "locked_because": null,
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -447,7 +492,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "Access has to stay open until the last day, then end.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -480,7 +526,10 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Collect the laptop” uses what this step passes on.",
+    "used_by": [
+     "recover_assets"
+    ],
     "added_by_hr": false
    },
    {
@@ -513,7 +562,8 @@
     "escalate_after_hours": 48,
     "can_remind": true,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "Company equipment has to come back.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -547,7 +597,10 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Cancel the access card” uses what this step passes on.",
+    "used_by": [
+     "revoke_access_card"
+    ],
     "added_by_hr": false
    },
    {
@@ -579,7 +632,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "Access has to end with the job.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -614,7 +668,10 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Close the work account” uses what this step passes on.",
+    "used_by": [
+     "disable_directory"
+    ],
     "added_by_hr": false
    },
    {
@@ -647,7 +704,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "Access has to end with the job.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -687,7 +745,10 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Tell payroll” uses what this step passes on.",
+    "used_by": [
+     "notify_payroll_exit"
+    ],
     "added_by_hr": false
    },
    {
@@ -721,7 +782,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "Payroll has to know before the final pay.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -757,7 +819,10 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Approve the settlement” uses what this step passes on.",
+    "used_by": [
+     "fnf_signoff"
+    ],
     "added_by_hr": false
    },
    {
@@ -795,6 +860,9 @@
     "can_remind": true,
     "can_remove": false,
     "locked_because": "A person has to decide here.",
+    "used_by": [
+     "issue_relieving_letter"
+    ],
     "added_by_hr": false
    },
    {
@@ -832,7 +900,11 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Send the relieving letter” uses what this step passes on.",
+    "used_by": [
+     "send_relieving_letter",
+     "exit_survey"
+    ],
     "added_by_hr": false
    },
    {
@@ -870,6 +942,7 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The person leaving must get this letter.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -907,6 +980,7 @@
     "can_remind": false,
     "can_remove": true,
     "locked_because": null,
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -944,7 +1018,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "This is what ends the employee's record.",
+    "used_by": [],
     "added_by_hr": false
    }
   ],
@@ -1007,7 +1082,19 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Read the resume” uses what this step passes on.",
+    "used_by": [
+     "read_resume",
+     "compare",
+     "add_up_score",
+     "shortlist",
+     "write_invite",
+     "send_invite",
+     "interview_notes",
+     "final_choice",
+     "write_decline",
+     "send_decline"
+    ],
     "added_by_hr": false
    },
    {
@@ -1034,7 +1121,10 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Compare with the job” uses what this step passes on.",
+    "used_by": [
+     "compare"
+    ],
     "added_by_hr": false
    },
    {
@@ -1062,7 +1152,10 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Add up the score” uses what this step passes on.",
+    "used_by": [
+     "add_up_score"
+    ],
     "added_by_hr": false
    },
    {
@@ -1091,7 +1184,11 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Choose who to meet” uses what this step passes on.",
+    "used_by": [
+     "shortlist",
+     "final_choice"
+    ],
     "added_by_hr": false
    },
    {
@@ -1124,6 +1221,17 @@
     "can_remind": true,
     "can_remove": false,
     "locked_because": "A person has to decide here.",
+    "used_by": [
+     "plan_interview",
+     "book_interview",
+     "write_invite",
+     "send_invite",
+     "interview_notes",
+     "final_choice",
+     "write_decline",
+     "send_decline",
+     "close_declined"
+    ],
     "added_by_hr": false
    },
    {
@@ -1153,7 +1261,12 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Book the interview” uses what this step passes on.",
+    "used_by": [
+     "book_interview",
+     "write_invite",
+     "interview_notes"
+    ],
     "added_by_hr": false
    },
    {
@@ -1184,6 +1297,7 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The interview has to be booked.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1214,8 +1328,11 @@
     "remind_after_hours": [],
     "escalate_after_hours": null,
     "can_remind": false,
-    "can_remove": true,
-    "locked_because": null,
+    "can_remove": false,
+    "locked_because": "“Send the invite” uses what this step passes on.",
+    "used_by": [
+     "send_invite"
+    ],
     "added_by_hr": false
    },
    {
@@ -1247,6 +1364,7 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The applicant needs the date and time.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1282,6 +1400,9 @@
     "can_remind": true,
     "can_remove": false,
     "locked_because": "A person has to decide here.",
+    "used_by": [
+     "final_choice"
+    ],
     "added_by_hr": false
    },
    {
@@ -1318,6 +1439,12 @@
     "can_remind": true,
     "can_remove": false,
     "locked_because": "A person has to decide here.",
+    "used_by": [
+     "write_decline",
+     "send_decline",
+     "close_declined",
+     "await_offer"
+    ],
     "added_by_hr": false
    },
    {
@@ -1351,8 +1478,11 @@
     "remind_after_hours": [],
     "escalate_after_hours": null,
     "can_remind": false,
-    "can_remove": true,
-    "locked_because": null,
+    "can_remove": false,
+    "locked_because": "“Send the no” uses what this step passes on.",
+    "used_by": [
+     "send_decline"
+    ],
     "added_by_hr": false
    },
    {
@@ -1387,6 +1517,7 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "Everyone who applies gets an answer.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1420,7 +1551,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "The law needs a date for deleting their data.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1458,7 +1590,8 @@
     "escalate_after_hours": 120,
     "can_remind": true,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "The person chosen needs an offer.",
+    "used_by": [],
     "added_by_hr": false
    }
   ],
@@ -1505,7 +1638,22 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Work out the joining terms” uses what this step passes on.",
+    "used_by": [
+     "compute_terms",
+     "issue_upload_link",
+     "request_documents_and_consent",
+     "cross_check",
+     "record_verification",
+     "activate_employee_id",
+     "provision_identity",
+     "select_laptop_spec",
+     "setup_payroll",
+     "assign_buddy",
+     "draft_manager_brief",
+     "notify_manager",
+     "readiness_gate"
+    ],
     "added_by_hr": false
    },
    {
@@ -1531,7 +1679,12 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Write the welcome note” uses what this step passes on.",
+    "used_by": [
+     "draft_manager_brief",
+     "schedule_day_one",
+     "readiness_gate"
+    ],
     "added_by_hr": false
    },
    {
@@ -1558,7 +1711,10 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Ask for documents” uses what this step passes on.",
+    "used_by": [
+     "request_documents_and_consent"
+    ],
     "added_by_hr": false
    },
    {
@@ -1584,7 +1740,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "The joiner needs the link to send their documents.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1615,7 +1772,11 @@
     "escalate_after_hours": 72,
     "can_remind": true,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Collect the documents” uses what this step passes on.",
+    "used_by": [
+     "collect_documents",
+     "record_verification"
+    ],
     "added_by_hr": false
    },
    {
@@ -1644,7 +1805,11 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Read the documents” uses what this step passes on.",
+    "used_by": [
+     "extract_documents",
+     "cross_check"
+    ],
     "added_by_hr": false
    },
    {
@@ -1674,7 +1839,10 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Compare the details” uses what this step passes on.",
+    "used_by": [
+     "cross_check"
+    ],
     "added_by_hr": false
    },
    {
@@ -1705,7 +1873,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Note when documents were checked” records that this was done, and the audit relies on it.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1737,7 +1906,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "The law limits how long ID copies are kept, and this starts the clock.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1771,7 +1941,15 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Create the email account” uses what this step passes on.",
+    "used_by": [
+     "provision_identity",
+     "order_laptop",
+     "issue_access_card",
+     "setup_payroll",
+     "register_statutory",
+     "schedule_day_one"
+    ],
     "added_by_hr": false
    },
    {
@@ -1804,7 +1982,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "The joiner needs a work account.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1838,8 +2017,11 @@
     "remind_after_hours": [],
     "escalate_after_hours": null,
     "can_remind": false,
-    "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "can_remove": true,
+    "locked_because": null,
+    "used_by": [
+     "order_laptop"
+    ],
     "added_by_hr": false
    },
    {
@@ -1874,8 +2056,9 @@
     ],
     "escalate_after_hours": 24,
     "can_remind": true,
-    "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "can_remove": true,
+    "locked_because": null,
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1908,8 +2091,9 @@
     "remind_after_hours": [],
     "escalate_after_hours": null,
     "can_remind": false,
-    "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "can_remove": true,
+    "locked_because": null,
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1943,7 +2127,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "The joiner has to be paid what was approved.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -1977,7 +2162,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "The law requires this.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -2013,7 +2199,10 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "“Plan day one” books time with the buddy.",
+    "used_by": [
+     "draft_manager_brief"
+    ],
     "added_by_hr": false
    },
    {
@@ -2051,6 +2240,9 @@
     "can_remind": false,
     "can_remove": true,
     "locked_because": null,
+    "used_by": [
+     "notify_manager"
+    ],
     "added_by_hr": false
    },
    {
@@ -2087,6 +2279,7 @@
     "can_remind": false,
     "can_remove": true,
     "locked_because": null,
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -2128,6 +2321,7 @@
     "can_remind": false,
     "can_remove": true,
     "locked_because": null,
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -2162,7 +2356,8 @@
     "escalate_after_hours": null,
     "can_remind": true,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "The audit needs proof that the policies were read.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -2205,7 +2400,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "This is what makes the joiner an active employee.",
+    "used_by": [],
     "added_by_hr": false
    }
   ],
@@ -2265,7 +2461,8 @@
     "escalate_after_hours": null,
     "can_remind": false,
     "can_remove": false,
-    "locked_because": "Later steps depend on this one.",
+    "locked_because": "The manager decides only when probation ends.",
+    "used_by": [],
     "added_by_hr": false
    },
    {
@@ -2290,6 +2487,7 @@
     "can_remind": true,
     "can_remove": false,
     "locked_because": "A person has to decide here.",
+    "used_by": [],
     "added_by_hr": false
    }
   ],
@@ -2336,6 +2534,9 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The law and your data policy set when documents are deleted.",
+    "used_by": [
+     "purge_documents"
+    ],
     "added_by_hr": false
    },
    {
@@ -2361,6 +2562,7 @@
     "can_remind": false,
     "can_remove": false,
     "locked_because": "The law and your data policy set when documents are deleted.",
+    "used_by": [],
     "added_by_hr": false
    }
   ],

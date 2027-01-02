@@ -434,6 +434,8 @@ export interface WorkflowStep {
   can_remind: boolean;
   can_remove: boolean;
   locked_because: string | null;
+  /** Later steps that have to go first before this one can be taken out. */
+  used_by: string[];
   added_by_hr: boolean;
 }
 

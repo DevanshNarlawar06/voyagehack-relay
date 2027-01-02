@@ -37,6 +37,7 @@ function asStep(added: AddedStep, messageTo: string | null): DraftStep {
     can_remind: false,
     can_remove: true,
     locked_because: null,
+    used_by: [],
     added_by_hr: true,
     isNew: true,
     isRemoved: false,
@@ -82,6 +83,11 @@ export function withoutRemoved(steps: DraftStep[]): DraftStep[] {
       },
       steps,
     );
+}
+
+/** Later steps, still in the draft, that use what this step passes on. They have to go first. */
+export function stillUsing(steps: DraftStep[], step: DraftStep): DraftStep[] {
+  return steps.filter((row) => step.used_by.includes(row.id) && !row.isRemoved);
 }
 
 /** Rows for the picture: a step sits one row below the lowest step it needs. */
